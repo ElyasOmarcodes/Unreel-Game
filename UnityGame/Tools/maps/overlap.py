@@ -21,7 +21,7 @@ def depth(a, b):
     return best
 
 
-m = importlib.import_module(dict(Village='village', City='city')[sys.argv[1]])
+m = importlib.import_module(dict(Village='village', City='city', Zahra='zahra')[sys.argv[1]])
 S = []
 for q in list(getattr(m, 'SITES', None) or m.S) + list(getattr(m, 'EXTRA', [])):
     kw = next(a for a in q if isinstance(a, dict))
