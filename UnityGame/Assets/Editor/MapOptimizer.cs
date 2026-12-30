@@ -34,7 +34,7 @@ public static class MapOptimizer
         string path = $"{Folder}/{name}.asset";
         AssetDatabase.DeleteAsset(path);
         var toLocal = root.worldToLocalMatrix;
-        var groups = new Dictionary<(Material mat, int x, int z, ShadowCastingMode shadows, bool detail, bool night, bool scenery), List<CombineInstance>>();
+        var groups = new Dictionary<(Material mat, int x, int z, ShadowCastingMode shadows, int layer, bool night), List<CombineInstance>>();
         var merged = new List<MeshRenderer>();
         int before = 0;
         // pieces of the model kits used again and again (walls, windows, props) are not merged: copies
@@ -73,11 +73,12 @@ public static class MapOptimizer
             bool scenery = r.gameObject.layer == UA.Settings.SceneryLayer;
             // small things, and thin ones (frames, bars, bands) at any height, are not drawn from far away
             float most = Mathf.Max(b.size.x, b.size.y, b.size.z), least = Mathf.Min(b.size.x, b.size.y, b.size.z), middle = b.size.x + b.size.y + b.size.z - most - least;
-            bool detail = !isNight && !scenery && ((most < 1.6f && b.min.y < 2.5f) || most < 0.9f || (most < 2.6f && middle < 0.22f));
+            int layer = isNight ? 0 : scenery ? UA.Settings.SceneryLayer : most < 0.5f || (most < 1.4f && middle < 0.1f) ? DetailLayer
+                : most < 1.2f || (most < 2.6f && middle < 0.22f) ? UA.Settings.SmallLayer : 0;
             int cx = Mathf.FloorToInt(b.center.x / cell), cz = Mathf.FloorToInt(b.center.z / cell);
             for (int s = 0; s < mats.Length; s++)
             {
-                var key = (mats[s], isNight ? 0 : cx, isNight ? 0 : cz, r.shadowCastingMode, detail, isNight, scenery);
+                var key = (mats[s], isNight ? 0 : cx, isNight ? 0 : cz, r.shadowCastingMode, layer, isNight);
                 if (!groups.TryGetValue(key, out var list)) groups[key] = list = new List<CombineInstance>();
                 list.Add(new CombineInstance { mesh = Part(mesh, s), subMeshIndex = 0, transform = matrix });
             }
@@ -109,7 +110,7 @@ public static class MapOptimizer
                 else AssetDatabase.AddObjectToAsset(mesh, path);
                 var go = new GameObject($"Merged_{g.Key.mat.name}");
                 go.transform.SetParent(parent, false);
-                go.layer = g.Key.scenery ? UA.Settings.SceneryLayer : g.Key.detail ? DetailLayer : 0;
+                go.layer = g.Key.layer;
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var r = go.AddComponent<MeshRenderer>();
                 r.sharedMaterial = g.Key.mat;

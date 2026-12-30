@@ -42,6 +42,7 @@ namespace UA
                     yield return Wait(n == 0 ? 1.5f : 0.35f);
                     yield return Shot($"look-{LookNames[layout]}-{n++:00}-{v.Name}");
                     Cost(cam.Cam, v.Name);
+                    Missing(cam.Cam, v.Name);
                 }
                 yield return LookAtBlast(layout, views, cam);
                 // from straight above, the whole map
@@ -113,6 +114,51 @@ namespace UA
                 Time.timeScale = scale;
                 yield return Wait(0.3f);
             }
+        }
+
+        /// <summary>
+        /// Nothing may be missing from afar and stand there when one walks up: from a view, with each graphics setting, what
+        /// is not drawn because of its distance though it would take up more than a few points of the picture (720 lines).
+        /// </summary>
+        private static void Missing(Camera cam, string name)
+        {
+            var planes = GeometryUtility.CalculateFrustumPlanes(cam);
+            var eye = cam.transform.position;
+            float tan = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            int was = Settings.Quality;
+            for (int q = 0; q < 3; q++)
+            {
+                Settings.Quality = q;
+                int lost = 0;
+                float worst = 0f;
+                string what = "";
+                foreach (var g in FindObjectsByType<LODGroup>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                {
+                    var lods = g.GetLODs();
+                    var r = lods[lods.Length - 1].renderers.FirstOrDefault(x => x != null);
+                    if (r == null || !GeometryUtility.TestPlanesAABB(planes, r.bounds)) continue;
+                    if (r.sharedMaterial != null && r.sharedMaterial.HasProperty("_Thins") && r.sharedMaterial.GetFloat("_Thins") > 0f) continue;   // grass
+                    var scale = g.transform.lossyScale;
+                    float size = g.size * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
+                    float share = size / (2f * Mathf.Max(0.1f, Vector3.Distance(eye, g.transform.TransformPoint(g.localReferencePoint))) * tan);
+                    if (share * QualitySettings.lodBias >= lods[lods.Length - 1].screenRelativeTransitionHeight || share * 720f < 8f) continue;
+                    lost++;
+                    if (share > worst) { worst = share; what = g.name; }
+                }
+                foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                {
+                    int layer = r.gameObject.layer;
+                    float end = cam.layerCullDistances[layer];
+                    if (!r.enabled || end <= 0f || layer == Settings.DetailLayer || layer == Settings.SmallLayer) continue;   // (their pieces are small by rule)
+                    float d = Mathf.Sqrt(r.bounds.SqrDistance(eye));
+                    if (d < end || !GeometryUtility.TestPlanesAABB(planes, r.bounds)) continue;
+                    lost++;
+                    float share = r.bounds.size.magnitude / (2f * d * tan);
+                    if (share > worst) { worst = share; what = r.name; }
+                }
+                if (lost > 0) App.Log($"view {name}: MISSING with graphics {q}: {lost} things, the biggest {what}, {worst * 720f:F0} points high");
+            }
+            Settings.Quality = was;
         }
 
         /// <summary>What a view costs: the renderers and triangles inside the camera's picture.</summary>

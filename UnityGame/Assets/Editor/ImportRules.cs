@@ -78,7 +78,7 @@ public class ImportRules : AssetPostprocessor
         {
             // sheets of an explosion's pictures: colour premultiplied, so the alpha is left as it is
             var sheet = (TextureImporter)assetImporter;
-            bool big = assetPath.Contains("Blast") || assetPath.Contains("DustBurst");
+            bool big = assetPath.Contains("Blast") || assetPath.Contains("DustBurst") || assetPath.Contains("Flame");
             sheet.maxTextureSize = big ? 2048 : 1024;
             sheet.mipmapEnabled = true;
             sheet.wrapMode = TextureWrapMode.Clamp;

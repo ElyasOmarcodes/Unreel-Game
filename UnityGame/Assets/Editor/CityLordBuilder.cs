@@ -393,22 +393,12 @@ public static partial class CityLordBuilder
                 m.SetFloat("_Cutoff", cutoff);
                 m.renderQueue = (int)RenderQueue.AlphaTest;
             }
-            // the plain ones had a colour picture only: their relief is made from it (Models/CityLord/normals), and
-            // steel shines a little where the brick and the concrete do not
+            // the plain ones are a colour picture and nothing else: matt, their own colour untinted (their old shader knew no tint)
             if (shaderName != "Standard")
             {
-                string n = m.name.ToLowerInvariant();
-                bool steel = n.Contains("hangar_v1") || n.Contains("hangar_v2") || n.Contains("hangar_v3") || n.Contains("tank") || n.Contains("container") || n.Contains("barrel") || n.Contains("pipe") || n.Contains("generator") || n.Contains("conditioner") || n.Contains("electric") || n.Contains("dumpster");
-                m.SetFloat("_Glossiness", steel ? 0.42f : n.Contains("asphalt") || n.Contains("road") ? 0.22f : 0.12f);
-                m.SetFloat("_Metallic", steel ? 0.25f : 0f);
-                var relief = Relief(D(D(info["textures"]).TryGetValue("_MainTex", out var main) && main != null ? D(main)["texture"] : null));
-                if (relief != null)
-                {
-                    m.SetTexture("_BumpMap", relief);
-                    m.SetTextureScale("_BumpMap", m.mainTextureScale);
-                    m.SetFloat("_BumpScale", 0.38f);   // (made from a colour picture: more than this looks like melted wax)
-                    m.EnableKeyword("_NORMALMAP");
-                }
+                m.SetFloat("_Glossiness", 0f);
+                m.SetFloat("_Metallic", 0f);
+                if (!cutoutKind) m.SetColor("_Color", Color.white);
             }
         }
         int queue = I(info["render_queue"]);
@@ -420,33 +410,6 @@ public static partial class CityLordBuilder
         AssetDatabase.CreateAsset(m, path);
         return materials[key] = m;
     }
-
-    /// <summary>The relief made from a colour picture (Models/CityLord/normals), imported as a small normal map.</summary>
-    private static Texture2D Relief(Dictionary<string, object> info)
-    {
-        if (info == null) return null;
-        string name = S(info["name"]), from = Path.Combine(DataFolder, "normals", name + ".jpg"), path = $"{TexFolder}/{name}_relief.jpg";
-        if (!File.Exists(from)) return null;
-        var done = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-        if (done != null && reliefs.Contains(name)) return done;
-        reliefs.Add(name);
-        File.Copy(from, path, true);
-        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
-        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-        importer.textureType = TextureImporterType.NormalMap;
-        importer.maxTextureSize = 512;
-        importer.mipmapEnabled = true;
-        importer.anisoLevel = 1;
-        var android = importer.GetPlatformTextureSettings("Android");
-        android.overridden = true;
-        android.maxTextureSize = 512;
-        android.format = TextureImporterFormat.ASTC_8x8;
-        importer.SetPlatformTextureSettings(android);
-        importer.SaveAndReimport();
-        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-    }
-
-    private static readonly HashSet<string> reliefs = new HashSet<string>();
 
     /// <summary>A decoded texture into the project, imported with the settings it had in the game.</summary>
     private static Texture2D LoadTexture(Dictionary<string, object> info, string slot, float alphaTest)

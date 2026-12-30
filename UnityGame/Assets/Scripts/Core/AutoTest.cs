@@ -613,11 +613,11 @@ namespace UA
                 yield return Wait(0.2f);
                 yield return Shot("16f-drum");
                 float until = Time.realtimeSinceStartup + 3f;
-                while (drum.Alive && Time.realtimeSinceStartup < until)
+                for (int i = 1; drum.Alive && Time.realtimeSinceStartup < until; i++)
                 {
-                    yield return AimExactly(drum.Pos + Vector3.up * 0.45f);
                     Controls.SimFire = true;
                     yield return null;
+                    if (i % 10 == 0 && drum.Alive) yield return AimExactly(drum.Pos + Vector3.up * 0.45f);
                 }
                 Controls.SimFire = false;
                 App.Log($"drum: alive={drum.Alive} health={drum.Health}");

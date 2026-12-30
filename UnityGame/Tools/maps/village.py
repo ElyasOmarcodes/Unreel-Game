@@ -633,8 +633,86 @@ def build(workers=4):
     return dict(built=built, near=near, far=far, trim=trim, solid=solid, ter=ter, paint=P, trees=trees, grass=grass)
 
 
-def pieces(m, cell, extra=None):
-    """A mesh cut into squares of the map and into its materials: (square, material) -> triangles."""
+def cut(m, cell, extra=None):
+    """The mesh with every triangle that reaches over a border between two squares cut along it. The squares change between
+    their near and their distant form one by one: a triangle that belonged to one square and stood in the next left a hole there."""
+    V = {k: np.asarray(m[k]) for k in ('p', 'n', 'uv', 'c')}
+    F, M, X = np.asarray(m['f']), np.asarray(m['m']), None if extra is None else np.asarray(extra)
+    for ax in (0, 2):
+        lines = np.arange(np.floor(V['p'][:, ax].min() / cell) + 1, np.ceil(V['p'][:, ax].max() / cell)) * cell
+        for L in lines:
+            d = V['p'][:, ax] - L
+            d = np.where(np.abs(d) < 2e-3, 0.0, d)
+            t = d[F]
+            over = (t.min(1) < 0) & (t.max(1) > 0)
+            if not over.any():
+                continue
+            T, t, mm = F[over], t[over], M[over]
+            xx = None if X is None else X[over]
+            # turned so that the first corner stands alone on its side (or on the line, the other two on its two sides)
+            sg = np.sign(t)
+            alone = np.where((sg == 0).any(1), np.argmax(sg == 0, 1), np.argmax(sg == -np.sign(sg.sum(1))[:, None], 1))
+            r = (alone[:, None] + np.arange(3)) % 3
+            T, t = np.take_along_axis(T, r, 1), np.take_along_axis(t, r, 1)
+            on = t[:, 0] == 0
+            pair = lambda i, j: np.sort(np.stack([T[:, i], T[:, j]], 1), 1)
+            edges = np.concatenate([pair(1, 2)[on], pair(0, 1)[~on], pair(0, 2)[~on]])
+            e, back = np.unique(edges, axis=0, return_inverse=True)
+            back = back.reshape(-1)
+            w = d[e[:, 0]] / (d[e[:, 0]] - d[e[:, 1]])
+            n0 = len(V['p'])
+            for k in V:
+                q = V[k][e[:, 0]] * (1 - w)[:, None] + V[k][e[:, 1]] * w[:, None]
+                V[k] = np.concatenate([V[k], q.astype(V[k].dtype)])
+            V['p'][n0:, ax] = L
+            a1, a2 = on.sum(), (~on).sum()
+            i12, i01, i02 = n0 + back[:a1], n0 + back[a1:a1 + a2], n0 + back[a1 + a2:]
+            P, Q = T[on], T[~on]
+            new = [np.stack([P[:, 0], P[:, 1], i12], 1), np.stack([P[:, 0], i12, P[:, 2]], 1), np.stack([Q[:, 0], i01, i02], 1), np.stack([i01, Q[:, 1], Q[:, 2]], 1), np.stack([i01, Q[:, 2], i02], 1)]
+            F = np.concatenate([F[~over]] + new)
+            M = np.concatenate([M[~over], mm[on], mm[on], mm[~on], mm[~on], mm[~on]])
+            if X is not None:
+                X = np.concatenate([X[~over], xx[on], xx[on], xx[~on], xx[~on], xx[~on]])
+    return dict(V, f=F, m=M), X
+
+
+def stand(f, R, cell=24.0, layers=(('B', 'near', True),)):
+    """The buildings into the map's file: near by and in the distance, and what hangs and stands on them (doors, beams,
+    awnings): of those everything near by, and in the distance all that is big enough to be missed."""
+    for tag, k, solid in layers:
+        for (a, b), mt, m in pieces(R[k], cell):
+            f.mesh(f'{tag}_{a}_{b}_{MATERIALS[mt]}', m, MATERIALS[mt], lod=0, group=f'{a}_{b}', collide=solid)
+    for (a, b), mt, m in pieces(R['far'], cell):
+        f.mesh(f'B1_{a}_{b}_{MATERIALS[mt]}', m, MATERIALS[mt], lod=1, group=f'{a}_{b}', collide=False)
+    T = R['trim']
+    # the size of each piece: its corners hang together
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    F, n = T['f'], len(T['p'])
+    _, weld = np.unique(np.round(T['p'], 3), axis=0, return_inverse=True)
+    weld = weld.reshape(-1)
+    e = weld[np.concatenate([F[:, :2], F[:, 1:]])]
+    _, lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)), directed=False)
+    lab = lab[weld]
+    k = lab.max() + 1
+    lo, hi = np.full((k, 3), 1e9), np.full((k, 3), -1e9)
+    np.minimum.at(lo, lab, T['p'])
+    np.maximum.at(hi, lab, T['p'])
+    size = np.sort(hi - lo, 1)
+    big = (size[:, 2] > 0.9) & (size[:, 1] > 0.36)
+    solid = R['solid'].astype(int)
+    for (a, b), mt, m in pieces(T, cell, solid, whole=True):
+        f.mesh(f'T_{a}_{b}_{mt}', m, MATERIALS[mt % 50], lod=0, group=f't{a}_{b}', collide=mt >= 50)
+    q = big[lab[F[:, 0]]]
+    for (a, b), mt, m in pieces(dict(T, f=F[q], m=T['m'][q]), cell, whole=True):
+        f.mesh(f'T1_{a}_{b}_{mt}', m, MATERIALS[mt], lod=1, group=f't{a}_{b}', collide=False)
+
+
+def pieces(m, cell, extra=None, whole=False):
+    """A mesh cut into squares of the map and into its materials: (square, material) -> triangles. whole: nothing cut
+    (for small things that are never seen without the rest of them)."""
+    if not whole:
+        m, extra = cut(m, cell, extra)
     mid = m['p'][m['f']].mean(1)
     k = np.floor(mid[:, [0, 2]] / cell).astype(int)
     key = (k[:, 0] + 50) * 10000 + (k[:, 1] + 50) * 100 + m['m'] + (0 if extra is None else extra * 50)
@@ -674,12 +752,7 @@ def breaks(f, built):
 def write(R):
     f = MapFile()
     CELL = 24.0
-    for (a, b), mt, m in pieces(R['near'], CELL):
-        f.mesh(f'B_{a}_{b}_{MATERIALS[mt]}', m, MATERIALS[mt], lod=0, group=f'{a}_{b}')
-    for (a, b), mt, m in pieces(R['far'], CELL):
-        f.mesh(f'B1_{a}_{b}_{MATERIALS[mt]}', m, MATERIALS[mt], lod=1, group=f'{a}_{b}', collide=False)
-    for (a, b), mt, m in pieces(R['trim'], CELL, R['solid'].astype(int)):
-        f.mesh(f'T_{a}_{b}_{mt}', m, MATERIALS[mt % 50], lod=0, group=f't{a}_{b}', collide=mt >= 50)
+    stand(f, R, CELL)
     ter = dict(R['ter'], m=np.zeros(len(R['ter']['f']), int))
     for (a, b), mt, m in pieces(ter, 32.0):
         f.mesh(f'Land_{a}_{b}', m, 'Land', lod=-1, cast=False)

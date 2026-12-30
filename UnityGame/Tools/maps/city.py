@@ -587,12 +587,7 @@ def build(workers=4):
 def write(R):
     f = MapFile()
     CELL = 24.0
-    for (a, b), mt, m in V.pieces(R['near'], CELL):
-        f.mesh(f'B_{a}_{b}_{MATERIALS[mt]}', m, MATERIALS[mt], lod=0, group=f'{a}_{b}')
-    for (a, b), mt, m in V.pieces(R['far'], CELL):
-        f.mesh(f'B1_{a}_{b}_{MATERIALS[mt]}', m, MATERIALS[mt], lod=1, group=f'{a}_{b}', collide=False)
-    for (a, b), mt, m in V.pieces(R['trim'], CELL, R['solid'].astype(int)):
-        f.mesh(f'T_{a}_{b}_{mt}', m, MATERIALS[mt % 50], lod=0, group=f't{a}_{b}', collide=mt >= 50)
+    V.stand(f, R, CELL)
     for (a, b), mt, m in V.pieces(dict(R['ter'], m=np.zeros(len(R['ter']['f']), int)), 32.0):
         f.mesh(f'Land_{a}_{b}', m, 'Land', lod=-1, cast=False)
     f.mesh('Hills', L.far_land(lie, HALF, 560.0, grow=1.11), 'Hills', lod=-1, cast=False)

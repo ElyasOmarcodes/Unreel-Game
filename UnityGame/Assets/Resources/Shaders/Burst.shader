@@ -13,6 +13,7 @@ Shader "UA/Burst"
         _Fire ("Strength of the fire", Float) = 1
         _Seed ("Where in the billows (0 .. 1)", Float) = 0
         _Flip ("Mirrored (-1) or not (1)", Float) = 1
+        _Loop ("Goes round, this strong (0: once from first to last)", Float) = 0
     }
     SubShader
     {
@@ -30,7 +31,7 @@ Shader "UA/Burst"
             #include "../../Shaders/UACore.cginc"
 
             sampler2D _MainTex;
-            float _Frame, _Flip, _Seed;
+            float _Frame, _Flip, _Seed, _Loop;
             half4 _Light, _Tint;
             half _Fire;
 
@@ -58,8 +59,8 @@ Shader "UA/Burst"
                 uv.x = (uv.x - 0.5) * _Flip + 0.5;
                 o.roll = float3(uv * 17 + float2(_Seed, frac(_Seed * 7.3)) * 23, _Frame * 0.05);
                 uv = uv * 0.985 + 0.0075;                       // never into the neighbour's picture
-                o.uv = float4(Cell(uv, _Frame), Cell(uv, _Frame + 1));
-                o.k = half2(frac(_Frame), saturate((63.9 - _Frame) * 0.3));
+                o.uv = float4(Cell(uv, _Frame), Cell(uv, _Loop > 0 && _Frame >= 63 ? 0 : _Frame + 1));
+                o.k = half2(frac(_Frame), _Loop > 0 ? _Loop : saturate((63.9 - _Frame) * 0.3));
                 return o;
             }
 

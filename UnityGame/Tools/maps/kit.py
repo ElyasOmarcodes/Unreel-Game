@@ -101,6 +101,7 @@ class Site:
         self.breaks = []                              # walled-up and boarded-up openings a blast breaks open: (kind, foot, (width, height, thickness), yaw)
         self.clods = []                               # broken bricks and lumps lying on the heaps
         self.skins = []                               # finely made pieces (arches, columns, tiled roofs, floors): (near, far, solid)
+        self.posts, self.lost = [], []               # where columns carry it; what had no hold and fell away
         self.pools = []                               # faces of still or falling water
         self.teeth = []                               # merlons: stood up at the end, where there is still a wall under them
         self.fences = []                              # where nobody may go over: (foot, (width, height, thickness), yaw)
@@ -168,6 +169,10 @@ class Site:
     def piece(self, near, far=None, collide=True):
         """A mesh of its own in the site's frame (p, n, uv, c, f, m); far: what stands for it at a distance (None: the same, False: nothing)."""
         self.skins.append((near, near if far is None else far, collide))
+
+    def hold(self, x, y, z):
+        """Something that is no part of the field (a column, a post) carries what is at this place."""
+        self.posts.append((x, y, z))
 
     def held(self, x, y, z):
         """Whether there is something solid at a place (after everything was built and shot at)."""
@@ -460,6 +465,10 @@ class Site:
         size = np.bincount(lab.ravel())
         foot = int(np.clip(np.ceil((0.35 - self.o[1]) / self.res), 1, self.n[1]))
         held = set(np.unique(lab[:, :foot, :])) | {int(size[1:].argmax()) + 1}
+        for p in self.posts:                                       # and what stands on columns and posts that are things of their own
+            q = [int(round((v - o) / self.res)) for v, o in zip(p, self.o)]
+            held |= set(np.unique(lab[tuple(slice(max(0, i - 2), i + 3) for i in q)]))
+        self.lost = [(float(size[i]) * self.res ** 3, [round(float(self.o[a] + (b[a].start + b[a].stop) / 2 * self.res), 1) for a in range(3)]) for i, b in enumerate(find_objects(lab), 1) if b is not None and i not in held]
         if d is self.d:
             d = d.copy()
         for i, box in enumerate(find_objects(lab), 1):

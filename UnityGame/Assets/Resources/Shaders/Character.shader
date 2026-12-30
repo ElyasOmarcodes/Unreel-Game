@@ -92,7 +92,7 @@ Shader "UA/Character"
         void fin (Input IN, SurfaceOutputStandard o, inout fixed4 color)
         {
         #ifdef UNITY_PASS_FORWARDADD
-            color.rgb *= _UAGrade.x * 0.8h;
+            color.rgb = UAAdded(color.rgb);
         #else
             color.rgb = UAFilm(color.rgb);
         #endif

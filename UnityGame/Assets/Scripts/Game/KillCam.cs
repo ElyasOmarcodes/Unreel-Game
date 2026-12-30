@@ -294,7 +294,9 @@ namespace UA
                 float age = (Time.unscaledTime - born) / 0.7f;
                 if (t == null || age >= 1f) { if (t != null) Destroy(t.gameObject); if (m != null) Destroy(m); rings.RemoveAt(i); continue; }
                 t.localScale = Vector3.one * Mathf.Lerp(0.05f, 0.42f, Mathf.Sqrt(age));
-                m.color = new Color(0.9f, 0.93f, 0.97f, 0.38f * (1f - age));
+                // a breath of air, never a hoop: faint, and gone where it would fill the picture
+                float away = CameraRig.I != null ? Vector3.Distance(CameraRig.I.transform.position, t.position) : 9f;
+                m.color = new Color(0.9f, 0.93f, 0.97f, 0.2f * (1f - age) * (1f - age) * Mathf.Clamp01((away - 0.8f) / 1.6f));
             }
         }
 

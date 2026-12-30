@@ -9,11 +9,11 @@ namespace UA
     /// </summary>
     public static class Bursts
     {
-        private class Card { public Transform T; public Renderer R; public bool Dust, Up; public float Born, Life, Size, Flip, Lean; public Color Light, Tint; public Vector3 Pos; }
+        private class Card { public Transform T; public Renderer R; public bool Dust, Flame; public float Born, Life, Size, Flip, Lean; public Color Light, Tint; public Vector3 Pos; }
 
-        private const int Max = 8;
+        private const int Max = 14;
         private static readonly List<Card> cards = new List<Card>();
-        private static Material fire, dust;
+        private static Material fire, dust, flame;
         private static Mesh quad;
         private static MaterialPropertyBlock block;
 
@@ -28,6 +28,8 @@ namespace UA
             if (shader == null || a == null || b == null) return false;
             fire = new Material(shader) { mainTexture = a, name = "Blast" };
             dust = new Material(shader) { mainTexture = b, name = "DustBurst" };
+            var f = Resources.Load<Texture2D>("Effects/Flame");
+            if (f != null) flame = new Material(shader) { mainTexture = f, name = "Flame" };
             quad = new Mesh { name = "BurstCard" };
             quad.vertices = new[] { new Vector3(-0.5f, 0, 0), new Vector3(0.5f, 0, 0), new Vector3(-0.5f, 1, 0), new Vector3(0.5f, 1, 0) };
             quad.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
@@ -36,6 +38,21 @@ namespace UA
             block = new MaterialPropertyBlock();
             return true;
         }
+
+        /// <summary>Something burning on for 'life' seconds: a flame 'size' metres tall that licks up, and sinks at the end.</summary>
+        public static bool Burn(Transform root, Vector3 pos, float size, float life)
+        {
+            if (!Ready() || flame == null || !Show(root, pos, false, size, life, Color.white)) return false;
+            var c = last;
+            c.Flame = true;
+            c.Lean = Random.Range(-4f, 4f);
+            c.R.sharedMaterial = flame;
+            c.R.sortingOrder = 1;
+            Turn(c);
+            return true;
+        }
+
+        private static Card last;
 
         /// <summary>A burst with its foot at pos. size: the side of its picture in metres (the cloud fills about 3/4 of it).</summary>
         public static bool Show(Transform root, Vector3 pos, bool isDust, float size, float life, Color tint)
@@ -63,6 +80,8 @@ namespace UA
             }
             c.Pos = pos;
             c.Dust = isDust;
+            c.Flame = false;
+            last = c;
             c.Size = size;
             c.Born = Time.time;
             c.Life = life;
@@ -82,7 +101,14 @@ namespace UA
             var cam = CameraRig.I != null ? CameraRig.I.transform : Camera.main != null ? Camera.main.transform : null;
             float t = Mathf.Clamp01((Time.time - c.Born) / c.Life);
             if (t >= 1f) { c.R.enabled = false; return; }
-            float frame = 63f * Mathf.Pow(t, 1f / (c.Dust ? 1.25f : 1.45f));
+            float frame = 63f * Mathf.Pow(t, 1f / (c.Dust ? 1.25f : 1.45f)), strong = 0f;
+            if (c.Flame)
+            {
+                // the pictures go round, each flame from its own place in them
+                float age = Time.time - c.Born;
+                frame = Mathf.Repeat(age * 27f + (c.Pos.x + c.Pos.z) * 13f, 64f);
+                strong = Mathf.Clamp01(age * 3f) * Mathf.Clamp01((c.Life - age) * 0.6f);
+            }
             if (cam != null)
             {
                 // it stands up, leaning a little to an eye above it
@@ -92,10 +118,11 @@ namespace UA
                 // a step towards the eye: a wall just behind does not cut it
                 c.T.position = c.Pos - way.normalized * Mathf.Min(0.35f, way.magnitude * 0.2f) - Vector3.up * (c.Size * 0.012f);
             }
-            c.T.localScale = Vector3.one * c.Size;
+            c.T.localScale = c.Flame ? new Vector3(0.75f + 0.25f * strong, 0.35f + 0.65f * strong, 1f) * c.Size : Vector3.one * c.Size;
             block.Clear();
             block.SetFloat("_Frame", frame);
             block.SetFloat("_Flip", c.Flip);
+            block.SetFloat("_Loop", strong);
             block.SetFloat("_Seed", Mathf.Repeat(c.Pos.x * 0.37f + c.Pos.z * 0.53f + c.Pos.y * 0.21f, 1f));
             block.SetVector("_Light", new Vector4(c.Light.r, c.Light.g, c.Light.b, 1f));
             block.SetVector("_Tint", new Vector4(c.Tint.r, c.Tint.g, c.Tint.b, 1f));

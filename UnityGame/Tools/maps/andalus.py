@@ -198,6 +198,8 @@ def arcade(s, a, b, n, spring, top, t=0.5, y=0.0, mat='Plaster', cw=0.50, band=0
             p = c + e[::-1] * d
             column(near, p[0], y, p[1], spring, r, m)
             column(far, p[0], y, p[1], spring, r, m, far=True)
+            for h in (spring + 0.1, top - 0.15):
+                s.hold(p[0], y + h, p[1])
     give(s, near, far)
     return w
 

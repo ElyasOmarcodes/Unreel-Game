@@ -12,7 +12,7 @@ namespace UA
         private static readonly List<(GameObject go, float until)> flashes = new List<(GameObject, float)>();
         private static ParticleSystem sparks, dust, blood, fire, smoke, debris;
         // the explosions: a fireball and smoke from frames rendered in Blender (a real volume), hot embers in streaks
-        private static ParticleSystem fireball, smokeCloud, embers, flames, stones;
+        private static ParticleSystem smokeCloud, embers, stones;
         private static readonly List<(Vector3 pos, float until, float next)> burning = new List<(Vector3, float, float)>();
         private static readonly List<(Transform t, Renderer r, float born)> scorches = new List<(Transform, Renderer, float)>();
         private static Material scorchMaterial;
@@ -48,13 +48,7 @@ namespace UA
             blood = MakeParticles("Blood", Resources.Load<Material>("Materials/Blood"), 0.45f, 0.18f, 2.5f, 0.5f, new Color(0.55f, 0.03f, 0.02f, 0.9f), 0.8f);
             burning.Clear();
             scorches.Clear();
-            var fireTex = Resources.Load<Texture2D>("Effects/Fireball");
             var smokeTex = Resources.Load<Texture2D>("Effects/Smoke");
-            if (fireTex != null)
-            {
-                fireball = Sheet("Fireball", fireTex, 1.7f, 3.4f, new Color(1f, 1f, 1f, 1f), 1.6f, -0.02f, true);
-                flames = Sheet("Flames", fireTex, 0.9f, 0.9f, new Color(1f, 0.95f, 0.9f, 0.9f), 1.4f, -0.05f, true);
-            }
             if (smokeTex != null) smokeCloud = Sheet("SmokeCloud", smokeTex, 5.5f, 3.6f, new Color(0.3f, 0.29f, 0.28f, 0.85f), 2.4f, -0.015f);
             embers = MakeParticles("Embers", Resources.Load<Material>("Materials/Spark"), 1.6f, 0.07f, 14f, -0.3f, new Color(1f, 0.62f, 0.25f), 1.1f);
             var er = embers.GetComponent<ParticleSystemRenderer>();
@@ -253,11 +247,10 @@ namespace UA
         }
 
         /// <summary>Particles drawn from a 4 x 4 sheet of frames played once over their life, turned at random, growing.</summary>
-        private static ParticleSystem Sheet(string name, Texture2D tex, float life, float size, Color tint, float grow, float gravity, bool glow = false)
+        private static ParticleSystem Sheet(string name, Texture2D tex, float life, float size, Color tint, float grow, float gravity)
         {
-            // fire gives light (added to what is behind it, so it glows and is never a dull brown ball); smoke hides
-            var mat = new Material(Shader.Find(glow ? "Legacy Shaders/Particles/Additive" : "Legacy Shaders/Particles/Alpha Blended")) { mainTexture = tex, name = name };
-            mat.SetColor("_TintColor", glow ? new Color(0.62f, 0.56f, 0.5f, 0.6f) : new Color(0.5f, 0.5f, 0.5f, 0.5f));
+            var mat = new Material(Shader.Find("Legacy Shaders/Particles/Alpha Blended")) { mainTexture = tex, name = name };
+            mat.SetColor("_TintColor", new Color(0.5f, 0.5f, 0.5f, 0.5f));
             var ps = MakeParticles(name, mat, life, size, 1f, 0f, tint, gravity);
             var main = ps.main;
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
@@ -580,7 +573,7 @@ namespace UA
                 dust.Emit(dp, 1);
             }
             Scorch(pos, 2.6f * scale);
-            if (burns) burning.Add((pos, Time.time + 7f, 0f));
+            if (burns) Burning(foot, 8f);
             var go = new GameObject("Blast");
             go.transform.SetParent(root);
             go.transform.position = pos + Vector3.up * 1.2f;
@@ -597,6 +590,26 @@ namespace UA
                 float d = Vector3.Distance(CameraRig.I.transform.position, pos);
                 CameraRig.I.Shake(Mathf.Clamp01(1f - d / (30f * scale)) * 2.2f * scale);
             }
+        }
+
+        private static Light fireLight;
+
+        /// <summary>The ground burns at a place for a while: three flames of different height, the light of the newest fire.</summary>
+        private static void Burning(Vector3 foot, float seconds)
+        {
+            Bursts.Burn(root, foot, 2.7f, seconds);
+            Bursts.Burn(root, foot + new Vector3(0.62f, 0f, 0.25f), 1.7f, seconds * 0.85f);
+            Bursts.Burn(root, foot + new Vector3(-0.5f, 0f, -0.42f), 1.3f, seconds * 0.7f);
+            burning.Add((foot, Time.time + seconds, 0f));
+            if (fireLight != null || Settings.Quality == 0) return;
+            var go = new GameObject("FireLight");
+            go.transform.SetParent(root);
+            fireLight = go.AddComponent<Light>();
+            fireLight.type = LightType.Point;
+            fireLight.color = new Color(1f, 0.6f, 0.28f);
+            fireLight.range = 9f;
+            fireLight.shadows = LightShadows.None;
+            fireLight.enabled = false;
         }
 
         /// <summary>A black burn on the ground under a blast (it fades after half a minute).</summary>
@@ -645,24 +658,26 @@ namespace UA
             FadeHoles(now);
             Bursts.Tick();
             TickThrows(now);
-            // a drum burns on for a while: small flames licking up and a thin column of smoke
+            // a drum burns on for a while: flames licking up (Bursts), their light on the ground and a thin column of smoke
             for (int i = burning.Count - 1; i >= 0; i--)
             {
                 var (pos, until, next) = burning[i];
                 if (now > until) { burning.RemoveAt(i); continue; }
-                if (now < next) continue;
-                burning[i] = (pos, until, now + 0.12f);
-                if (flames != null)
+                if (fireLight != null && i == burning.Count - 1)
                 {
-                    var p = new ParticleSystem.EmitParams { applyShapeToPosition = false, position = pos + new Vector3(Random.Range(-0.5f, 0.5f), 0.1f, Random.Range(-0.5f, 0.5f)), velocity = Vector3.up * Random.Range(0.8f, 1.6f), startSize = Random.Range(0.7f, 1.2f) * Mathf.Clamp01((until - now) / 2f + 0.3f) };
-                    flames.Emit(p, 1);
+                    fireLight.transform.position = pos + Vector3.up * 0.9f;
+                    fireLight.intensity = 1.7f * Mathf.Clamp01((until - now) * 0.6f) * (0.7f + 0.6f * Mathf.PerlinNoise(now * 9f, 3f));
+                    fireLight.enabled = true;
                 }
-                if (smokeCloud != null && Random.value < 0.35f)
+                if (now < next) continue;
+                burning[i] = (pos, until, now + Random.Range(0.25f, 0.4f));
+                if (smokeCloud != null)
                 {
-                    var p = new ParticleSystem.EmitParams { applyShapeToPosition = false, position = pos + Vector3.up * 1.2f, velocity = Vector3.up * Random.Range(1f, 1.8f), startSize = Random.Range(1.2f, 2f) };
+                    var p = new ParticleSystem.EmitParams { applyShapeToPosition = false, position = pos + Vector3.up * 1.9f, velocity = Vector3.up * Random.Range(1f, 1.8f), startSize = Random.Range(1.2f, 2f), startColor = Seen(new Color(0.12f, 0.11f, 0.10f), LightAt(pos + Vector3.up * 2f), 0.5f) };
                     smokeCloud.Emit(p, 1);
                 }
             }
+            if (burning.Count == 0 && fireLight != null && fireLight.enabled) fireLight.enabled = false;
             for (int i = 0; i < scorches.Count && holeBlock != null; i++)
             {
                 var (t, r, born) = scorches[i];

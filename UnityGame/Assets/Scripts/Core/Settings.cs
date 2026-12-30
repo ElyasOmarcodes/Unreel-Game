@@ -168,7 +168,7 @@ namespace UA
                     QualitySettings.shadows = ShadowQuality.Disable;
                     QualitySettings.shadowDistance = 0;
                     QualitySettings.antiAliasing = 0;
-                    QualitySettings.lodBias = 0.6f;
+                    QualitySettings.lodBias = 0.8f;
                     QualitySettings.pixelLightCount = 0;   // muzzle flashes and blasts light per vertex
                     QualitySettings.globalTextureMipmapLimit = 1;   // half-size textures: less memory, faster
                     QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable;
@@ -199,6 +199,8 @@ namespace UA
                     QualitySettings.skinWeights = SkinWeights.FourBones;
                     break;
             }
+            // (a square of grass is measured from its middle: its nearest blades are 17 m nearer than where it ends)
+            Shader.SetGlobalFloat("_UAGrassEnd", 66f * QualitySettings.lodBias - 17f);
             // weak phones: plain light, no normal maps, the sun's shadows from the map's light volume
             if (Quality == 0) Shader.EnableKeyword("UA_LOW"); else Shader.DisableKeyword("UA_LOW");
             Skies.Refresh();
@@ -213,13 +215,15 @@ namespace UA
             cam.allowMSAA = Quality > 0;
             var distances = new float[32];
             distances[DetailLayer] = Quality == 0 ? 70f : Quality == 1 ? 100f : 140f;
-            distances[SceneryLayer] = Quality == 0 ? 150f : Quality == 1 ? 210f : 0f;   // 0: as far as the camera sees
+            distances[SmallLayer] = Quality == 0 ? 170f : Quality == 1 ? 240f : 340f;
+            distances[SceneryLayer] = Quality == 0 ? 340f : 0f;   // 0: as far as the camera sees
             cam.layerCullDistances = distances;
             cam.layerCullSpherical = true;
         }
 
-        /// <summary>Layer of small merged props (see MapOptimizer): render only, no colliders.</summary>
-        public const int DetailLayer = 12;
+        /// <summary>Layers of tiny and of small merged pieces (see MapOptimizer): render only, no colliders. Each is left out only
+        /// where its pieces are down to a few points of the picture.</summary>
+        public const int DetailLayer = 12, SmallLayer = 15;
 
         /// <summary>Layer of the scenery outside a map (trees on the hills): drawn less far on weaker phones.</summary>
         public const int SceneryLayer = 13;

@@ -9,6 +9,7 @@ Shader "UA/Foliage"
         _Cutoff ("Alpha cutoff", Range(0,1)) = 0.5
         _Wrap ("Light wrap", Range(0,1)) = 0.5
         _Through ("Light through the leaves", Range(0,1)) = 0.35
+        _Thins ("Grass: thins out in the distance", Range(0,1)) = 0
         [Toggle(_TREE)] _Tree ("Made by Tools/maps (vertex colours, normals of the crown)", Float) = 0
     }
     SubShader
@@ -25,6 +26,8 @@ Shader "UA/Foliage"
 
         sampler2D _MainTex;
         fixed4 _Color;
+        half _Thins;
+        float _UAGrassEnd;      // where the grass has gone (Settings.Apply)
 
         struct Input
         {
@@ -50,6 +53,7 @@ Shader "UA/Foliage"
             o.Alpha = c.a;
         #ifdef _TREE
             o.Occlusion = IN.color.r;
+            o.Alpha *= 1 - _Thins * saturate((distance(_WorldSpaceCameraPos, IN.worldPos) - _UAGrassEnd) * 0.1 + 1);
           #ifndef UNITY_PASS_SHADOWCASTER
             // a spray of leaves seen from its edge is a hard streak: it goes before it gets there
             float3 across = normalize(cross(ddx(IN.worldPos), ddy(IN.worldPos)));

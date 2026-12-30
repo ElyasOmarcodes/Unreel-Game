@@ -29,6 +29,10 @@ namespace UA
             /// <summary>How much of the sky's light there is (1: as in the picture), and its tint.</summary>
             public float Ambient = 1f;
             public Color AmbientTint = Color.white;
+            /// <summary>Light that comes evenly from everywhere, besides the sky's own.</summary>
+            public Color Even = Color.black;
+            /// <summary>1: the colours as the textures have them, bright and clear, 0: through the film curve.</summary>
+            public float Plain;
             /// <summary>The colour of the ground and the walls as a whole: what the sunlit ones throw back.</summary>
             public Color Ground = new Color(0.42f, 0.36f, 0.28f);
             public Color Fog = new Color(0.62f, 0.68f, 0.76f), FogSun = new Color(1.1f, 0.95f, 0.75f);
@@ -140,9 +144,10 @@ namespace UA
                 c.a = 1f;
                 probe.AddDirectionalLight(d, c, 4f / n);   // radiance x solid angle / pi
             }
+            probe.AddAmbientLight(look.Even);
             RenderSettings.ambientMode = AmbientMode.Custom;
             RenderSettings.ambientProbe = probe;
-            RenderSettings.ambientLight = Radiance(new Vector3(0.3f, 0.9f, 0.3f).normalized);   // for the old materials
+            RenderSettings.ambientLight = Radiance(new Vector3(0.3f, 0.9f, 0.3f).normalized) + look.Even;   // for the old materials
             SkyLight = RenderSettings.ambientLight;
             RenderSettings.ambientSkyColor = RenderSettings.ambientLight;
             RenderSettings.ambientEquatorColor = RenderSettings.ambientLight * 0.8f;
@@ -178,7 +183,7 @@ namespace UA
             var back = look.Sun * look.Power * lit;
             Shader.SetGlobalVector("_UABounce", new Vector4(back.r * look.Ground.r, back.g * look.Ground.g, back.b * look.Ground.b, 0f) * 0.30f);
             Shader.SetGlobalVector("_UALightPick", preset == 0 ? new Vector4(0, 1, 0, 0) : preset == 1 ? new Vector4(0, 0, 1, 0) : new Vector4(0, 0, 0, 1));
-            Shader.SetGlobalVector("_UAGrade", new Vector4(look.Exposure, look.Contrast, look.Saturation, 0f));
+            Shader.SetGlobalVector("_UAGrade", new Vector4(look.Exposure, look.Contrast, look.Saturation, look.Plain));
             Shader.SetGlobalVector("_UAShadowTint", look.Dark);
             Shader.SetGlobalVector("_UALightTint", look.Bright);
             Shader.SetGlobalVector("_UAFogColor", look.Fog);
@@ -251,11 +256,14 @@ namespace UA
             if (preset == 2) return Night(day - 40f);
             switch (layout)
             {
-                case World.CityLordLayout:   // Steel City: big summer clouds over the works, clean strong light
+                case World.CityLordLayout:
+                    // Steel City as it always was: its own scene's sun and even sky light, the textures' own colours; the
+                    // light of the open sky and the shade under roofs and in corners give the walls their form
                     return new Look
                     {
-                        Sky = "Cumulus", Azimuth = day, Height = 48f, Sun = new Color(1f, 0.95f, 0.87f), Power = 2.8f, Ground = new Color(0.27f, 0.26f, 0.25f), Fog = new Color(0.55f, 0.62f, 0.72f),
-                        FogSun = new Color(0.85f, 0.82f, 0.75f), FogDensity = 0.0020f, Exposure = 0.52f, Contrast = 1.05f, Saturation = 1.05f, Haze = 0.5f, HazeUp = 0.07f,
+                        Sky = "Cumulus", Azimuth = day, Height = 50f, Sun = new Color(1f, 0.907f, 0.68f), Power = 1.49f, Ambient = 0.55f, Even = new Color(0.27f, 0.36f, 0.56f), Plain = 1f,
+                        Ground = new Color(0.22f, 0.21f, 0.20f), Fog = new Color(0.60f, 0.72f, 0.88f), FogSun = new Color(0.86f, 0.86f, 0.82f), FogDensity = 0.0011f, Exposure = 1f, Contrast = 1f,
+                        Saturation = 1.02f, Dark = Color.white, Bright = Color.white, Haze = 0.45f, HazeUp = 0.07f, Darkest = 0.42f,
                     };
                 case World.ZahraLayout:      // Al-Zahra: a warm, soft Andalusian spring
                     return new Look

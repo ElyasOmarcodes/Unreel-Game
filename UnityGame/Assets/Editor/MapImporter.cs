@@ -296,6 +296,19 @@ public static class MapImporter
         return materials[key] = m;
     }
 
+    /// <summary>The same leaves for grass, which thins out before its square is no longer drawn (no patch of it comes up at once).</summary>
+    private static Material Grassy(Material leaves)
+    {
+        string path = $"{AssetSetup.Generated}/Materials/{leaves.name}_Grass.mat";
+        if (materials.TryGetValue(path, out var made) && made != null) return made;
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) AssetDatabase.CreateAsset(m = new Material(leaves), path);
+        else m.CopyPropertiesFromMaterial(leaves);
+        m.SetFloat("_Thins", 1f);
+        EditorUtility.SetDirty(m);
+        return materials[path] = m;
+    }
+
     // ---------------------------------------------------------------- a tree for a map made another way
 
     private static readonly Dictionary<string, (float high, List<(int lod, string material, Mesh mesh)> parts)> plants = new Dictionary<string, (float, List<(int, string, Mesh)>)>();
@@ -337,7 +350,7 @@ public static class MapImporter
         }
         var b = parts[0].mesh.bounds;
         float size = Mathf.Max(b.size.x, b.size.y, b.size.z) * scale;
-        Levels(go, near, far, 9f + size * 4f, Mathf.Clamp(30f + size * 34f, 38f, 160f));
+        Levels(go, near, far, 9f + size * 4f, ThingEnd(size));
         if (solid)
         {
             var box = go.AddComponent<BoxCollider>();
@@ -381,7 +394,7 @@ public static class MapImporter
             r.reflectionProbeUsage = ReflectionProbeUsage.Off;
             (lod == 0 ? near : far).Add(r);
         }
-        Levels(go, near, far, 26f, 420f);
+        Levels(go, near, far, 26f, Always);
         var trunk = go.AddComponent<CapsuleCollider>();
         trunk.radius = 0.22f / go.transform.localScale.x;
         trunk.height = tree.high * 0.8f;
@@ -391,6 +404,12 @@ public static class MapImporter
     }
 
     // ---------------------------------------------------------------- the map
+
+    // Nothing that can be seen is taken away: walls, roofs, gates and trees stay to the end of the sight in their plain
+    // form, and a thing goes only when it is no more than a few points of the picture.
+    private const float Always = 1400f, HangingChange = 90f;
+    public const float GrassEnd = 66f;
+    private static float ThingEnd(float size) => Mathf.Clamp(size * 150f, 45f, 600f);
 
     /// <summary>How far away (m) a thing of that size takes a share of the picture's height, as LODGroup counts it (60 degrees).</summary>
     private static float Share(float size, float distance) => Mathf.Clamp(size / (1.1547f * distance), 0.001f, 0.98f);
@@ -457,7 +476,7 @@ public static class MapImporter
             int kind = g.First().lod;
             foreach (var m in g)
             {
-                var material = MakeMaterial(map, m.material);
+                var material = m.lod == 2 ? Grassy(MakeMaterial(map, m.material)) : MakeMaterial(map, m.material);
                 var mesh = Keep(MakeMesh(data, m, Bumpy(m.material)));
                 corners += m.vertices;
                 triangles += m.indices / 3;
@@ -465,9 +484,10 @@ public static class MapImporter
                 (m.lod == 1 ? far : near).Add(r);
                 if (m.collide && m.lod != 1) r.gameObject.AddComponent<MeshCollider>().sharedMesh = mesh;
             }
-            if (kind == 2) Levels(holder.gameObject, near, null, 0f, 58f);
-            else if (far.Count > 0) Levels(holder.gameObject, near, far, 44f, 900f);
-            else if (kind == 0) Levels(holder.gameObject, near, null, 0f, 130f);
+            // (doors, beams and awnings: squares of their own, g.Key "t..")
+            if (kind == 2) Levels(holder.gameObject, near, null, 0f, GrassEnd);
+            else if (far.Count > 0) Levels(holder.gameObject, near, far, g.Key.StartsWith("t") ? HangingChange : 44f, Always);
+            else if (kind == 0) Levels(holder.gameObject, near, null, 0f, ThingEnd(1.2f));
         }
 
         // trees and things: each model once, stood where the file says
@@ -506,8 +526,8 @@ public static class MapImporter
             if (p.far) continue;
             float size = near.Count > 0 ? near.Max(r => Mathf.Max(r.bounds.size.x, r.bounds.size.y, r.bounds.size.z)) : 1f;
             if (near.Count == 0) { near = far; far = null; }
-            if (p.tree) Levels(t.gameObject, near, far, 26f, 420f);
-            else Levels(t.gameObject, near, far, 9f + size * 4f, Mathf.Clamp(30f + size * 34f, 38f, 160f));
+            if (p.tree) Levels(t.gameObject, near, far, 26f, Always);
+            else Levels(t.gameObject, near, far, 9f + size * 4f, ThingEnd(size));
             if (p.tree)
             {
                 if (p.trunk.Length > 1)

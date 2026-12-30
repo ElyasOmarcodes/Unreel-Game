@@ -752,7 +752,7 @@ def closed_house(s, w, d, h=6.6, mat=None):
             for i in range(n):
                 s.hole((q * X, 1.65 + 3.1 * f, (i - (n - 1) / 2) * 3.4), (1.0, 1.35, 0.7), 90, k=0.03)
     if s.seed % 3 == 0:
-        s.box((X * 0.4, h + 1.0, Z * 0.3), (3.2, 2.4, 3.0), mat=mat, r=0.05)
+        s.box((X * 0.4, h + 0.8, Z * 0.3), (3.2, 2.8, 3.0), mat=mat, r=0.05)
     if s.seed % 4 == 1:
         s.blast((s.rng.uniform(-X, X), h * 0.7, -Z), 1.4, soot=0.8)
 
@@ -765,7 +765,7 @@ def collapsed(s, w=17.0, d=13.0):
         s.hole((x, 1.9, z), (w_, 4.0, 1.4), yaw, k=0.06, gone=0.7)         # where the walls gave way: in and out
     s.heap((-2.5, 1.0), 6.2, 4.6, 2.1)
     s.heap((4.6, -2.4), 4.2, 3.6, 1.5)
-    for i, (x, y, z, yaw, tilt, a, b) in enumerate(((-3.4, 1.9, 0.6, 24, 17, 6.4, 5.0), (3.6, 1.5, -1.6, -31, -15, 5.6, 4.6), (0.6, 2.7, 1.4, 70, 9, 5.0, 4.2), (6.0, 0.9, 3.4, 12, 22, 4.2, 3.4), (-6.0, 1.1, -3.6, -14, -19, 4.0, 3.6))):
+    for i, (x, y, z, yaw, tilt, a, b) in enumerate(((-3.4, 1.9, 0.6, 24, 17, 6.4, 5.0), (3.6, 1.5, -1.6, -31, -15, 5.6, 4.6), (0.6, 2.7, 1.4, 70, 9, 5.0, 4.2), (6.0, 0.9, 3.4, 12, 22, 4.2, 3.4), (-6.0, 0.62, -3.6, -14, -19, 4.0, 3.6))):
         s.box((x, y, z), (a, 0.28, b), yaw, mat='WarConcrete', r=0.03, k=0.03, tilt=tilt)
         for j in range(5):
             q = np.radians(yaw)

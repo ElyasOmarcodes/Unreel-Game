@@ -17,7 +17,7 @@ float4 _UALightInv;      // 1 / its size
 half4 _UALightPick;      // which channel (g day, b sunset, a night) holds the sun of this time of day
 half4 _UALightP;         // x 1 with a volume, y metres to where the real shadows end, z 1 / the length of the change, w sky light left in the darkest corner
 half4 _UABounce;         // the colour of the light thrown back by sunlit surfaces
-half4 _UAGrade;          // exposure, contrast, saturation, -
+half4 _UAGrade;          // exposure, contrast, saturation, how much of the light is shown as it is (0 film, 1 plain)
 half4 _UAShadowTint;     // colour of the dark tones
 half4 _UALightTint;      // colour of the bright tones
 half4 _UAFogColor;
@@ -109,7 +109,11 @@ half3 UAFog(half3 c, float3 world)
 // soft shoulder for the bright tones, an almost straight foot: shade stays readable
 half3 UAFilmCurve(half3 x)
 {
-    return saturate(x * (2.51h * x + 0.32h) / (x * (2.43h * x + 0.92h) + 0.23h));
+    half3 film = saturate(x * (2.51h * x + 0.32h) / (x * (2.43h * x + 0.92h) + 0.23h));
+    // the bright, clear picture of the plain light: every colour as the texture has it, only the glare rounded off
+    half3 over = max(0, x - 0.72h);
+    half3 plain = min(x, 0.72h) + over / (1 + over * 3.5714h);
+    return lerp(film, plain, _UAGrade.w);
 }
 
 // the grade of the time of day on a picture that is through the curve already (the sky)
@@ -127,11 +131,19 @@ half3 UAFilm(half3 c)
     return UAGraded(UAFilmCurve(max(0, c) * _UAGrade.x));
 }
 
+// light added by a lamp or a flash: a soft end to it, so that a blast close by colours things and does not burn them out
+half3 UAAdded(half3 c)
+{
+    c *= _UAGrade.x * (0.8h - 0.4h * _UAGrade.w);
+    half most = max(c.r, max(c.g, c.b)) * 1.35h;
+    return c / sqrt(1 + most * most);
+}
+
 // the last step of every opaque material: fog, then film (light added by lamps: only dimmed by the fog)
 half3 UAFinish(half3 c, float3 world)
 {
 #ifdef UNITY_PASS_FORWARDADD
-    return UAFog(c, world) * _UAGrade.x * 0.8h;
+    return UAAdded(UAFog(c, world));
 #else
     return UAFilm(UAFog(c, world));
 #endif

@@ -105,10 +105,10 @@ public static class MapBuilder
         float Stream(float x) => -56f + 4.5f * Mathf.Sin(x / 26f) + 2.2f * Mathf.Sin(x / 11f + 1f);
         return MapImporter.Build("Village", "VILLAGE", new[]
         {
-            (-20f, 24f, new Vector3(-12f, 0, 18f), "القلعة الكبيرة", "THE GREAT QALA"), (20f, 4.5f, new Vector3(20f, 0, 8f), "السوق", "THE BAZAAR"),
-            (36f, -26f, new Vector3(36f, 0, -36f), "القلعة المهدمة", "THE RUINED QALA"), (-2f, -43f, new Vector3(-6f, 0, -36f), "الجسر القديم", "THE OLD BRIDGE"),
-            (-19f, -11.5f, new Vector3(-12f, 0, -9f), "الكاريز", "THE KAREZ"), (45f, 42f, new Vector3(36f, 0, 37f), "تل برج المراقبة", "THE WATCHTOWER HILL"),
-            (-22f, 60f, new Vector3(-20f, 0, 50f), "البستان", "THE ORCHARD"),
+            (-23f, 20f, new Vector3(-12f, 0, 18f), "القلعة الكبيرة", "THE GREAT QALA"), (16f, 1.5f, new Vector3(20f, 0, 8f), "السوق", "THE BAZAAR"),
+            (34f, -27f, new Vector3(36f, 0, -36f), "القلعة المهدمة", "THE RUINED QALA"), (-2f, -43f, new Vector3(-6f, 0, -36f), "الجسر القديم", "THE OLD BRIDGE"),
+            (-19f, -11.5f, new Vector3(-12f, 0, -9f), "الكاريز", "THE KAREZ"), (45f, 44f, new Vector3(36f, 0, 37f), "تل برج المراقبة", "THE WATCHTOWER HILL"),
+            (-20f, 55f, new Vector3(-20f, 0, 50f), "البستان", "THE ORCHARD"),
         }, p => Mathf.Abs(p.z - Stream(p.x)) > 7f);
     }
 
@@ -117,9 +117,9 @@ public static class MapBuilder
     {
         return MapImporter.Build("City", "OLD CITY", new[]
         {
-            (-4.2f, 2.2f, new Vector3(8f, 0, 0f), "السوق المسقوف", "THE COVERED BAZAAR"), (38.4f, 3.4f, new Vector3(30f, 0, 0f), "الخان", "THE CARAVANSERAI"),
-            (-12f, 60.5f, new Vector3(-4f, 0, 55f), "القلعة", "THE CITADEL"), (13.6f, 44.2f, new Vector3(10f, 0, 36f), "الحديقة", "THE GARDEN"),
-            (30f, -46.6f, new Vector3(33f, 0, -38f), "القناة الجافة", "THE DRY CANAL"), (-60.4f, -42.6f, new Vector3(-52f, 0, -46f), "السينما", "THE CINEMA"),
+            (-1.2f, 3.2f, new Vector3(8f, 0, 0f), "السوق المسقوف", "THE COVERED BAZAAR"), (38.4f, 0.4f, new Vector3(30f, 0, 0f), "الخان", "THE CARAVANSERAI"),
+            (-15f, 60.5f, new Vector3(-4f, 0, 55f), "القلعة", "THE CITADEL"), (13.6f, 44.2f, new Vector3(10f, 0, 36f), "الحديقة", "THE GARDEN"),
+            (30f, -46.6f, new Vector3(33f, 0, -38f), "القناة الجافة", "THE DRY CANAL"), (-61.4f, -41.6f, new Vector3(-52f, 0, -46f), "السينما", "THE CINEMA"),
             (-43.4f, 37.6f, new Vector3(-40f, 0, 33f), "الصهريج", "THE CISTERN"),
         }, p => p.z > -48.5f || p.z < -61.5f, grain: "Paving");
     }
@@ -129,11 +129,11 @@ public static class MapBuilder
     {
         return MapImporter.Build("Zahra", "AL-ZAHRA", new[]
         {
-            (-4f, 34f, new Vector3(0f, 0, 31f), "دار الملك", "DAR AL-MULK - THE CALIPH'S HOUSE"), (-13f, 10f, new Vector3(-10f, 0, 0f), "قاعة عبد الرحمن الناصر", "SALON RICO - HALL OF ABD AL-RAHMAN III"),
-            (0f, -38f, new Vector3(2f, 0, -48f), "الجنان السفلى", "THE LOWER GARDENS"), (52f, -12f, new Vector3(54f, 0, 0f), "الرواق الكبير وساحة الاستعراض", "THE GREAT PORTICO AND THE PARADE GROUND"),
-            (-38f, 36f, new Vector3(-32f, 0, 40f), "دار الجند", "DAR AL-JUND - HOUSE OF THE ARMY"), (34f, 58f, new Vector3(30f, 0, 56f), "دار الوزراء", "HOUSES OF THE VIZIERS"),
-            (-34f, -60f, new Vector3(-30f, 0, -62f), "المدينة والسوق", "THE MEDINA AND THE BAZAAR"), (32f, -33f, new Vector3(30f, 0, -38f), "سوق الفندق", "THE MARKET"),
-            (-26f, -76f, new Vector3(-30f, 0, -70f), "مدينة الزهراء - سنة 325 للهجرة", "MADINAT AL-ZAHRA - FOUNDED 936 CE"),
+            (-5f, 35f, new Vector3(0f, 0, 31f), "دار الملك", "DAR AL-MULK - THE CALIPH'S HOUSE"), (-13f, 11f, new Vector3(-10f, 0, 0f), "قاعة عبد الرحمن الناصر", "SALON RICO - HALL OF ABD AL-RAHMAN III"),
+            (-9f, -38f, new Vector3(2f, 0, -48f), "الجنان السفلى", "THE LOWER GARDENS"), (43f, -11f, new Vector3(54f, 0, 0f), "الرواق الكبير وساحة الاستعراض", "THE GREAT PORTICO AND THE PARADE GROUND"),
+            (-36f, 41f, new Vector3(-32f, 0, 40f), "دار الجند", "DAR AL-JUND - HOUSE OF THE ARMY"), (35f, 60f, new Vector3(30f, 0, 56f), "دار الوزراء", "HOUSES OF THE VIZIERS"),
+            (-32f, -59f, new Vector3(-30f, 0, -62f), "المدينة والسوق", "THE MEDINA AND THE BAZAAR"), (32f, -29f, new Vector3(30f, 0, -38f), "سوق الفندق", "THE MARKET"),
+            (-26f, -79f, new Vector3(-30f, 0, -70f), "مدينة الزهراء - سنة 325 للهجرة", "MADINAT AL-ZAHRA - FOUNDED 936 CE"),
         }, p => Mathf.Abs(p.x) < 81f && Mathf.Abs(p.z) < 81f, grain: "Paving", gilt: true);
     }
 

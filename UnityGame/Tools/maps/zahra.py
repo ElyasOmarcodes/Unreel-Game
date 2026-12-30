@@ -494,13 +494,7 @@ def build(workers=4):
 def write(R):
     f = MapFile()
     CELL = 24.0
-    for tag, k in (('B', 'near'), ('R', 'skin')):
-        for (a, b), mt, m in V.pieces(R[k], CELL):
-            f.mesh(f'{tag}_{a}_{b}_{MATERIALS[mt]}', m, MATERIALS[mt], lod=0, group=f'{a}_{b}', collide=k == 'near')
-    for (a, b), mt, m in V.pieces(R['far'], CELL):
-        f.mesh(f'B1_{a}_{b}_{MATERIALS[mt]}', m, MATERIALS[mt], lod=1, group=f'{a}_{b}', collide=False)
-    for (a, b), mt, m in V.pieces(R['trim'], CELL, R['solid'].astype(int)):
-        f.mesh(f'T_{a}_{b}_{mt}', m, MATERIALS[mt % 50], lod=0, group=f't{a}_{b}', collide=mt >= 50)
+    V.stand(f, R, CELL, (('B', 'near', True), ('R', 'skin', False)))
     for (a, b), mt, m in V.pieces(dict(R['pools'], m=np.zeros(len(R['pools']['f']), int)), 48.0):
         f.mesh(f'Pool_{a}_{b}', m, 'Pool', lod=-1, collide=False, cast=False)
     for (a, b), mt, m in V.pieces(dict(R['ter'], m=np.zeros(len(R['ter']['f']), int)), 32.0):

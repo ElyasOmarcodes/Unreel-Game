@@ -3,7 +3,7 @@ The explosions as they are in nature: a burst of burning gas and thrown earth, s
 heat, soot and earth on a grid; hot gas swells, rises, rolls up, cools and turns to smoke), lit by the sun and the sky
 through its own smoke, and photographed as 64 frames on one sheet. The picture is premultiplied: fire adds light,
 smoke hides what is behind it.
-  python3 blast.py <kind> <out.png> [cells=112] [px=256]        kinds: fire (a grenade, a drum), dust (a wall coming down, a hit)
+  python3 blast.py <kind> <out.png> [cells=112] [px=256]        kinds: fire (a grenade, a drum), dust (a wall coming down, a hit), flame (something burning on; best with 128 px)
 """
 import sys, time
 import cv2
@@ -14,7 +14,10 @@ from scipy.fft import dctn, idctn, dstn, idstn, dct, idct, dst, idst
 KINDS = dict(      # size of the box (m), frames simulated at 30 a second, seed
     fire=dict(size=(7.0, 7.0, 7.0), frames=84, seed=4, power=1.45),
     dust=dict(size=(7.6, 7.6, 7.6), frames=80, seed=11, power=1.25),
+    flame=dict(size=(2.6, 2.6, 2.6), frames=150, seed=23, power=1.0),      # a pool that burns on: 64 pictures that go round
 )
+
+LICK = dict(swell=0.9, push=10.0, cool=1.75, lift=38.0, draw=1.5)      # how a flame goes: swelling, thrown up, cooling, rising, drawing air in
 
 
 @njit(parallel=True, fastmath=True, cache=True)
@@ -214,6 +217,31 @@ def simulate(kind, cells):
             f.soot *= np.float32(fade)
             f.earth *= np.float32(np.exp(-dt * (0.7 + 1.0 * np.clip(now - 0.5, 0, 1))))
             f.step(dt, div)
+        elif kind == 'flame':
+            # burning stuff on the ground: hot gas given off in patches that wander, licking up, cooling, a little soot
+            q = np.roll(grain2, (int(now * 9), int(now * 14), 0), (0, 1, 2)) * 0.6 + 0.5 * np.sin(now * 11 + X * 7) * np.cos(now * 8.3 + Y * 6)
+            pool = np.clip(1.4 - np.hypot(X, Y) / np.clip(0.34 + 0.07 * grain, 0.2, 0.5), 0, 1) * (Z < 0.17)
+            give = pool * np.clip(0.55 + 0.6 * q, 0, 1.1)
+            f.heat = np.maximum(f.heat, (give * 1.12).astype(np.float32))
+            f.soot = np.maximum(f.soot, (give * 0.16).astype(np.float32))
+            div += LICK['swell'] * give
+            lean = [np.roll(j, (int(now * 17), int(now * 23), 0), (0, 1, 2)) for j in jolt]
+            for a, j in ((f.u[:-1], lean[0]), (f.v[:, :-1], lean[1])):       # never always to the same side
+                a += (give * (j - (j * give).sum() / max(give.sum(), 1e-4)) * 1.1 * dt * 30).astype(np.float32)
+            # the air that the fire draws in from all round holds it together
+            pull = np.float32(LICK['draw'] * dt) * np.exp(-Z / 0.7).astype(np.float32)
+            f.u[1:-1] -= 0.5 * (pull * X)[1:] + 0.5 * (pull * X)[:-1]
+            f.v[:, 1:-1] -= 0.5 * (pull * Y)[:, 1:] + 0.5 * (pull * Y)[:, :-1]
+            hot = np.clip(f.heat, 0, 1)                                      # and no wind carries it off
+            f.u -= np.float32(0.25 * (0.5 * (f.u[1:] + f.u[:-1]) * hot).sum() / max(hot.sum(), 1e-3))
+            f.v -= np.float32(0.25 * (0.5 * (f.v[:, 1:] + f.v[:, :-1]) * hot).sum() / max(hot.sum(), 1e-3))
+            f.w[:, :, :-1] += np.float32(LICK['push'] * dt) * give
+            hot = np.clip(f.heat, 0, 1.4)
+            burn = dt * LICK['cool'] * (0.75 + 1.1 * hot ** 2) * np.clip(1 + 0.5 * grain2, 0.35, 2.0)
+            f.soot += 0.16 * burn * np.clip(hot, 0, 1) * (hot > 0.05)
+            f.heat = np.maximum(0, f.heat - burn * np.clip(hot, 0.2, 1.2)).astype(np.float32)
+            f.soot *= np.float32(np.exp(-dt * 1.5))
+            f.step(dt, div, lift=LICK['lift'], curl=0.16)
         else:
             if now < 0.10:
                 r = np.hypot(np.hypot(X, Y), (Z - 0.5) * 1.25)
@@ -384,9 +412,18 @@ def main():
     rim = e[None, :] * np.where(np.arange(px) < px / 2, e, low)[:, None]
     grain = fractal((64, 64, 64), 77, lo=16, octaves=2)
     grain = np.pad(grain, 0)
-    for i in range(64):
+    if kind == 'flame':
+        # the last pictures melt into the ones before the first: it goes round without a jump
+        shot = [np.maximum(photograph(f, frames[n - 80 + i], px, True, grain), 0) for i in range(80)]
+        for i in range(64):
+            img = shot[i + 16]
+            if i >= 48:
+                k = (i - 47) / 17
+                img = img * (1 - k) + shot[i - 48] * k
+            sheet[(i // 8) * px:(i // 8 + 1) * px, (i % 8) * px:(i % 8 + 1) * px] = img * rim[..., None]
+    for i in range(0 if kind == 'flame' else 64):
         at = 1 + (n - 2) * (i / 63) ** KINDS[kind]['power']
-        img = photograph(f, frames[int(round(at))], px, kind == 'fire', grain)
+        img = photograph(f, frames[int(round(at))], px, kind != 'dust', grain)
         last = np.clip((63.5 - i) / 12, 0, 1)                      # the end thins out to nothing
         sheet[(i // 8) * px:(i // 8 + 1) * px, (i % 8) * px:(i % 8 + 1) * px] = np.maximum(img, 0) * rim[..., None] * last
     # the fire's strength squeezed into 0 .. 1; the shader opens it again: x / (1 - 0.9 x)
