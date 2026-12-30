@@ -766,7 +766,7 @@ public static partial class HillVillageBuilder
         Cylinder("PoolJet", root, new Vector3(-12.4f, gy + 0.45f, 24.3f), 0.12f, 0.9f, Coping, false, 8);
         Pergola(new Vector3(2.4f, gy + 0.03f, 25f), 4f, 4.6f);
         foreach (var (x, z) in new[] { (-16f, 28.6f), (5f, 29f), (-16f, 46.4f), (5f, 46.4f), (-9.4f, 22.6f), (-2.6f, 22.6f) })
-            ZahraBuilder.CypressFor(root, new Vector3(x, gy, z), R(7f, 9f), rng);
+            MapImporter.Plant("cypress", root, new Vector3(x, gy, z), R(7f, 9f), rng);
         Bench(new Vector3(-12.4f, gy + 0.02f, 26.7f), 0f);
     }
 

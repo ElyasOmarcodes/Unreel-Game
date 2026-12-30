@@ -659,9 +659,9 @@ def plant(f, trees, height, play):
             f.info['models'].append(dict(name=name, size=[2 * Rd, Ht, 2 * Rd]))
         Ht, Rd = kinds[name]
         y = height(x, z)
-        thick = dict(poplar=0.75, dead=0.0).get(kind, 0.8)
-        crown = [Ht * 0.55 * s, min(Rd * 0.95, Ht * 0.42) * s, thick] if kind != 'poplar' else [Ht * 0.6 * s, Rd * 1.3 * s, thick]
-        f.info['places'].append(dict(model=name, at=[x, y - 0.05, z], yaw=yaw, scale=s, tree=True, crown=crown, trunk=[dict(chinar=0.75, poplar=0.22, mulberry=0.26).get(kind, 0.18) * s, (Ht * 0.3 if kind != 'poplar' else Ht * 0.8) * s], far=max(abs(x), abs(z)) > play + 6))
+        thick = dict(poplar=0.75, dead=0.0, palm=0.45, cypress=0.9).get(kind, 0.8)
+        crown = [Ht * 0.6 * s, Rd * 1.3 * s, thick] if kind in ('poplar', 'cypress') else [Ht * 0.9 * s, Rd * 0.8 * s, thick] if kind == 'palm' else [Ht * 0.55 * s, min(Rd * 0.95, Ht * 0.42) * s, thick]
+        f.info['places'].append(dict(model=name, at=[x, y - 0.05, z], yaw=yaw, scale=s, tree=True, crown=crown, trunk=[dict(chinar=0.75, poplar=0.22, mulberry=0.26, palm=0.24, cypress=0.45, orange=0.13).get(kind, 0.18) * s, (Ht * 0.8 if kind in ('poplar', 'palm', 'cypress') else Ht * 0.3) * s], far=max(abs(x), abs(z)) > play + 6))
 
 
 def breaks(f, built):

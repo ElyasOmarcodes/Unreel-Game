@@ -76,7 +76,8 @@ def turn(yaw):
 
 
 # materials of a mesh, by number (the names go out with the map)
-MATERIALS = ['Kahgel', 'Pakhsa', 'MudBrick', 'RiverStone', 'MudRoof', 'Rubble', 'WarPlaster', 'WarConcrete', 'Paving', 'Wood', 'Door', 'Carpet', 'Floor', 'Cloth', 'Reed', 'Iron', 'DoorBlue', 'DoorGreen', 'Awning', 'PlasterBlue', 'PlasterOchre', 'PlasterRose', 'CityBrick', 'Plaster']
+MATERIALS = ['Kahgel', 'Pakhsa', 'MudBrick', 'RiverStone', 'MudRoof', 'Rubble', 'WarPlaster', 'WarConcrete', 'Paving', 'Wood', 'Door', 'Carpet', 'Floor', 'Cloth', 'Reed', 'Iron', 'DoorBlue', 'DoorGreen', 'Awning', 'PlasterBlue', 'PlasterOchre', 'PlasterRose', 'CityBrick', 'Plaster',
+             'Ashlar', 'RoofTiles', 'Stucco', 'Zellige', 'Marble', 'Hedge', 'Almagra', 'MarblePink', 'MarbleBlue']
 M = {n: i for i, n in enumerate(MATERIALS)}
 
 
@@ -99,6 +100,10 @@ class Site:
         self.marks = {}                               # places of use to the game (local points)
         self.breaks = []                              # walled-up and boarded-up openings a blast breaks open: (kind, foot, (width, height, thickness), yaw)
         self.clods = []                               # broken bricks and lumps lying on the heaps
+        self.skins = []                               # finely made pieces (arches, columns, tiled roofs, floors): (near, far, solid)
+        self.pools = []                               # faces of still or falling water
+        self.teeth = []                               # merlons: stood up at the end, where there is still a wall under them
+        self.fences = []                              # where nobody may go over: (foot, (width, height, thickness), yaw)
 
     # ------------------------------------------------ the field
     def _part(self, lo, hi, pad):
@@ -146,6 +151,67 @@ class Site:
             self.d[s] = np.maximum(old, neg)
 
     # ------------------------------------------------ shapes
+    def gable(self, x0, x1, z0, z1, y, rise, axis='x', hip=False, mat='Plaster', base=0.3, k=0.03):
+        """The solid body under a pitched roof: its ridge along axis; hip: sloping on all four sides."""
+        cx, cz, w, d = (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0
+        span, long_ = (d, w) if axis == 'x' else (w, d)
+        g = rise / (span / 2)
+        n = np.hypot(1, g)
+
+        def f(X, Y, Z):
+            a, b = (np.abs(Z - cz), np.abs(X - cx)) if axis == 'x' else (np.abs(X - cx), np.abs(Z - cz))
+            q = np.maximum((Y - y + g * (a - span / 2)) / n, a - span / 2)
+            q = np.maximum(q, np.maximum((Y - y + g * (b - long_ / 2)) / n, b - long_ / 2) if hip else b - long_ / 2)
+            return np.maximum(q, y - base - Y)
+        self.add(f, (x0, y - base, z0), (x1, y + rise + 0.1, z1), mat, k=k)
+
+    def piece(self, near, far=None, collide=True):
+        """A mesh of its own in the site's frame (p, n, uv, c, f, m); far: what stands for it at a distance (None: the same, False: nothing)."""
+        self.skins.append((near, near if far is None else far, collide))
+
+    def held(self, x, y, z):
+        """Whether there is something solid at a place (after everything was built and shot at)."""
+        i = [int(np.clip(round((v - o) / self.res), 0, n - 1)) for v, o, n in zip((x, y, z), self.o, self.n)]
+        return self.d[tuple(i)] < 0.05
+
+    def pieces_out(self):
+        W = turn(self.yaw)
+        if self.teeth:
+            for lod in (0, 1):
+                P = dict(p=[], n=[], uv=[], c=[], f=[], m=[])
+                at = 0
+                for x, y, z, yaw, t, mat, seed in self.teeth:
+                    if not self.held(x, y - 0.25, z):
+                        continue
+                    r = np.random.default_rng(seed)
+                    if r.random() < 0.05:
+                        continue                                  # one is missing here and there
+                    R = turn(yaw + r.normal(0, 1.0)) @ _rx(r.normal(0, 0.8))
+                    shade = (r.uniform(0, 0.35), r.uniform(0.05, 0.25), 1, r.uniform(0, 0.25))
+                    for w, h0, h1, tt in ((0.98, -0.15, 0.36, t), (0.60, 0.36, 0.64, t * 0.98), (0.28, 0.64, 0.86, t * 0.96)):
+                        b = box_mesh((w, h1 - h0, tt))
+                        k = b['n'][:, 1] > -0.5
+                        f = b['f'][k[b['f']].all(1)]
+                        P['p'].append((R @ (b['p'] + (0, (h0 + h1) / 2, 0)).T).T + (x, y, z))
+                        P['n'].append((R @ b['n'].T).T)
+                        P['uv'].append(b['uv'] + (x * 0.7 + z * 0.7, y + 0.31 * (seed % 7)))
+                        P['c'].append(np.tile(np.array([shade]), (len(b['p']), 1)))
+                        P['f'].append(f + at)
+                        P['m'].append(np.full(len(f), M[mat]))
+                        at += len(b['p'])
+                if P['p']:
+                    m = {k: np.concatenate(v) for k, v in P.items()}
+                    m['uv'], m['c'] = m['uv'].astype(np.float32), m['c'].astype(np.float32)
+                    if lod == 0:
+                        first = m
+                    else:
+                        self.skins.append((first, m, True))
+            self.teeth = []
+        go = lambda m: {**m, 'p': ((W @ m['p'].T).T + self.at).astype(np.float32), 'n': (W @ m['n'].T).T.astype(np.float32)}
+        near = [dict(go(a), collide=c) for a, _, c in self.skins]
+        far = [go(b) for _, b, _ in self.skins if b is not False]
+        return near, far, [go(m) for m in self.pools]
+
     def wall(self, a, b, h, t=0.60, top=0.42, y0=-0.6, mat='Kahgel', ruin=0.0, wave=0.07, end=0.0, profile=None, gone=0.0, r=0.13, k=None):
         """A wall from a to b (x, z), thinner towards its head; ruin 0..1 lets its head sink and break."""
         a, b = np.array(a, float), np.array(b, float)
@@ -217,6 +283,9 @@ class Site:
         self.hole((x, y + h / 2 - 0.05, z), (w, h + 0.1, deep), yaw, k=0.03)
         if not only_hole:
             self.breaks.append((kind, (x, y - 0.05, z), (w + (0.16 if kind == 'break' else 0.02), h + (0.14 if kind == 'break' else 0.0), t if kind == 'break' else 0.05), yaw))
+
+    def fence_places(self):
+        return [('fence', self.to_world(p)[0], [float(v) for v in size], (yaw + self.yaw) % 360) for p, size, yaw in self.fences]
 
     def broken_places(self):
         return [(k, self.to_world(p)[0], [float(v) for v in size], (yaw + self.yaw) % 360) for k, p, size, yaw in self.breaks]
@@ -350,6 +419,8 @@ class Site:
         X, Y, Z = np.meshgrid(*self.ax, indexing='ij', sparse=True)
         wx, wz = self.world(X, Z)
         d = self.d
+        if d.min() > 0:                    # nothing solid here: only things and cloths
+            return dict(p=np.zeros((0, 3), np.float32), n=np.zeros((0, 3), np.float32), uv=np.zeros((0, 2), np.float32), c=np.zeros((0, 4), np.float32), f=np.zeros((0, 3), np.int64), m=np.zeros(0, np.int64))
         near = np.abs(d) < 0.7
         if self.wear > 0:
             P = np.broadcast_arrays(wx, Y, wz)
@@ -434,11 +505,11 @@ class Site:
         for j, (cx, cz, R) in enumerate(self.round):
             r = np.hypot(mid[:, 0] - cx, mid[:, 2] - cz)
             code = np.where((r < R) & (axis != 1), 10 + j, code)
-        key = f.astype(np.int64) * 4096 + code[:, None] * 32 + mat[:, None]
+        key = f.astype(np.int64) * 8192 + code[:, None] * 64 + mat[:, None]
         uniq, back = np.unique(key.ravel(), return_inverse=True)
-        idx = (uniq // 4096).astype(int)
-        cod = (uniq % 4096) // 32
-        mt = (uniq % 32).astype(int)
+        idx = (uniq // 8192).astype(int)
+        cod = (uniq % 8192) // 64
+        mt = (uniq % 64).astype(int)
         p, nn = v[idx], n[idx]
         uv = np.zeros((len(idx), 2), np.float32)
         for ax in range(3):
@@ -485,7 +556,7 @@ class Site:
         foot = smooth(1.3, 0.1, p[:, 1])
         lost = np.maximum(lost, self.wear * (smooth(1.05, 1.75, pat + foot * 0.45) * 0.85))
         # lime does not hold on earth for long: off in sheets, most of all at the foot where the damp climbs
-        lime = np.isin(mt, [M[k] for k in ('Plaster', 'PlasterBlue', 'PlasterOchre', 'PlasterRose')])
+        lime = np.isin(mt, [M[k] for k in ('Plaster', 'PlasterBlue', 'PlasterOchre', 'PlasterRose', 'Almagra')])
         sheets = noise('patches', wx + 31, wy * 0.8, wz + 7, 0.75) * 0.6 + pat * 0.55
         lost = np.where(lime, np.maximum(lost, min(1.0, self.wear * 1.25) * smooth(0.72, 1.28, sheets + 0.62 * smooth(1.0, 0.0, p[:, 1])) * 0.95), lost)
         soot = self._soft(self.soot, p)

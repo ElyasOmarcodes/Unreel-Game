@@ -51,7 +51,7 @@ public static class MapBuilder
         // out (LightVolume). For a quick look only the maps asked for are built (UA_LOOK, see CiBuild).
         var makers = new (string name, System.Func<MapLayout> build)[]   // the order of MatchConfig.MapNames
         {
-            ("steelcity", CityLordBuilder.Build), ("zahra", ZahraBuilder.Build), ("village", Kalay), ("oldtown", Shahr), ("hill", HillVillageBuilder.Build),
+            ("steelcity", CityLordBuilder.Build), ("zahra", Zahra), ("village", Kalay), ("oldtown", Shahr), ("hill", HillVillageBuilder.Build),
         };
         var layouts = new MapLayout[makers.Length];
         for (int i = 0; i < makers.Length; i++)
@@ -121,6 +121,19 @@ public static class MapBuilder
             (30f, -46.6f, new Vector3(33f, 0, -38f), "القناة الجافة", "THE DRY CANAL"), (-60.4f, -42.6f, new Vector3(-52f, 0, -46f), "السينما", "THE CINEMA"),
             (-43.4f, 37.6f, new Vector3(-40f, 0, 33f), "الصهريج", "THE CISTERN"),
         }, p => p.z > -48.5f || p.z < -61.5f, grain: "Paving");
+    }
+
+    /// <summary>Madinat al-Zahra, the palace city on its three terraces (Tools/maps/zahra.py).</summary>
+    private static MapLayout Zahra()
+    {
+        return MapImporter.Build("Zahra", "AL-ZAHRA", new[]
+        {
+            (-4f, 34f, new Vector3(0f, 0, 31f), "دار الملك", "DAR AL-MULK - THE CALIPH'S HOUSE"), (-13f, 10f, new Vector3(-10f, 0, 0f), "قاعة عبد الرحمن الناصر", "SALON RICO - HALL OF ABD AL-RAHMAN III"),
+            (0f, -38f, new Vector3(2f, 0, -48f), "الجنان السفلى", "THE LOWER GARDENS"), (52f, -12f, new Vector3(54f, 0, 0f), "الرواق الكبير وساحة الاستعراض", "THE GREAT PORTICO AND THE PARADE GROUND"),
+            (-38f, 36f, new Vector3(-32f, 0, 40f), "دار الجند", "DAR AL-JUND - HOUSE OF THE ARMY"), (34f, 58f, new Vector3(30f, 0, 56f), "دار الوزراء", "HOUSES OF THE VIZIERS"),
+            (-34f, -60f, new Vector3(-30f, 0, -62f), "المدينة والسوق", "THE MEDINA AND THE BAZAAR"), (32f, -33f, new Vector3(30f, 0, -38f), "سوق الفندق", "THE MARKET"),
+            (-26f, -76f, new Vector3(-30f, 0, -70f), "مدينة الزهراء - سنة 325 للهجرة", "MADINAT AL-ZAHRA - FOUNDED 936 CE"),
+        }, p => Mathf.Abs(p.x) < 81f && Mathf.Abs(p.z) < 81f, grain: "Paving", gilt: true);
     }
 
     /// <summary>A bare floor in place of a map that is left out of a quick look.</summary>

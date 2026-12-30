@@ -1279,7 +1279,7 @@ public static partial class HillVillageBuilder
         {
             var p = c + new Vector3(x, 0, z);
             p.y = Y(p.x, p.z);
-            ZahraBuilder.CypressFor(t, p, R(8f, 11f), rng);
+            MapImporter.Plant("cypress", t, p, R(8f, 11f), rng);
         }
     }
 

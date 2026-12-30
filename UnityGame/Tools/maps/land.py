@@ -122,7 +122,7 @@ class Land:
         return dict(p=p.astype(np.float32), n=nn.astype(np.float32), uv=uv.astype(np.float32), c=np.tile(np.array([[0, 0, 1, 0]], np.float32), (len(p), 1)), f=f)
 
 
-def far_land(height, inner, outer, fine=(), tile=60.0, sink=0.12, grow=1.16):
+def far_land(height, inner, outer, fine=(), tile=60.0, sink=0.12, grow=1.16, bare=None):
     """The country round the map: a wide net, closer near the map and along 'fine' stretches (axis, from, to, step)."""
     def axis(k):
         a = [inner - 2.0]
@@ -154,7 +154,7 @@ def far_land(height, inner, outer, fine=(), tile=60.0, sink=0.12, grow=1.16):
     nn = np.stack([-(height(X + e, Z) - height(X - e, Z)) / (2 * e), np.ones_like(X), -(height(X, Z + e) - height(X, Z - e)) / (2 * e)], -1).reshape(-1, 3)
     nn /= np.linalg.norm(nn, axis=1, keepdims=True)
     p = np.stack([X, Y, Z], -1).reshape(-1, 3)
-    return dict(p=p.astype(np.float32), n=nn.astype(np.float32), uv=np.stack([p[:, 0] / tile, p[:, 2] / tile], 1).astype(np.float32), c=np.tile(np.array([[0, 0, 1, 0]], np.float32), (len(p), 1)), f=f.astype(np.int64))
+    return dict(p=p.astype(np.float32), n=nn.astype(np.float32), uv=np.stack([p[:, 0] / tile, p[:, 2] / tile], 1).astype(np.float32), c=np.stack([np.zeros(len(p)) if bare is None else np.clip(bare(p[:, 0], p[:, 2]), 0, 1), np.zeros(len(p)), np.ones(len(p)), np.zeros(len(p))], 1).astype(np.float32), f=f.astype(np.int64))
 
 
 def ranges(seed, height=215.0, r0=560.0, r1=1060.0, snow=(120, 190), north=0.5, base=-10.0):

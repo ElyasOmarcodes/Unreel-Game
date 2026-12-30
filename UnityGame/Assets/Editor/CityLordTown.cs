@@ -393,8 +393,8 @@ public static partial class CityLordBuilder
         MeshGen.TexBox("PlateBoard", t.position, new Vector3(1.6f, 0.9f, 0.05f), SignBlue, 1f, t, yaw, false);
         MeshGen.TexBox("PlateRim", t.TransformPoint(new Vector3(0, 0.47f, 0)), new Vector3(1.66f, 0.05f, 0.07f), SignYellow, 1f, t, yaw, false);
         MeshGen.TexBox("PlateRim", t.TransformPoint(new Vector3(0, -0.47f, 0)), new Vector3(1.66f, 0.05f, 0.07f), SignYellow, 1f, t, yaw, false);
-        ZahraBuilder.Writing(t, new Vector3(0, 0.22f, -0.04f), new Vector2(1.45f, 0.32f), kind, 26f, Color.white);
-        ZahraBuilder.Writing(t, new Vector3(0, -0.14f, -0.04f), new Vector2(1.45f, 0.44f), number, 40f, new Color(1f, 0.85f, 0.3f));
+        BoardKit.Writing(t, new Vector3(0, 0.22f, -0.04f), new Vector2(1.45f, 0.32f), kind, 26f, Color.white);
+        BoardKit.Writing(t, new Vector3(0, -0.14f, -0.04f), new Vector2(1.45f, 0.44f), number, 40f, new Color(1f, 0.85f, 0.3f));
         // a lantern on a bracket over the plate: warm light on the wall and the street at night
         MeshGen.TexBox("LampArm", t.TransformPoint(new Vector3(0, 0.98f, -0.2f)), new Vector3(0.05f, 0.05f, 0.42f), NightLights.LampMetal, 1f, t, yaw, false);
         NightLights.Lamp(t, t.TransformPoint(new Vector3(0, 0.82f, -0.42f)), new Vector3(0.22f, 0.32f, 0.22f), night, 3.8f);
@@ -668,7 +668,7 @@ public static partial class CityLordBuilder
         MeshGen.TexBox("Rim", t.TransformPoint(new Vector3(0, 1.4f, 0)), new Vector3(3.5f, 0.07f, 0.1f), AssetSetup.RustyPost, 1f, t, yaw, false);
         foreach (float x in new[] { -1.72f, 1.72f })
             MeshGen.TexBox("Rim", t.TransformPoint(new Vector3(x, 2.05f, 0)), new Vector3(0.07f, 1.37f, 0.1f), AssetSetup.RustyPost, 1f, t, yaw, false);
-        ZahraBuilder.Writing(t, new Vector3(0, 2.28f, -0.05f), new Vector2(3.15f, 0.62f), pashto, 42f, new Color(0.08f, 0.1f, 0.14f));
-        ZahraBuilder.Writing(t, new Vector3(0, 1.75f, -0.05f), new Vector2(3.15f, 0.42f), english, 24f, new Color(0.42f, 0.1f, 0.06f));
+        BoardKit.Writing(t, new Vector3(0, 2.28f, -0.05f), new Vector2(3.15f, 0.62f), pashto, 42f, new Color(0.08f, 0.1f, 0.14f));
+        BoardKit.Writing(t, new Vector3(0, 1.75f, -0.05f), new Vector2(3.15f, 0.42f), english, 24f, new Color(0.42f, 0.1f, 0.06f));
     }
 }

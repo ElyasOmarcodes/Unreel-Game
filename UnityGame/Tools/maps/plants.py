@@ -8,13 +8,22 @@ import numpy as np
 
 S = 2048
 CELL = dict(mulberry=(0, 0, 1024, 1024), poplar=(1024, 0, 1024, 1024), almond=(0, 1024, 1024, 1024),
+            # the second sheet, 'Blooms' (2048 x 1024): the garden of the palace
+            cypress=(0, 0, 520, 1024), palm=(520, 0, 376, 1024), orange=(896, 0, 700, 680), rose=(1596, 0, 452, 340), iris=(1596, 340, 452, 340), lavender=(896, 680, 420, 344), daisy=(1316, 680, 420, 344),
             dry=(1024, 1024, 512, 340), green=(1536, 1024, 512, 340), sage=(1024, 1364, 512, 340), shrub=(1536, 1364, 512, 340), wheat=(1024, 1704, 1024, 344))
+
+
+BLOOMS = ('cypress', 'palm', 'orange', 'rose', 'iris', 'lavender', 'daisy')
+
+
+def sheet_of(cell):
+    return 'Blooms' if cell in BLOOMS else 'Leaves'
 
 
 def cell_uv(name, u, v, u0=0.0, u1=1.0):
     x, y, w, h = CELL[name]
     m = 6
-    return (x + m + (u0 + u * (u1 - u0)) * (w - 2 * m)) / S, 1 - (y + m + (1 - v) * (h - 2 * m)) / S
+    return (x + m + (u0 + u * (u1 - u0)) * (w - 2 * m)) / S, 1 - (y + m + (1 - v) * (h - 2 * m)) / (S / 2 if name in BLOOMS else S)
 
 
 class Mesh:
@@ -86,7 +95,88 @@ def spray(m, cell, at, along, size, rng, centre, radius, sway, wide=1.0, bend=0.
         m.f += [(a, a + 2, a + 1), (a + 1, a + 2, a + 3)]
 
 
+def frond(m, at, yaw, up, length, wide, sway, rng, segs=4, light=1.0):
+    """A leaf of the date palm: it rises, bends over and hangs; folded along its rib."""
+    d = np.array([np.sin(yaw), 0, np.cos(yaw)])
+    side = np.array([np.cos(yaw), 0, -np.sin(yaw)])
+    base = len(m.p)
+    q, a = np.array(at, float), up
+    for j in range(segs + 1):
+        v = j / segs
+        t = d * np.cos(a) + np.array([0, np.sin(a), 0])
+        n = np.array([0, np.cos(a), 0]) - d * np.sin(a)
+        w = wide * (0.55 + 0.45 * np.sin(np.pi * min(1, v + 0.15)))
+        for u in (-1, 0, 1):
+            m.p.append(q + side * w * u / 2 - n * abs(u) * w * 0.20)
+            nn = n * 0.8 + side * u * 0.4 + np.array([0, 0.5, 0])
+            m.n.append(nn / np.linalg.norm(nn))
+            m.uv.append(cell_uv('palm', (u + 1) / 2, v))
+            m.c.append((light * (0.55 + 0.45 * v), 0, 1, sway * (0.3 + 0.7 * v)))
+        q = q + t * length / segs
+        a -= (up + 0.9) / segs * (0.6 + 0.8 * v)
+    for j in range(segs):
+        for k in range(2):
+            i = base + j * 3 + k
+            m.f += [(i, i + 3, i + 1), (i + 1, i + 3, i + 4)]
+
+
+def palm(seed, lod):
+    rng = np.random.default_rng(seed * 57 + 3)
+    bark, leaf = Mesh(), Mesh()
+    H = 7.6 * rng.uniform(0.85, 1.2)
+    b = rng.uniform(-0.5, 0.5, 2)
+    ys = np.linspace(-0.3, H, 7)
+    pts = [np.array([b[0] * (y / H) ** 2, y, b[1] * (y / H) ** 2]) for y in ys]
+    tube(bark, pts, [0.30, 0.22, 0.19, 0.18, 0.18, 0.20, 0.13], 8 if lod == 0 else 5, np.linspace(0, 0.25, 7) ** 1.5)
+    n = 34 if lod == 0 else 15
+    for i in range(n):
+        t = i / n
+        up = 1.25 - 1.75 * t + rng.normal(0, 0.08)
+        frond(leaf, pts[-1] + np.array([0, 0.05 - 0.25 * t, 0]), i * 2.39996 + rng.normal(0, 0.1), up, rng.uniform(2.5, 3.1) * (1 - 0.15 * t), (0.95 if lod == 0 else 1.5), 0.8, rng, segs=5 if lod == 0 else 3, light=1.0 - 0.35 * t)
+    return [('Bark', fix_faces(bark.out())), ('Blooms', leaf.out())], H + 1.2, 2.6
+
+
+def cypress(seed, lod):
+    """The dark flame of the Andalusian garden: upright boughs in rings round one stem, close to one another."""
+    rng = np.random.default_rng(seed * 71 + 9)
+    bark, leaf = Mesh(), Mesh()
+    H, R = 9.6 * rng.uniform(0.9, 1.12), 0.95 * rng.uniform(0.9, 1.1)
+    tube(bark, [(0, -0.3, 0), (0, 0.6, 0), (0, H * 0.8, 0)], [0.24, 0.17, 0.03], 7 if lod == 0 else 4, [0, 0, 0.5])
+    n = 84 if lod == 0 else 24
+    for i in range(n):
+        t = (i + 0.5) / n
+        y = 0.25 + (H - 2.0) * t
+        w = R * min(1.0, 0.45 + 2.6 * t) * (1 - t ** 2.6) ** 0.7
+        a = i * 2.39996 + rng.normal(0, 0.15)
+        o = np.array([np.sin(a), 0, np.cos(a)])
+        size = (2.15 if lod == 0 else 3.1) * (1 - 0.35 * t) * rng.uniform(0.9, 1.1)
+        spray(leaf, 'cypress', o * w * 0.42 + (0, y, 0), o * 0.24 * (1 - t * 0.6) + np.array([0, 1.0, 0]), size, rng, np.array([0, y + size * 0.4, 0]), max(0.35, w), 0.25 + 0.5 * t, wide=0.62 if lod == 0 else 0.75, bend=-0.05)
+    return [('Bark', fix_faces(bark.out())), ('Blooms', leaf.out())], H, R
+
+
+def orange(seed, lod):
+    """A clipped orange tree: a short clean stem, a round crown."""
+    rng = np.random.default_rng(seed * 83 + 21)
+    bark, leaf = Mesh(), Mesh()
+    H, R, clear = 3.7 * rng.uniform(0.94, 1.08), 1.35 * rng.uniform(0.95, 1.08), 1.35
+    tube(bark, [(0, -0.3, 0), (0.02, 0.5, 0), (0, clear + 0.5, 0.02)], [0.13, 0.085, 0.07], 7 if lod == 0 else 4, [0, 0, 0.02])
+    c = np.array([0, clear + (H - clear) * 0.5, 0])
+    for i in range(5):
+        a = i * 1.257 + rng.uniform(-0.3, 0.3)
+        tube(bark, [(0, clear + 0.35, 0), c + np.array([np.sin(a), 0.2, np.cos(a)]) * R * 0.6], [0.045, 0.015], 4 if lod == 0 else 3, [0.05, 0.3])
+    n = 78 if lod == 0 else 24
+    for i in range(n):
+        y = 1 - 2 * (i + 0.5) / n
+        a = i * 2.39996
+        o = np.array([np.sqrt(1 - y * y) * np.sin(a), y, np.sqrt(1 - y * y) * np.cos(a)])
+        at = c + o * np.array([R, (H - clear) / 2, R]) * rng.uniform(0.22, 0.58)
+        spray(leaf, 'orange', at, o + np.array([0, 0.45, 0]) + rng.normal(0, 0.2, 3), (1.0 if lod == 0 else 1.65) * rng.uniform(0.85, 1.12), rng, c, R, 0.45, wide=1.0, bend=0.2)
+    return [('Bark', fix_faces(bark.out())), ('Blooms', leaf.out())], H, R
+
+
 def tree(kind, seed, lod=0):
+    if kind in ('palm', 'cypress', 'orange'):
+        return dict(palm=palm, cypress=cypress, orange=orange)[kind](seed, lod)
     rng = np.random.default_rng(seed * 101 + hash_(kind))
     bark, leaf = Mesh(), Mesh()
     K = dict(mulberry=(6.8, 3.1, 0.22, 'mulberry', 130, 1.75, 1.7), chinar=(14.5, 6.4, 0.62, 'mulberry', 290, 2.7, 4.0), apricot=(4.4, 2.3, 0.13, 'almond', 100, 1.25, 1.0),

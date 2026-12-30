@@ -26,7 +26,7 @@ def scene(info, bags=True):
         F.append(d['f'] + at)
         at += len(d['p'])
     for q in info['points']:                       # what is walled up stands
-        if q['kind'] in ('break', 'boards'):
+        if q['kind'] in ('break', 'boards', 'fence'):
             w, h, t = q['size']
             b = trimesh.creation.box((w, h, t))
             a = np.radians(q['yaw'])

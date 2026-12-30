@@ -344,6 +344,23 @@ def wire(a, b, sag=0.9, n=9):
     return dict(p=p, n=np.tile(np.array([[0, 1, 0]], np.float32), (len(p), 1)), uv=np.zeros((len(p), 2), np.float32), c=np.tile(np.array([[0, 0, 1, 0]], np.float32), (len(p), 1)), f=np.array(f), m=np.full(len(f), M['Iron']), collide=False)
 
 
+def sail(x, z0, z1, y0, y1, w):
+    """A cloth stretched over a lane, sagging."""
+    nx, nz = 4, 6
+    u, v = np.meshgrid(np.linspace(0, 1, nx + 1), np.linspace(0, 1, nz + 1), indexing='ij')
+    p = np.stack([x + (u - 0.5) * w * (1 - 0.18 * np.sin(np.pi * v)), y0 + (y1 - y0) * v - 0.55 * np.sin(np.pi * v) * (0.6 + 0.4 * np.sin(np.pi * u)), z0 + (z1 - z0) * v], -1)
+    nn = np.cross(np.gradient(p, axis=1), np.gradient(p, axis=0))
+    nn /= np.linalg.norm(nn, axis=-1, keepdims=True)
+    nn = np.where(nn[..., 1:2] < 0, -nn, nn).reshape(-1, 3)
+    i, j = [q.ravel() for q in np.meshgrid(np.arange(nx), np.arange(nz), indexing='ij')]
+    k = nz + 1
+    f = np.concatenate([np.stack([i * k + j, i * k + j + 1, (i + 1) * k + j + 1], 1), np.stack([i * k + j, (i + 1) * k + j + 1, (i + 1) * k + j], 1)])
+    q = p.reshape(-1, 3)
+    N = len(q)
+    return dict(p=np.concatenate([q, q]).astype(np.float32), n=np.concatenate([nn, -nn]).astype(np.float32), uv=np.tile(np.stack([v.ravel() * 2, u.ravel()], 1), (2, 1)).astype(np.float32), c=np.tile(np.array([[0, 0, 1, 0]], np.float32), (2 * N, 1)),
+                    f=np.concatenate([f, f[:, ::-1] + N]), m=np.full(2 * len(f), M['Awning']), collide=False)
+
+
 def dressing():
     rng = np.random.default_rng(17)
     out = [m for a, b in BOARDS for m in board(a, b)] + [wire(a, b) for a, b in WIRES]
@@ -360,19 +377,7 @@ def dressing():
         out.append(V.cloth_sheet((x, float(ground(x, z)) + y, z), np.array((dx, 0, dz), float), w, h, rng, mat=mat, belly=0.03))
     # sails of cloth stretched over the lower street and the lane of terrace 2
     for x, z0, z1, y0, y1, w in ((-50, -25.6, -19.0, 3.6, 4.4, 3.2), (-20, -25.8, -19.0, 3.9, 4.6, 3.6), (-8.5, -25.8, -19.0, 4.0, 4.5, 2.8), (12, -26.0, -19.0, 3.4, 4.6, 3.4), (26, -25.8, -19.0, 3.9, 4.5, 3.0)):
-        nx, nz = 4, 6
-        u, v = np.meshgrid(np.linspace(0, 1, nx + 1), np.linspace(0, 1, nz + 1), indexing='ij')
-        p = np.stack([x + (u - 0.5) * w * (1 - 0.18 * np.sin(np.pi * v)), y0 + (y1 - y0) * v - 0.55 * np.sin(np.pi * v) * (0.6 + 0.4 * np.sin(np.pi * u)), z0 + (z1 - z0) * v], -1)
-        nn = np.cross(np.gradient(p, axis=1), np.gradient(p, axis=0))
-        nn /= np.linalg.norm(nn, axis=-1, keepdims=True)
-        nn = np.where(nn[..., 1:2] < 0, -nn, nn).reshape(-1, 3)
-        i, j = [q.ravel() for q in np.meshgrid(np.arange(nx), np.arange(nz), indexing='ij')]
-        k = nz + 1
-        f = np.concatenate([np.stack([i * k + j, i * k + j + 1, (i + 1) * k + j + 1], 1), np.stack([i * k + j, (i + 1) * k + j + 1, (i + 1) * k + j], 1)])
-        q = p.reshape(-1, 3)
-        N = len(q)
-        out.append(dict(p=np.concatenate([q, q]).astype(np.float32), n=np.concatenate([nn, -nn]).astype(np.float32), uv=np.tile(np.stack([v.ravel() * 2, u.ravel()], 1), (2, 1)).astype(np.float32), c=np.tile(np.array([[0, 0, 1, 0]], np.float32), (2 * N, 1)),
-                        f=np.concatenate([f, f[:, ::-1] + N]), m=np.full(2 * len(f), M['Awning']), collide=False))
+        out.append(sail(x, z0, z1, y0, y1, w))
     return out
 
 

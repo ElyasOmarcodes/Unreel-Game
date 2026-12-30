@@ -70,7 +70,7 @@ def balcony(s, x0, x1, z, y, out=-1, deep=1.25, roof=True):
         s.beam(((x0 + x1) / 2, y + 2.38, z + out * (deep / 2 + 0.1)), (x1 - x0 + 0.4, 0.08, deep + 0.4), 0, tilt=-out * 5)
 
 
-def house(s, w, d, mat=None, front='shops', upper=False, ruin=0.0, balc=False, back=True, stair=1, dep=4.3, gate=None, gaps=(), up=None, weak='', share=''):
+def house(s, w, d, mat=None, front='shops', upper=False, ruin=0.0, balc=False, back=True, stair=1, dep=4.3, gate=None, gaps=(), up=None, weak='', share='', portal=None, attic=True, lime='Kahgel'):
     """
     A house of the old city: rooms to the street (south) and to the lane behind, a court between them, and round it all
     one level roof with a low parapet, reached by a stair in the court.
@@ -84,15 +84,18 @@ def house(s, w, d, mat=None, front='shops', upper=False, ruin=0.0, balc=False, b
     if not court:                       # a small house: rooms only
         zf = zb = 0.0
     for z in ((zf, zb) if court else (0.0,)):
-        s.wall((-X, z), (X, z), TOP + (0.42 if court else -0.2), t=0.42, top=0.40, mat='Kahgel' if court else mat, wave=0.03, r=0.05)
+        s.wall((-X, z), (X, z), TOP + (0.42 if court else -0.2), t=0.42, top=0.40, mat=lime if court else mat, wave=0.03, r=0.05)
     slab(s, -X, X, -Z, zf, TOP, 0.30, 'MudRoof')
     slab(s, -X, X, zb, Z, TOP, 0.30, 'MudRoof')
     # the way through from the street into the court
     gx = (X - 1.5 if stair < 0 else -X + 1.5) if gate is None else gate
-    arch(s, gx, -Z, 'x', 1.5, 2.45)
+    if portal is None:
+        arch(s, gx, -Z, 'x', 1.5, 2.45)
+    else:
+        portal(s, gx, -Z)
     arch(s, gx, zf, 'x', 1.5, 2.45)
     inner = gx + 1.25 * stair
-    s.wall((inner, -Z), (inner, zf), TOP - 0.15, t=0.36, top=0.36, mat='Kahgel', wave=0.0, r=0.04)
+    s.wall((inner, -Z), (inner, zf), TOP - 0.15, t=0.36, top=0.36, mat=lime, wave=0.0, r=0.04)
     s.beam((gx - 0.68 * stair, 1.15, -Z + 0.65), (0.06, 2.25, 0.9), 0, s_paint(s), uv=None)
     lo, hi = sorted((inner, X * stair))
     n = max(1, int(round((hi - lo) / 3.5)))
@@ -100,7 +103,7 @@ def house(s, w, d, mat=None, front='shops', upper=False, ruin=0.0, balc=False, b
     for i in range(n):
         c = (cuts[i] + cuts[i + 1]) / 2
         if i:
-            s.wall((cuts[i], -Z), (cuts[i], zf), TOP - 0.15, t=0.36, top=0.36, mat='Kahgel', wave=0.0, r=0.04)
+            s.wall((cuts[i], -Z), (cuts[i], zf), TOP - 0.15, t=0.36, top=0.36, mat=lime, wave=0.0, r=0.04)
         if front == 'plain':
             door(s, c, zf, 'x', w=1.15, leaf=0.9 if i % 2 else None, side=1, t=0.42)
             furnish(s, cuts[i] + 0.3, cuts[i + 1] - 0.3, -Z + 0.4, zf - 0.3)
@@ -120,7 +123,7 @@ def house(s, w, d, mat=None, front='shops', upper=False, ruin=0.0, balc=False, b
         for i in range(m):
             c = (c2[i] + c2[i + 1]) / 2
             if i:
-                s.wall((c2[i], zb), (c2[i], Z), TOP - 0.15, t=0.36, top=0.36, mat='Kahgel', wave=0.0, r=0.04)
+                s.wall((c2[i], zb), (c2[i], Z), TOP - 0.15, t=0.36, top=0.36, mat=lime, wave=0.0, r=0.04)
                 door(s, c2[i], zb + dep * 0.5, 'z', w=1.15, frame=False, arch=0.6)
             if i % 2 == 0:
                 door(s, c, zb, 'x', w=1.2, leaf=0.88, side=-1, t=0.42)
@@ -135,7 +138,7 @@ def house(s, w, d, mat=None, front='shops', upper=False, ruin=0.0, balc=False, b
             door(s, c, Z, 'x', w=1.25, leaf=0.9, side=1, t=0.5)
         # the stair, and a walk along both sides of the court at the roof's height
         xs = (X - 0.95) * stair
-        s.stairs((xs, zf + 0.55), (xs, zb - 0.0), 0, TOP, w=1.25, mat='Kahgel', rise=0.26)
+        s.stairs((xs, zf + 0.55), (xs, zb - 0.0), 0, TOP, w=1.25, mat=lime, rise=0.26)
         side = -X * stair
         slab(s, min(side, side + 1.35 * stair), max(side, side + 1.35 * stair), zf - 0.2, zb + 0.2, TOP, 0.26, 'MudRoof')
         s.beam((side + 1.3 * stair, TOP - 0.36, (zf + zb) / 2), (0.16, 0.2, zb - zf), 0)
@@ -162,8 +165,9 @@ def house(s, w, d, mat=None, front='shops', upper=False, ruin=0.0, balc=False, b
         door(s, ux1 if stair > 0 else ux0, zb + 1.9, 'z', y=TOP, w=1.1, leaf=None, t=0.44)
         s.hole((side + 0.85 * stair, TOP + 1.08, zb), (1.05, 2.15, 1.1), k=0.03)              # from the walk over the court into its first room
         e = ux1 if stair > 0 else ux0                                                      # and a steep stair on to its own roof
-        s.stairs((e + 3.35 * stair, Z - 0.92), (e - 0.22 * stair, Z - 0.92), TOP, top2, w=1.1, mat='CityBrick', rise=0.25, low=TOP - 0.2)
-        s.hole((e, top2 + 0.62, Z - 0.92), (1.05, 1.20, 1.2), 90, k=0.03)
+        if attic:
+            s.stairs((e + 3.35 * stair, Z - 0.92), (e - 0.22 * stair, Z - 0.92), TOP, top2, w=1.1, mat='CityBrick', rise=0.25, low=TOP - 0.2)
+            s.hole((e, top2 + 0.62, Z - 0.92), (1.05, 1.20, 1.2), 90, k=0.03)
         if balc:
             balcony(s, ux0 + 1.0, ux1 - 1.0, Z + 0.2, TOP + 0.05, 1)
             mid = ux0 + (ux1 - ux0) * (0.5 / k)
@@ -411,25 +415,25 @@ def bazaar(s, L, w=8.0, crossing=None, holes_n=(), holes_s=(), broken=None, step
     s.mark('roof', (0, H, 0))
 
 
-def serai(s, w=44.0, d=32.0):
+def serai(s, w=44.0, d=32.0, mat='CityBrick', gate='CityBrick'):
     """
     The caravanserai: a wide court, round it a ring of vaulted rooms with an open gallery on their roof, a gatehouse in
     the west, stairs in the corners; its north east corner lies in ruins, a ramp of brick up to the gallery.
     """
     X, Z = w / 2, d / 2
     dep, h, up = 5.2, 3.5, 3.8
-    ring(s, -X, X, -Z, Z, up + 1.15, 0.75, 'CityBrick', top=0.6)
+    ring(s, -X, X, -Z, Z, up + 1.15, 0.75, mat, top=0.6)
     for (x0, x1, z0, z1) in ((-X, X, -Z, -Z + dep), (-X, X, Z - dep, Z), (-X, -X + dep, -Z, Z), (X - dep, X, -Z, Z)):
         slab(s, x0, x1, z0, z1, up, 0.36, 'MudRoof')
     ix, iz = X - dep, Z - dep
-    ring(s, -ix, ix, -iz, iz, up + 0.55, 0.62, 'CityBrick', top=0.5)
+    ring(s, -ix, ix, -iz, iz, up + 0.55, 0.62, mat, top=0.5)
     nx, nz = 8, 6
     for k in range(nx):
         x = -ix + 2 * ix * (k + 0.5) / nx
         for q in (-1, 1):
             arch(s, x, q * iz, 'x', 2.55, 2.95, a=0.75)
             if k:
-                s.wall((x - ix / nx, q * iz), (x - ix / nx, q * Z), h, t=0.5, top=0.5, mat='CityBrick', wave=0.0, r=0.04)
+                s.wall((x - ix / nx, q * iz), (x - ix / nx, q * Z), h, t=0.5, top=0.5, mat=mat, wave=0.0, r=0.04)
                 if k % 2:
                     s.hole((x - ix / nx, 1.05, q * (iz + 2.8)), (1.15, 2.2, 1.1), 90, arch=0.7, k=0.03)
             if (k + (q > 0)) % 3 == 0:
@@ -448,7 +452,7 @@ def serai(s, w=44.0, d=32.0):
                 continue
             arch(s, q * ix, z, 'z', 2.55, 2.95, a=0.75)
             if k:
-                s.wall((q * ix, z - iz / nz), (q * X, z - iz / nz), h, t=0.5, top=0.5, mat='CityBrick', wave=0.0, r=0.04)
+                s.wall((q * ix, z - iz / nz), (q * X, z - iz / nz), h, t=0.5, top=0.5, mat=mat, wave=0.0, r=0.04)
             s.hole((q * X, 1.75, z), (0.35, 0.9, 1.5), 90, k=0.03)
     # slits and gaps in the outer parapet of the gallery
     for k in range(18):
@@ -460,7 +464,7 @@ def serai(s, w=44.0, d=32.0):
         for q in (-1, 1):
             s.hole((q * X, up + 0.72, z), (0.55, 0.62, 1.4), 90, k=0.03)
     # the gatehouse
-    s.box((-X + 1.9, 3.6, 0), (5.2, 7.4, 8.8), mat='CityBrick', r=0.1)
+    s.box((-X + 1.9, 3.6, 0), (5.2, 7.4, 8.8), mat=gate, r=0.1)
     s.hole((-X + 1.9, 1.95, 0), (4.0, 4.1, 8.6), 90, arch=0.75, k=0.04)
     s.hole((-X + 2.2, up + 1.75, 0), (3.4, 2.9, 7.2), k=0.04)        # the room over it
     for q in (-1, 1):
@@ -472,7 +476,7 @@ def serai(s, w=44.0, d=32.0):
     for q in (-1, 1):
         x = -ix + 1.0 if q < 0 else ix - 1.0
         a, b = (iz - 5.6, iz - 0.2) if q < 0 else (-iz + 5.6, -iz + 0.2)
-        s.stairs((x, a), (x, b), 0, up, w=1.5, mat='CityBrick', rise=0.25)
+        s.stairs((x, a), (x, b), 0, up, w=1.5, mat=mat, rise=0.25)
         s.hole((x, up + 0.4, b), (1.5, 0.9, 1.6), k=0.03)
     # ruins of the north east corner
     s.fallen(X - 7.5, X + 1.5, Z - 7.0, Z + 1.5, 0.6, 7, 1.5)
@@ -652,10 +656,10 @@ def pavilion(s, w=17.0, d=9.0):
 
 
 # ---------------------------------------------------------------- what holds the terraces, and the ways between them
-def retain(s, L, h, t=3.4, face='stone', every=4.0, depth=2.7, doors=()):
+def retain(s, L, h, t=3.4, face='stone', every=4.0, depth=2.7, doors=(), mat='RiverStone'):
     """The wall that holds a terrace: its front along x at z = 0, the terrace behind; plain stone with buttresses, or shops vaulted into it."""
     X = L / 2
-    s.box((0, h / 2 - 0.3, t / 2), (L, h + 0.6, t), mat='RiverStone', r=0.05)
+    s.box((0, h / 2 - 0.3, t / 2), (L, h + 0.6, t), mat=mat, r=0.05)
     s.box((0, h - 0.10, t / 2 + 0.02), (L, 0.24, t + 0.04), mat='Paving', r=0.03, k=0.02)
     if face == 'shops':
         n = max(1, int((L - 1.0) / every))
@@ -680,7 +684,7 @@ def retain(s, L, h, t=3.4, face='stone', every=4.0, depth=2.7, doors=()):
     elif face == 'stone':
         for i in range(int(L / 7)):
             x = -X + 3.5 + i * 7
-            s.box((x, h * 0.42, 0.05), (1.0, h * 0.95, 0.9), mat='RiverStone', r=0.10, tilt=5)
+            s.box((x, h * 0.42, 0.05), (1.0, h * 0.95, 0.9), mat=mat, r=0.10, tilt=5)
         for i in range(int(L / 9)):                            # drains with the marks of water under them
             x = -X + 6.5 + i * 9
             s.hole((x, h * 0.45, 0.2), (0.35, 0.4, 1.0), arch=1.0, k=0.03)
@@ -689,22 +693,22 @@ def retain(s, L, h, t=3.4, face='stone', every=4.0, depth=2.7, doors=()):
         s.hole((x, 1.2, t / 2), (2.05, 2.6, t + 2.0), arch=0.8, k=0.03)
 
 
-def steps(s, w, run, h, ramp=False, wall=0.55):
+def steps(s, w, run, h, ramp=False, wall=0.55, mat='RiverStone', tread='Paving'):
     """A street of steps going up to the north between two cheeks of stone; ramp: the ground itself climbs, for cars."""
     if not ramp:
         n = max(2, int(round(h / 0.19)))
         for i in range(n):
             top = h * (i + 1) / n
             z = run * (i + 0.5) / n
-            s.box((0, top / 2 - 0.3, z), (w, top + 0.6, run / n + 0.12), mat='Paving', r=0.03, k=0.02)
+            s.box((0, top / 2 - 0.3, z), (w, top + 0.6, run / n + 0.12), mat=tread, r=0.03, k=0.02)
     for q in (-1, 1):
-        s.wall((q * w / 2, -0.1), (q * w / 2, run + 0.2), h + wall, t=0.95, top=0.85, mat='RiverStone', wave=0.02, r=0.06)
+        s.wall((q * w / 2, -0.1), (q * w / 2, run + 0.2), h + wall, t=0.95, top=0.85, mat=mat, wave=0.02, r=0.06)
 
 
-def side_stair(s, h, run=6.0, w=1.5, landing=1.6):
+def side_stair(s, h, run=6.0, w=1.5, landing=1.6, mat='RiverStone'):
     """A stair of stone along a wall, going up to the east."""
-    s.stairs((-run / 2, 0), (run / 2, 0), 0, h, w=w, mat='RiverStone', rise=0.22)
-    s.box((run / 2 + landing / 2, h / 2 - 0.3, 0), (landing, h + 0.6, w), mat='RiverStone', r=0.05)
+    s.stairs((-run / 2, 0), (run / 2, 0), 0, h, w=w, mat=mat, rise=0.22)
+    s.box((run / 2 + landing / 2, h / 2 - 0.3, 0), (landing, h + 0.6, w), mat=mat, r=0.05)
 
 
 def road_bridge(s, L=14.0, w=6.5, deep=3.5):

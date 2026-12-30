@@ -194,11 +194,14 @@ public static class MapImporter
         ["MudRoof"] = ("MudRoof", 4f, "Dust", 3f), ["Rubble"] = ("Pakhsa", 2.6f, "Dust", 3f), ["WarPlaster"] = ("WarPlaster", 3.5f, "MudBrick", 2f), ["WarConcrete"] = ("WarConcrete", 4f, "Dust", 3f),
         ["Paving"] = ("Paving", 3f, "Dust", 3f), ["Peaks"] = ("Hillside", 1f, "Snow", 1f),
         ["Plaster"] = ("Plaster", 3f, "WarPlaster", 3.5f), ["PlasterBlue"] = ("Plaster", 3f, "WarPlaster", 3.5f), ["PlasterOchre"] = ("Plaster", 3f, "WarPlaster", 3.5f), ["PlasterRose"] = ("Plaster", 3f, "WarPlaster", 3.5f), ["CityBrick"] = ("MudBrick", 1.7f, "WarPlaster", 3f),
+        ["Ashlar"] = ("Ashlar", 3f, "Pakhsa", 4.5f), ["RoofTiles"] = ("RoofTiles", 2.6f, "MudRoof", 4f), ["Stucco"] = ("Stucco", 2.4f, "Ashlar", 3f), ["Zellige"] = ("Zellige", 0.9f, "Plaster", 3f), ["Almagra"] = ("Plaster", 3f, "WarPlaster", 3.5f),
+        ["Marble"] = ("Marble", 3f, "Dust", 3f), ["MarblePink"] = ("Marble", 3f, "Dust", 3f), ["MarbleBlue"] = ("Marble", 3f, "Dust", 3f), ["Hedge"] = ("Hedge", 1.3f, "Dust", 3f), ["Meadow"] = ("Meadow", 1f, "Hillside", 0.8f), ["MeadowPeaks"] = ("Meadow", 1f, "Snow", 1f),
     };
     // the washes of colour on the city's plaster (linear)
     private static readonly Dictionary<string, Color> Tints = new Dictionary<string, Color>
     {
         ["Plaster"] = new Color(0.90f, 0.86f, 0.78f), ["PlasterBlue"] = new Color(0.52f, 0.74f, 0.78f), ["PlasterOchre"] = new Color(0.94f, 0.72f, 0.42f), ["PlasterRose"] = new Color(0.90f, 0.63f, 0.52f), ["CityBrick"] = new Color(0.95f, 0.80f, 0.68f),
+        ["Almagra"] = new Color(0.62f, 0.17f, 0.10f), ["MarblePink"] = new Color(0.92f, 0.62f, 0.55f), ["MarbleBlue"] = new Color(0.50f, 0.60f, 0.70f),
     };
     // plain things: the picture, its metres, how smooth
     private static readonly Dictionary<string, (string face, float metres, float smooth)> Plain = new Dictionary<string, (string, float, float)>
@@ -207,16 +210,26 @@ public static class MapImporter
         ["Floor"] = ("Dust", 3f, 0.05f), ["Cloth"] = ("Cloth", 1f, 0.06f), ["Awning"] = ("Awning", 1f, 0.06f), ["Hills"] = ("Hillside", 1f, 0.05f), ["Bark"] = ("Bark", 1.6f, 0.08f), ["Props"] = ("Props", 1f, 0.3f),
     };
 
+    // stone cut and rubbed, glaze: they shine a little
+    private static readonly Dictionary<string, float> Polish = new Dictionary<string, float>
+    {
+        ["RiverStone"] = 0.2f, ["Paving"] = 0.2f, ["Marble"] = 0.55f, ["MarblePink"] = 0.68f, ["MarbleBlue"] = 0.68f, ["Zellige"] = 0.6f, ["Ashlar"] = 0.12f, ["RoofTiles"] = 0.12f,
+    };
+
     /// <summary>What the ground is made of where its picture's alpha says so: weeds, or a city's paving.</summary>
     private static string secondGrain = "Weeds";
+
+    private static bool Leafy(string material) => material == "Leaves" || material == "Blooms";
+    private static bool Bumpy(string material) => !Leafy(material) && material != "Water" && material != "Pool";   // needs tangents
 
     private static Material MakeMaterial(string map, string name)
     {
         string key = name == "Land" ? map + "_Land" : name;
         if (materials.TryGetValue(key, out var made) && made != null) return made;
         if (name == "Water") return materials[key] = AssetSetup.WaterMat("Maps_Stream", new Color(0.060f, 0.105f, 0.085f), new Color(0.23f, 0.27f, 0.19f), 2.2f, 0.10f, new Vector3(1f, 0.55f, 0.1f));
+        if (name == "Pool") return materials[key] = AssetSetup.WaterMat("Maps_Pool", new Color(0.030f, 0.125f, 0.130f), new Color(0.16f, 0.38f, 0.36f), 2.4f, 0.10f);
         string path = $"{AssetSetup.Generated}/Materials/Maps_{key}.mat";
-        string shader = name == "Land" ? "UA/Terrain" : name == "Leaves" ? "UA/Foliage" : Layered.ContainsKey(name) ? "UA/Layers" : "UA/Surface";
+        string shader = name == "Land" ? "UA/Terrain" : Leafy(name) ? "UA/Foliage" : Layered.ContainsKey(name) ? "UA/Layers" : "UA/Surface";
         var m = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (m == null) AssetDatabase.CreateAsset(m = new Material(Shader.Find(shader)), path);
         else m.shader = Shader.Find(shader);
@@ -234,9 +247,9 @@ public static class MapImporter
             m.SetVector("_MeanB", OverMean(secondGrain));
             m.SetFloat("_Smooth", 0.06f);
         }
-        else if (name == "Leaves")
+        else if (Leafy(name))
         {
-            m.mainTexture = Pic("Leaves", "Leaves_a");
+            m.mainTexture = Pic(name, name + "_a");
             m.SetFloat("_Tree", 1f);
             m.EnableKeyword("_TREE");
             m.SetFloat("_Cutoff", 0.42f);
@@ -257,8 +270,8 @@ public static class MapImporter
             m.SetFloat("_UnderTile", l.metres / l.underMetres);
             var patches = AssetSetup.ExtraTex("MacroNoise.png");
             if (patches != null) m.SetTexture("_Patches", patches);
-            m.SetFloat("_PatchTile", name == "Peaks" ? 0.4f : l.metres / 23f);
-            m.SetFloat("_Smooth", name == "RiverStone" || name == "Paving" ? 0.2f : 0.05f);
+            m.SetFloat("_PatchTile", name == "Peaks" || name == "MeadowPeaks" ? 0.4f : l.metres / 23f);
+            m.SetFloat("_Smooth", Polish.TryGetValue(name, out float polish) ? polish : 0.05f);
         }
         else
         {
@@ -281,6 +294,53 @@ public static class MapImporter
         }
         EditorUtility.SetDirty(m);
         return materials[key] = m;
+    }
+
+    // ---------------------------------------------------------------- a tree for a map made another way
+
+    private static readonly Dictionary<string, (float high, List<(int lod, string material, Mesh mesh)> parts)> plants = new Dictionary<string, (float, List<(int, string, Mesh)>)>();
+
+    /// <summary>One of Al-Zahra's trees (cypress, palm, orange) for another map, as tall as asked, its trunk in the way.</summary>
+    public static GameObject Plant(string kind, Transform parent, Vector3 at, float height, System.Random random)
+    {
+        string model = $"{kind}_{random.Next(3)}";
+        if (!plants.TryGetValue(model, out var tree) || tree.parts[0].mesh == null)
+        {
+            var data = Read("Zahra");
+            AssetSetup.Folder(Out);
+            tree = (data.Info.models.First(m => m.name == model).size[1], new List<(int, string, Mesh)>());
+            foreach (var m in data.Info.meshes.Where(m => m.model == model))
+            {
+                var mesh = MakeMesh(data, m, Bumpy(m.material));
+                AssetDatabase.CreateAsset(mesh, $"{Out}/plant_{model}_{m.lod}_{m.material}.asset");
+                Close(mesh);
+                tree.parts.Add((m.lod, m.material, mesh));
+            }
+            plants[model] = tree;
+        }
+        var go = new GameObject("Tree_" + model);
+        go.transform.SetParent(parent, false);
+        go.transform.SetPositionAndRotation(at - Vector3.up * 0.05f, Quaternion.Euler(0f, (float)random.NextDouble() * 360f, 0f));
+        go.transform.localScale = Vector3.one * (height / Mathf.Max(0.5f, tree.high));
+        List<Renderer> near = new List<Renderer>(), far = new List<Renderer>();
+        foreach (var (lod, material, mesh) in tree.parts)
+        {
+            var part = new GameObject(mesh.name);
+            part.transform.SetParent(go.transform, false);
+            part.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = part.AddComponent<MeshRenderer>();
+            r.sharedMaterial = MakeMaterial("Zahra", material);
+            r.lightProbeUsage = LightProbeUsage.Off;
+            r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            (lod == 0 ? near : far).Add(r);
+        }
+        Levels(go, near, far, 26f, 420f);
+        var trunk = go.AddComponent<CapsuleCollider>();
+        trunk.radius = 0.22f / go.transform.localScale.x;
+        trunk.height = tree.high * 0.8f;
+        trunk.center = Vector3.up * tree.high * 0.4f;
+        LightVolume.Crowns.Add((at + Vector3.up * height * 0.55f, height * (kind == "cypress" ? 0.12f : 0.3f), 0.7f));
+        return go;
     }
 
     // ---------------------------------------------------------------- the map
@@ -351,7 +411,7 @@ public static class MapImporter
             foreach (var m in g)
             {
                 var material = MakeMaterial(map, m.material);
-                var mesh = Keep(MakeMesh(data, m, m.material != "Leaves" && m.material != "Water"));
+                var mesh = Keep(MakeMesh(data, m, Bumpy(m.material)));
                 corners += m.vertices;
                 triangles += m.indices / 3;
                 var r = Show(holder, m.name, mesh, material, m.cast);
@@ -373,7 +433,7 @@ public static class MapImporter
                 if (string.IsNullOrEmpty(m.model) || !wanted.Contains(m.model)) continue;
                 if (!models.TryGetValue(m.model, out var parts)) models[m.model] = parts = new List<(int, string, Mesh)>();
                 if (parts.Any(q => q.lod == m.lod && q.material == m.material)) continue;
-                parts.Add((m.lod, m.material, Keep(MakeMesh(source, m, m.material != "Leaves"))));
+                parts.Add((m.lod, m.material, Keep(MakeMesh(source, m, Bumpy(m.material)))));
             }
         var nature = new GameObject("Nature").transform;
         nature.SetParent(root, false);
@@ -443,6 +503,17 @@ public static class MapImporter
                 b.Size = size; b.Seed = seed; b.Kind = what;
                 continue;
             }
+            if (p.kind == "fence")
+            {
+                // where the walls of the city end nobody goes on
+                var fence = new GameObject("Fence") { layer = World.FenceLayer };
+                fence.transform.SetParent(root, false);
+                fence.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, p.yaw, 0f));
+                var box = fence.AddComponent<BoxCollider>();
+                box.size = V(p.size);
+                box.center = Vector3.up * box.size.y * 0.5f;
+                continue;
+            }
             if (p.kind != "lamp" && Physics.Raycast(at + Vector3.up * 1.6f, Vector3.down, out var hit, 5f, World.EnvMask, QueryTriggerInteraction.Ignore)) at = hit.point;
             if (p.kind == "ammo") Obstacles.AmmoChest(supply, at, p.yaw);
             else if (p.kind == "bags")
@@ -487,10 +558,7 @@ public static class MapImporter
         return root;
     }
 
-    /// <summary>Al-Zahra's boards, near a spot, read from a side.</summary>
-    public delegate bool Spawnable(Vector3 at);
-
-    public static MapLayout Build(string map, string title, (float x, float z, Vector3 readers, string arabic, string english)[] boards, Func<Vector3, bool> spawn, float far = 1150f, string grain = "Weeds")
+    public static MapLayout Build(string map, string title, (float x, float z, Vector3 readers, string arabic, string english)[] boards, Func<Vector3, bool> spawn, float far = 1150f, string grain = "Weeds", bool gilt = false)
     {
         secondGrain = grain;
         var night = new List<Renderer>();
@@ -499,7 +567,7 @@ public static class MapImporter
         var root = Assemble(map, data, night, own);
         var places = new GameObject("Boards").transform;
         places.SetParent(root, false);
-        foreach (var b in boards) Signboards.Stand(places, new Vector3(b.x, 0f, b.z), b.readers, b.arabic, b.english);
+        foreach (var b in boards) Signboards.Stand(places, new Vector3(b.x, 0f, b.z), b.readers, b.arabic, b.english, !gilt);
         float play = data.Info.size[1];
         var layout = new MapLayout
         {

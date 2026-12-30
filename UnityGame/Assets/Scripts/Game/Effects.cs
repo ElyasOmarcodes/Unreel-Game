@@ -91,21 +91,26 @@ namespace UA
             turn.x = turn.y = turn.z = new ParticleSystem.MinMaxCurve(3f, new AnimationCurve(new Keyframe(0, 1), new Keyframe(0.35f, 0f), new Keyframe(1, 0)), new AnimationCurve(new Keyframe(0, -1), new Keyframe(0.35f, 0f), new Keyframe(1, 0)));
         }
 
-        /// <summary>A broken lump: a cube with its corners pushed about.</summary>
+        /// <summary>A broken stone: twenty faces round a middle, each corner pushed in or out, a little flat.</summary>
         private static Mesh StoneMesh()
         {
             var rng = new System.Random(5);
-            var c = new Vector3[8];
-            for (int i = 0; i < 8; i++)
-                c[i] = new Vector3((i & 1) - 0.5f, ((i >> 1) & 1) - 0.5f, (i >> 2) - 0.5f) * (0.62f + 0.5f * (float)rng.NextDouble());
-            int[] quads = { 0, 2, 3, 1, 4, 5, 7, 6, 0, 1, 5, 4, 2, 6, 7, 3, 0, 4, 6, 2, 1, 3, 7, 5 };
+            const float g = 1.618f;
+            var c = new[]
+            {
+                new Vector3(-1, g, 0), new Vector3(1, g, 0), new Vector3(-1, -g, 0), new Vector3(1, -g, 0), new Vector3(0, -1, g), new Vector3(0, 1, g),
+                new Vector3(0, -1, -g), new Vector3(0, 1, -g), new Vector3(g, 0, -1), new Vector3(g, 0, 1), new Vector3(-g, 0, -1), new Vector3(-g, 0, 1),
+            };
+            for (int i = 0; i < c.Length; i++) c[i] = Vector3.Scale(c[i].normalized * (0.36f + 0.26f * (float)rng.NextDouble()), new Vector3(1.15f, 0.8f, 1f));
+            int[] faces = { 0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1 };
             var v = new List<Vector3>();
             var t = new List<int>();
-            for (int f = 0; f < 24; f += 4)
+            for (int f = 0; f < faces.Length; f += 3)
             {
-                int b = v.Count;
-                for (int k = 0; k < 4; k++) v.Add(c[quads[f + k]]);
-                t.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3 });
+                Vector3 a = c[faces[f]], b = c[faces[f + 1]], d = c[faces[f + 2]];
+                bool outward = Vector3.Dot(Vector3.Cross(b - a, d - a), a + b + d) > 0f;
+                t.Add(v.Count); t.Add(v.Count + (outward ? 1 : 2)); t.Add(v.Count + (outward ? 2 : 1));
+                v.Add(a); v.Add(b); v.Add(d);
             }
             var m = new Mesh { name = "Stone" };
             m.SetVertices(v);
@@ -198,7 +203,7 @@ namespace UA
         {
             Ensure();
             // (the shader of solid things takes its colour from the material alone)
-            stones.GetComponent<ParticleSystemRenderer>().sharedMaterial.color = (earth * 0.95f).gamma;
+            stones.GetComponent<ParticleSystemRenderer>().sharedMaterial.color = (earth * 0.5f).gamma;
             var p = new ParticleSystem.EmitParams { applyShapeToPosition = false };
             for (int i = 0; i < count; i++)
             {

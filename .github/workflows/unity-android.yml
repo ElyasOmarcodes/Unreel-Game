@@ -135,6 +135,17 @@ jobs:
           ls -la UnityGame/Builds/Android UnityGame/Builds/Linux 2>/dev/null
           if [ -n "$UA_LOOK" ]; then test -f UnityGame/Builds/Linux/AgentWarfare.x86_64; else test -f UnityGame/Builds/Android/AgentWarfare.apk; fi
 
+      # the APK can be had at once; the match played below then adds its pictures to the same release
+      - name: Publish the APK (before the test match)
+        if: steps.what.outputs.look == ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: agent-warfare-${{ github.run_number }}
+          name: Agent Warfare - build ${{ github.run_number }} (test match still running)
+          prerelease: true
+          body: The APK of this build. The automatic test match is still being played; its pictures follow.
+          files: UnityGame/Builds/Android/AgentWarfare.apk
+
       - name: Photograph the maps (quick look)
         if: steps.what.outputs.look != ''
         run: bash .github/scripts/look.sh UnityGame/Builds/Linux shots "${{ steps.what.outputs.look }}"
@@ -223,7 +234,9 @@ jobs:
           body: |
             AGENT WARFARE - third person LAN multiplayer shooter (Unity 6, Personal license).
             Play on the same Wi-Fi, or turn on the hotspot on one phone: CREATE GROUP on one phone, JOIN GROUP on the others.
-            Modes: Team Deathmatch, Free For All, Practice vs bots. Weapons: AK-47, M4A1, SPAS-12, L96 sniper, Glock 17, Desert Eagle.
+            Rules: Battle, Domination (three zones), Gun Game, Last Stand (one life a round, a closing ring); teams, everyone alone, or practice vs bots.
+            Maps: Steel City, Al-Zahra, the Afghan village, the old city, the hill village; day, sunset and night.
+            Streaks: radar scan, air strike. Walls that break, simulated explosions, medals, ranks and daily missions.
             3D characters, animations and city: Quaternius (CC0).
           files: |
             apk/AgentWarfare.apk

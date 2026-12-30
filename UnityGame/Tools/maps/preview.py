@@ -22,6 +22,8 @@ props = load(os.path.join(MAPS, 'Props.bytes'))
 S = look.Scene(samples=int(opt.get('samples', 10)), w=w, h=h, sun=(float(opt.get('az', 138)), float(opt.get('el', 41))))
 c, a = cv2.imread(os.path.join(T, 'Leaves.jpg')), cv2.imread(os.path.join(T, 'Leaves_a.jpg'), 0)
 cv2.imwrite(os.path.join(out, 'Leaves.png'), np.dstack([c, a]))
+c, a = cv2.imread(os.path.join(T, 'Blooms.jpg')), cv2.imread(os.path.join(T, 'Blooms_a.jpg'), 0)
+cv2.imwrite(os.path.join(out, 'Blooms.png'), np.dstack([c, a]))
 
 
 def land_material():
@@ -63,6 +65,10 @@ def land_material():
 
 mats = dict(Land=land_material(), Leaves=look.picture_material('Leaves', os.path.join(out, 'Leaves.png'), alpha=True), Props=look.picture_material('Props', os.path.join(T, 'Props.jpg')),
             Bark=look.picture_material('Bark', os.path.join(T, 'Bark.jpg')), Hills=look.picture_material('Hills', os.path.join(T, 'Hillside.jpg')), Water=look.picture_material('Water', None, colour=(0.05, 0.075, 0.06, 1)))
+mats['Blooms'] = look.picture_material('Blooms', os.path.join(out, 'Blooms.png'), alpha=True)
+mats['Pool'] = look.picture_material('Pool', None, colour=(0.05, 0.13, 0.13, 1))
+mats['Pool'].node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.04
+mats['Pool'].node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0.6
 mats['Water'].node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.08
 models = {}
 for src in (info, props):

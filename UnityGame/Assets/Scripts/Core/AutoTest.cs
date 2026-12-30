@@ -893,100 +893,9 @@ namespace UA
         /// <summary>Photographs of the maps from fixed points: buildings, interiors, roofs, trees.</summary>
         private static readonly (int map, string name, Vector3 from, Vector3 to)[] TourViews =
         {
-            (6, "28-village-bazaar", new Vector3(14f, 5f, -24f), new Vector3(0f, 2f, 0f)),
-            (6, "29-village-compound", new Vector3(-16f, 8f, -4f), new Vector3(-34f, 2f, 12f)),
-            (6, "30-village-house", new Vector3(18f, 3f, 12f), new Vector3(32f, 2f, 18f)),
-            (6, "31-village-tower", new Vector3(30f, 14f, 28f), new Vector3(58f, 12f, 56f)),
-            (6, "32-village-river", new Vector3(30f, 5f, -25f), new Vector3(12f, 0f, -40f)),
-            (6, "33-village-terraces", new Vector3(-28f, 10f, 30f), new Vector3(-52f, 5f, 60f)),
-            (7, "34-village-sunset", new Vector3(-62f, 26f, -72f), new Vector3(0f, 0f, 0f)),
-            (6, "35-village-ruins", new Vector3(-46f, 6f, -2f), new Vector3(-62f, 1f, -12f)),
-            (6, "36-village-hills", new Vector3(20f, 34f, 110f), new Vector3(4f, 24f, 150f)),
-            (6, "36e-village-farm", new Vector3(-80f, 9f, -48f), new Vector3(-98f, 1f, -76f)),
-            (6, "36f-village-paths-above", new Vector3(0f, 170f, -40f), new Vector3(0f, 0f, 0f)),
-            (6, "36g-village-path-to-gate", new Vector3(-8f, 9f, -6f), new Vector3(-30f, 0f, -22f)),
-            (8, "36b-village-night", new Vector3(14f, 5f, -24f), new Vector3(0f, 2f, 0f)),
-            (9, "37d-town-enclosure-ne-corner", new Vector3(60f, 9f, 60f), new Vector3(76f, 1f, 76f)),
-            (9, "37e-town-plank-wall-east", new Vector3(64f, 3f, 14f), new Vector3(76f, 1.5f, 30f)),
-            (9, "37f-town-fence-south", new Vector3(-40f, 5f, -62f), new Vector3(-58f, 1f, -76f)),
-            (9, "37g-town-stone-wall-meets-fence", new Vector3(-58f, 7f, 64f), new Vector3(-72f, 2f, 76f)),
-            (9, "37h-town-canal-walls", new Vector3(52f, 1.6f, -34f), new Vector3(58f, -0.4f, -18f)),
-            (9, "37-town-square", new Vector3(-16f, 6f, -20f), new Vector3(0f, 1.5f, 0f)),
-            (9, "38-town-street", new Vector3(-62f, 2f, 0f), new Vector3(-20f, 3f, 0f)),
-            (11, "39-town-night", new Vector3(-56f, 1.8f, -1.5f), new Vector3(-38f, 3f, 6f)),
-            (11, "39b-town-night-square", new Vector3(-16f, 6f, -20f), new Vector3(0f, 1.5f, 0f)),
-            (9, "40-town-church", new Vector3(-20f, 4f, 22f), new Vector3(0f, 12f, 44f)),
-            (9, "41-town-tower-view", new Vector3(0f, 18.6f, 38.4f), new Vector3(0f, 2f, 0f)),
-            (9, "42-town-canal", new Vector3(50f, 3f, -20f), new Vector3(58f, 0f, 10f)),
-            (10, "43-town-sunset", new Vector3(-70f, 25f, -70f), new Vector3(0f, 0f, 0f)),
-            (9, "44-town-wall-climb", new Vector3(-58f, 5f, 22f), new Vector3(-71f, 3f, 31f)),
-            (9, "45-town-wall-walk", new Vector3(-71.5f, 6.4f, -20f), new Vector3(-50f, 2f, 10f)),
-            (9, "46-town-garden-terrace", new Vector3(44f, 6f, 36f), new Vector3(50f, 2f, 56f)),
-            (3, "48-zahra-salon-rico", new Vector3(-5f, 6.4f, 16f), new Vector3(-5f, 7.5f, 42f)),
-            (3, "49-zahra-inside-hall", new Vector3(-5f, 6.2f, 41f), new Vector3(-5f, 6f, 58f)),
-            (3, "50-zahra-upper-garden", new Vector3(-36f, 13f, -24f), new Vector3(-5f, 4f, 6f)),
-            (3, "51-zahra-portico", new Vector3(72f, 6.5f, 14f), new Vector3(36f, 8f, 8f)),
-            (3, "52-zahra-ramp-street", new Vector3(47f, 5.8f, 48.5f), new Vector3(86f, 7f, 48.5f)),
-            (3, "53-zahra-palace", new Vector3(70f, 4.5f, -35.5f), new Vector3(70f, 6f, -50f)),
-            (3, "50b-zahra-garden-channel", new Vector3(-5f, 6f, 24f), new Vector3(-5f, 4.2f, 13f)),
-            (3, "50c-zahra-garden-walks", new Vector3(-36f, 6.5f, 24f), new Vector3(-20f, 4f, 10f)),
-            (3, "48b-zahra-patio-steps", new Vector3(-12f, 6f, 31f), new Vector3(-5f, 4.6f, 38f)),
-            (3, "55b-zahra-lower-channels", new Vector3(-5f, 2.4f, -52f), new Vector3(-5f, 0.4f, -60f)),
-            (3, "53f-zahra-palace-hedges", new Vector3(60f, 2.6f, -55f), new Vector3(78f, 0.8f, -60f)),
-            (3, "53e-zahra-palace-fountain", new Vector3(70f, 9f, -46f), new Vector3(70f, 0.6f, -59f)),
-            (3, "53b-zahra-palace-court", new Vector3(70f, 3.2f, -48.5f), new Vector3(70f, 3.5f, -70f)),
-            (3, "53c-zahra-throne", new Vector3(70f, 2.6f, -74f), new Vector3(70f, 2.2f, -93f)),
-            (3, "53d-zahra-palace-rooms", new Vector3(88f, 2.6f, -78f), new Vector3(91f, 3.4f, -82f)),
-            (3, "54-zahra-houses", new Vector3(-60f, 2.5f, -59.5f), new Vector3(-72f, 3.8f, -56.4f)),
-            (3, "54b-zahra-town", new Vector3(-60f, 22f, -100f), new Vector3(-102f, 2f, -76f)),
-            (3, "54d-zahra-town-south", new Vector3(-5f, 19f, -90f), new Vector3(-5f, 0f, -110f)),
-            (3, "54e-zahra-town-west", new Vector3(-90f, 15f, -92f), new Vector3(-110f, 1f, -100f)),
-            (3, "54f-zahra-town-street", new Vector3(-108.5f, 1.7f, -81f), new Vector3(-110f, 2.4f, -100f)),
-            (3, "54g-zahra-town-east", new Vector3(96f, 16f, -92f), new Vector3(112f, 1f, -76f)),
-            (3, "54c-zahra-town-middle", new Vector3(-78f, 9f, -27f), new Vector3(-104f, 5f, 8f)),
-            (3, "63-zahra-gate-board", new Vector3(-53.5f, 2.2f, -107f), new Vector3(-53.5f, 9.5f, -124f)),
-            (3, "64-zahra-gate-outside", new Vector3(-53.5f, 1.5f, -143f), new Vector3(-53.5f, 8f, -125f)),
-            (3, "65-zahra-history-board", new Vector3(-55.2f, 3.6f, -112f), new Vector3(-47.3f, 3.6f, -112f)),
-            (3, "66-zahra-cascade", new Vector3(14f, 8f, 44f), new Vector3(21f, 7f, 56f)),
-            (3, "67-zahra-channels", new Vector3(-5f, 3f, -50f), new Vector3(-5f, 2f, -32f)),
-            (3, "68-zahra-mountains", new Vector3(0f, 18.5f, 121f), new Vector3(0f, 28f, 250f)),
-            (3, "69-zahra-river", new Vector3(-53.5f, 17f, -126f), new Vector3(-53.5f, -3f, -290f)),
-            (3, "70-zahra-lantern-day", new Vector3(-9f, 6f, -14.5f), new Vector3(-6.6f, 6.6f, -18f)),
-            (3, "71-zahra-wall-walk", new Vector3(-125f, 9.8f, -104f), new Vector3(-125f, 10.5f, -40f)),
-            (3, "72-zahra-store-row", new Vector3(-110f, 6f, -66f), new Vector3(-122f, 4f, -49f)),
-            (3, "73-zahra-palace-scaffold", new Vector3(86f, 9.5f, -84f), new Vector3(89f, 4f, -93f)),
-            (3, "74-zahra-valley", new Vector3(-30f, -1.2f, -160f), new Vector3(-53f, 3f, -125f)),
-            (3, "75-zahra-treasury-stair", new Vector3(93.5f, 2.6f, -88f), new Vector3(96.4f, 2.2f, -94.5f)),
-            (3, "76-zahra-dar-al-mulk-stair", new Vector3(-86f, 12.4f, 79f), new Vector3(-90.9f, 11.6f, 84f)),
-            (3, "77b-zahra-ramp-street-roof", new Vector3(40f, 22f, 30f), new Vector3(70f, 12f, 53f)),
-            (3, "77c-zahra-ramp-street-board", new Vector3(37f, 6f, 51f), new Vector3(46f, 5.5f, 53f)),
-            (3, "77d-zahra-garden-stair", new Vector3(4f, 3f, -42f), new Vector3(-5f, 2f, -32f)),
-            (3, "77e-zahra-plaza-stair", new Vector3(44f, 3f, -42f), new Vector3(37f, 2f, -33f)),
-            (3, "77f-zahra-palace-socle", new Vector3(104f, 2f, -102f), new Vector3(90f, 1f, -96f)),
-            (3, "77g-zahra-oven", new Vector3(-95f, 2f, -36f), new Vector3(-98.2f, 0.6f, -40f)),
-            (3, "77h-zahra-dar-al-mulk-stair", new Vector3(-50f, 7f, 42f), new Vector3(-58f, 6f, 52f)),
-            (3, "77i-zahra-ramp-exit", new Vector3(52.2f, 11.8f, 64f), new Vector3(52.2f, 10.4f, 56f)),
-            (3, "77j-zahra-city-wall", new Vector3(-110f, 2f, -20f), new Vector3(-125f, 5f, -5f)),
-            (9, "37b-town-well", new Vector3(4.5f, 3.2f, 4.5f), new Vector3(0f, 1.8f, 0f)),
-            (9, "37c-town-wall-stone", new Vector3(-62f, 2f, 10f), new Vector3(-71f, 3f, 20f)),
             (2, "86b-citylord-night-yard", new Vector3(-0.6f, 2f, -35.6f), new Vector3(28f, 1.5f, -24f)),
             (2, "86c-citylord-night-above", new Vector3(-30f, 26f, -50f), new Vector3(30f, 0f, -5f)),
             (2, "86d-citylord-night-hangars", new Vector3(81.5f, 3.5f, -24.6f), new Vector3(46f, 2f, 20f)),
-            (3, "77k-zahra-bastion-top", new Vector3(-117f, 13f, -101f), new Vector3(-125f, 8.5f, -109.5f)),
-            (3, "77l-zahra-wall-texture", new Vector3(-110f, 3f, -60f), new Vector3(-125f, 5f, -50f)),
-            (3, "77-zahra-cypress", new Vector3(-12f, 6f, -14f), new Vector3(-8.6f, 9f, -20f)),
-            (9, "78-town-granary-stair", new Vector3(29.5f, 2.2f, 14.5f), new Vector3(21.8f, 1.8f, 10.4f)),
-            (3, "55-zahra-lower-garden", new Vector3(-5f, 6.5f, -32f), new Vector3(-5f, 0f, -70f)),
-            (3, "55c-zahra-pavilion", new Vector3(-16f, 3.2f, -72f), new Vector3(-5f, 2.4f, -61f)),
-            (3, "55d-zahra-rose-walk", new Vector3(-5f, 1.7f, -84f), new Vector3(-5f, 2f, -61f)),
-            (5, "55e-zahra-pavilion-night", new Vector3(-14f, 2.6f, -52f), new Vector3(-5f, 2.4f, -61f)),
-            (3, "56-zahra-dar-al-mulk", new Vector3(-62f, 12.5f, 63f), new Vector3(-5f, 4f, 0f)),
-            (3, "57-zahra-north-gate", new Vector3(47f, 12f, 86f), new Vector3(30f, 11f, 86f)),
-            (3, "58-zahra-roof-climb", new Vector3(-6f, 12.5f, 66f), new Vector3(-1f, 12f, 58f)),
-            (4, "59-zahra-sunset", new Vector3(-80f, 26f, -80f), new Vector3(0f, 6f, 20f)),
-            (5, "60-zahra-night", new Vector3(-5f, 6.4f, 16f), new Vector3(-5f, 7.5f, 42f)),
-            (5, "60b-zahra-night-palace", new Vector3(70f, 3.2f, -48.5f), new Vector3(70f, 3.5f, -70f)),
-            (5, "60c-zahra-night-gate", new Vector3(-53.5f, 2.2f, -107f), new Vector3(-53.5f, 7f, -124f)),
             // the hill village (an Aegean village after the reference picture)
             (12, "20-hill-square", new Vector3(19f, 7f, -16f), new Vector3(-10f, 2f, 6f)),
             (12, "20b-hill-square-to-mansion", new Vector3(-6f, 2f, -14f), new Vector3(-6f, 8f, 26f)),
@@ -1065,33 +974,18 @@ namespace UA
                 yield return Wait(0.8f);
                 yield return Shot(v.name);
             }
-            // the Old Town store houses are placed on free ground when the map is built: look them up
-            World.I.ApplyLighting(9);
-            yield return Until(() => World.I.MapReady, 30);
-            int k = 0;
-            foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
-                         .Where(x => x.name == "Loft" || x.name == "Granary").OrderBy(x => x.name).ToList())
+            // the newer maps name the places they are photographed from
+            for (int layout = 0; layout < World.I.Layouts.Length; layout++)
             {
-                var p = t.position;
-                bool loft = t.name == "Loft";
-                var from = p + (loft ? new Vector3(-13f, 8f, -12f) : new Vector3(-12f, 7f, 13f));
-                cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(p + Vector3.up * 3f - from));
-                yield return Wait(0.8f);
-                yield return Shot($"47{(char)('a' + k++)}-town-{(loft ? "roof-stair" : "roof-hidden-way")}");
-            }
-            // the view from the top of the minaret
-            World.I.ApplyLighting(3);
-            yield return Until(() => World.I.MapReady, 30);
-            var minaret = UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).FirstOrDefault(x => x.name == "MinaretTop");
-            if (minaret != null)
-            {
-                cam.transform.SetPositionAndRotation(minaret.position, Quaternion.LookRotation(new Vector3(0f, 4f, 0f) - minaret.position));
-                yield return Wait(0.8f);
-                yield return Shot("61-zahra-minaret-view");
-                var foot = minaret.position - Vector3.up * 13f + minaret.forward * 9f;
-                cam.transform.SetPositionAndRotation(foot, Quaternion.LookRotation(minaret.position - Vector3.up * 6f - foot));
-                yield return Wait(0.5f);
-                yield return Shot("62-zahra-minaret");
+                if (World.I.Layouts[layout].Views == null) continue;
+                foreach (var v in World.I.Layouts[layout].Views.OrderBy(v => v.Preset))
+                {
+                    World.I.ApplyLighting(layout * 3 + v.Preset);
+                    yield return Until(() => World.I.MapReady, 30);
+                    cam.transform.SetPositionAndRotation(v.From, Quaternion.LookRotation(v.To - v.From));
+                    yield return Wait(0.5f);
+                    yield return Shot($"2{layout}-{v.Name}");
+                }
             }
             // CityLord: its name boards (placed on free ground near their spot) and number plates
             World.I.ApplyLighting(0);
@@ -1175,23 +1069,6 @@ namespace UA
                     yield return Shot($"94{(char)('a' + named++)}-map{map}-board");
                 }
             }
-            // the CityLord chain-link fence walls in the Village and the Old Town
-            int link = 0;
-            foreach (int map in new[] { 6, 9 })
-            {
-                World.I.ApplyLighting(map);
-                yield return Until(() => World.I.MapReady, 30);
-                var holder = UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).FirstOrDefault(x => x.name == "ChainLinkFences");
-                if (holder == null) continue;
-                foreach (Transform t in holder)
-                {
-                    if (link >= 4 + (map == 9 ? 3 : 0)) break;
-                    var from = t.position + t.right * 6f + Vector3.up * 2.2f + t.forward * 4f;
-                    cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(t.position + Vector3.up * 1.2f - from));
-                    yield return Wait(0.5f);
-                    yield return Shot($"97{(char)('a' + link++)}-map{map}-chain-link-fence");
-                }
-            }
             // the CityLord wooden ladders
             World.I.ApplyLighting(0);
             yield return Until(() => World.I.MapReady, 30);
@@ -1223,7 +1100,7 @@ namespace UA
             }
             // the street lamps at the edges of the streets and walks (STEEL CITY, Old Town, Al-Zahra)
             int lampShot = 0;
-            foreach (var (map, lamp) in new[] { (0, "StreetLamp"), (9, "StreetLamp"), (3, "Lantern") })
+            foreach (var (map, lamp) in new[] { (0, "StreetLamp"), (3, "Lantern") })
             {
                 World.I.ApplyLighting(map);
                 yield return Until(() => World.I.MapReady, 30);
@@ -1235,56 +1112,6 @@ namespace UA
                     yield return Shot($"98{(char)('a' + lampShot++)}-map{map}-lamp-at-edge");
                 }
             }
-            // Al-Zahra: the high palace tower (from the west roof: its door; from its top), the tiled
-            // fountains, the walks crossing in the Lower Garden
-            World.I.ApplyLighting(3);
-            yield return Until(() => World.I.MapReady, 30);
-            var all3 = UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-            var ptower = all3.FirstOrDefault(x => x.name == "PalaceTower");
-            if (ptower != null)
-            {
-                var from = ptower.position + new Vector3(16f, 9f, 18f);
-                cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(ptower.position + Vector3.up * 5f - from));
-                yield return Wait(0.6f);
-                yield return Shot("99d-zahra-palace-tower");
-                var door = ptower.position + new Vector3(1.8f, 1.7f, 7.5f);
-                cam.transform.SetPositionAndRotation(door, Quaternion.LookRotation(ptower.position + new Vector3(1.8f, 1.2f, 2.7f) - door));
-                yield return Wait(0.5f);
-                yield return Shot("99e-zahra-palace-tower-door-from-the-roof");
-                var top = all3.FirstOrDefault(x => x.name == "PalaceTowerTop");
-                if (top != null)
-                {
-                    cam.transform.SetPositionAndRotation(top.position, Quaternion.LookRotation(new Vector3(1f, -0.35f, 1f)));
-                    yield return Wait(0.5f);
-                    yield return Shot("99f-zahra-palace-tower-top");
-                }
-            }
-            foreach (var (name, from, to) in new[] { ("99g-zahra-plaza-fountain", new Vector3(64f, 7f, 2f), new Vector3(70f, 5f, 8f)),
-                                                     ("99h-zahra-lower-garden-crossing", new Vector3(-12f, 4f, -68f), new Vector3(-5f, 0f, -61f)),
-                                                     ("99i-zahra-gate-board", new Vector3(-53.5f, 9f, -112f), new Vector3(-53.5f, 11.7f, -122.85f)) })
-            {
-                cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(to - from));
-                yield return Wait(0.5f);
-                yield return Shot(name);
-            }
-            // the Village: the hide up in the old tree (from the yard, from up in it) and a paved path
-            World.I.ApplyLighting(6);
-            yield return Until(() => World.I.MapReady, 30);
-            var climb = UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).FirstOrDefault(x => x.name == "ClimbingTree");
-            if (climb != null)
-            {
-                var from = climb.position - climb.forward * 9f + climb.right * 3f + Vector3.up * 3f;
-                cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(climb.position + Vector3.up * 4.5f - from));
-                yield return Wait(0.6f);
-                yield return Shot("99a-village-tree-hide");
-                var up = climb.position + Vector3.up * 7.2f + climb.forward * 0.9f;
-                cam.transform.SetPositionAndRotation(up, Quaternion.LookRotation(-climb.forward + Vector3.down * 0.35f));
-                yield return Wait(0.5f);
-                yield return Shot("99b-village-view-from-the-hide");
-            }
-            cam.transform.SetPositionAndRotation(new Vector3(-12f, 5f, -6f), Quaternion.LookRotation(new Vector3(-30f, 0f, -24f) - new Vector3(-12f, 5f, -6f)));
-            yield return Wait(0.5f);
-            yield return Shot("99c-village-paved-path");
             World.I.ApplyLighting(0);
             yield return Until(() => World.I.MapReady, 30);
             // the seven CityLord spawn points: on the streets, nothing under or above
@@ -1296,53 +1123,7 @@ namespace UA
                 yield return Wait(0.5f);
                 yield return Shot($"96{(char)('a' + spawn++)}-citylord-spawn");
             }
-            yield return ZahraSurvey();
             CameraRig.Frozen = false;
-        }
-
-        /// <summary>
-        /// Al-Zahra from end to end: a look from eye height every 20 m (on the ground, in the buildings, on
-        /// the roofs where there is no ground), each in another direction, and the whole city from the air.
-        /// Named s-zahra-*: they go to the screenshot branch, not into the release.
-        /// </summary>
-        private IEnumerator ZahraSurvey()
-        {
-            var cam = CameraRig.I;
-            World.I.ApplyLighting(3);
-            yield return Until(() => World.I.MapReady, 30);
-            int k = 0;
-            for (int gz = -120; gz <= 120; gz += 20)
-                for (int gx = -120; gx <= 120; gx += 20)
-                {
-                    var hits = Physics.RaycastAll(new Vector3(gx, 80f, gz), Vector3.down, 100f, World.EnvMask, QueryTriggerInteraction.Ignore)
-                        .Where(h => h.normal.y > 0.6f).OrderBy(h => h.point.y).ToList();
-                    if (hits.Count == 0) continue;
-                    // the lowest floor with room to stand (inside a building, on the street), else the top
-                    var eye = hits[hits.Count - 1].point + Vector3.up * 1.7f;
-                    foreach (var h in hits)
-                        if (!Physics.CheckSphere(h.point + Vector3.up * 1.7f, 0.3f, World.EnvMask, QueryTriggerInteraction.Ignore)) { eye = h.point + Vector3.up * 1.7f; break; }
-                    float yaw = (k * 137.5f) % 360f;
-                    cam.transform.SetPositionAndRotation(eye, Quaternion.Euler(8f, yaw, 0));
-                    k++;
-                    yield return Wait(0.25f);
-                    yield return Shot($"s-zahra-{(gz + 120) / 20:00}-{(gx + 120) / 20:00}-y{Mathf.RoundToInt(yaw):000}");
-                }
-            // from the air: eight looks in from round the city, four straight down on its quarters
-            for (int i = 0; i < 8; i++)
-            {
-                float a = i * 45f * Mathf.Deg2Rad;
-                var from = new Vector3(Mathf.Sin(a) * 95f, 38f, Mathf.Cos(a) * 95f);
-                var to = new Vector3(Mathf.Sin(a) * 25f, 4f, Mathf.Cos(a) * 25f);
-                cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(to - from));
-                yield return Wait(0.3f);
-                yield return Shot($"s-zahra-air-{i}");
-            }
-            foreach (var (x, z) in new[] { (-62f, -62f), (62f, -62f), (-62f, 62f), (62f, 62f) })
-            {
-                cam.transform.SetPositionAndRotation(new Vector3(x, 75f, z - 20f), Quaternion.LookRotation(new Vector3(0, -75f, 20f)));
-                yield return Wait(0.3f);
-                yield return Shot($"s-zahra-top-{(x < 0 ? "w" : "e")}{(z < 0 ? "s" : "n")}");
-            }
         }
 
         private IEnumerator Client()

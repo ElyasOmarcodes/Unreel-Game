@@ -96,6 +96,7 @@ namespace UA
             block.Clear();
             block.SetFloat("_Frame", frame);
             block.SetFloat("_Flip", c.Flip);
+            block.SetFloat("_Seed", Mathf.Repeat(c.Pos.x * 0.37f + c.Pos.z * 0.53f + c.Pos.y * 0.21f, 1f));
             block.SetVector("_Light", new Vector4(c.Light.r, c.Light.g, c.Light.b, 1f));
             block.SetVector("_Tint", new Vector4(c.Tint.r, c.Tint.g, c.Tint.b, 1f));
             block.SetFloat("_Fire", 1.15f / Mathf.Max(0.3f, Skies.Exposure));

@@ -2,14 +2,14 @@ using UA;
 using UnityEngine;
 
 /// <summary>
-/// Name boards for the parts of a map, as Al-Zahra has them (an Arabic line over an English one, on two
-/// posts) but of old white-painted iron: each is set on free, level ground near the spot asked for, read from
+/// Name boards for the parts of a map, an Arabic line over an English one, on two posts, of old white-painted iron
+/// (in Al-Zahra of dark wood with gilt writing): each is set on free, level ground near the spot asked for, read from
 /// the side that faces the given point.
 /// </summary>
 public static class Signboards
 {
     /// <summary>Puts a board near 'near' (x, z) facing 'readers'; returns false when no room was found within 12 m.</summary>
-    public static bool Stand(Transform parent, Vector3 near, Vector3 readers, string arabic, string english)
+    public static bool Stand(Transform parent, Vector3 near, Vector3 readers, string arabic, string english, bool iron = true)
     {
         Physics.SyncTransforms();
         int mask = World.EnvMask | (1 << World.FenceLayer);
@@ -40,7 +40,7 @@ public static class Signboards
                 if (!level) continue;
                 // the board is read from its local -Z side
                 float yaw = Mathf.Atan2(-face.x, -face.z) * Mathf.Rad2Deg;
-                ZahraBuilder.BoardStand(parent, hit.point, yaw, arabic, english, true);
+                BoardKit.Stand(parent, hit.point, yaw, arabic, english, iron);
                 Physics.SyncTransforms();
                 return true;
             }

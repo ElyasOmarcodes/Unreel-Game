@@ -12,11 +12,13 @@ TEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Models/Map
 # face, metres it covers, what is under it, metres of that
 LAYERS = dict(Kahgel=('Kahgel', 3.0, 'MudBrick', 2.0), Pakhsa=('Pakhsa', 4.5, 'Pakhsa', 2.8), MudBrick=('MudBrick', 2.0, 'Kahgel', 3.0), RiverStone=('RiverStone', 3.0, 'Pakhsa', 4.0),
               MudRoof=('MudRoof', 4.0, 'Dust', 3.0), Rubble=('Pakhsa', 2.6, 'Dust', 3.0), WarPlaster=('WarPlaster', 3.5, 'MudBrick', 2.0), WarConcrete=('WarConcrete', 4.0, 'Dust', 3.0),
-              Paving=('Paving', 3.0, 'Dust', 3.0), Wood=('OldWood', 2.6, None, 1), Door=('Door', 1.0, None, 1), Carpet=('Carpet', 1.0, None, 1), Floor=('Dust', 3.0, None, 1), Cloth=('Cloth', 1.0, None, 1), DoorBlue=('DoorBlue', 1.0, None, 1), DoorGreen=('DoorGreen', 1.0, None, 1), Awning=('Awning', 1.0, None, 1), Peaks=('Hillside', 1.0, 'Snow', 1.0), Plaster=('Plaster', 3.0, 'WarPlaster', 3.5), PlasterBlue=('Plaster', 3.0, 'WarPlaster', 3.5), PlasterOchre=('Plaster', 3.0, 'WarPlaster', 3.5), PlasterRose=('Plaster', 3.0, 'WarPlaster', 3.5), CityBrick=('MudBrick', 1.7, 'WarPlaster', 3.0), Reed=('OldWood', 1.3, None, 1), Iron=(None, 1, None, 1))
+              Paving=('Paving', 3.0, 'Dust', 3.0), Wood=('OldWood', 2.6, None, 1), Door=('Door', 1.0, None, 1), Carpet=('Carpet', 1.0, None, 1), Floor=('Dust', 3.0, None, 1), Cloth=('Cloth', 1.0, None, 1), DoorBlue=('DoorBlue', 1.0, None, 1), DoorGreen=('DoorGreen', 1.0, None, 1), Awning=('Awning', 1.0, None, 1), Peaks=('Hillside', 1.0, 'Snow', 1.0), Plaster=('Plaster', 3.0, 'WarPlaster', 3.5), PlasterBlue=('Plaster', 3.0, 'WarPlaster', 3.5), PlasterOchre=('Plaster', 3.0, 'WarPlaster', 3.5), PlasterRose=('Plaster', 3.0, 'WarPlaster', 3.5), CityBrick=('MudBrick', 1.7, 'WarPlaster', 3.0), Ashlar=('Ashlar', 3.0, 'Pakhsa', 4.5), RoofTiles=('RoofTiles', 2.6, 'MudRoof', 4.0), Stucco=('Stucco', 2.4, 'Ashlar', 3.0), Zellige=('Zellige', 0.9, 'Plaster', 3.0), Marble=('Marble', 3.0, 'Dust', 3.0), Hedge=('Hedge', 1.3, 'Dust', 3.0), Meadow=('Meadow', 1.0, 'Hillside', 0.8), MeadowPeaks=('Meadow', 1.0, 'Snow', 1.0),
+              Almagra=('Plaster', 3.0, 'WarPlaster', 3.5), MarblePink=('Marble', 3.0, 'Dust', 3.0), MarbleBlue=('Marble', 3.0, 'Dust', 3.0), Reed=('OldWood', 1.3, None, 1), Iron=(None, 1, None, 1))
 
 
 # the coloured washes of the city's plaster (linear)
-TINTS = dict(PlasterBlue=(0.50, 0.80, 0.86), PlasterOchre=(1.0, 0.76, 0.42), PlasterRose=(0.98, 0.66, 0.54), CityBrick=(0.95, 0.80, 0.68))
+TINTS = dict(PlasterBlue=(0.50, 0.80, 0.86), PlasterOchre=(1.0, 0.76, 0.42), PlasterRose=(0.98, 0.66, 0.54), CityBrick=(0.95, 0.80, 0.68),
+             Almagra=(0.62, 0.17, 0.10), MarblePink=(0.92, 0.62, 0.55), MarbleBlue=(0.50, 0.60, 0.70))
 
 
 def _img(name, data=False):

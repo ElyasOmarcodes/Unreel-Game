@@ -262,7 +262,12 @@ namespace UA
             l.resizeTextMinSize = 18;
             l.resizeTextMaxSize = 34;
             var v = Txt(row, value(), 36, TextAnchor.MiddleCenter, Accent);
-            v.rectTransform.At(1f, 0.5f, -230, 0, 300, 84);
+            // between the arrows: a long value gets smaller rather than run under them
+            v.rectTransform.At(1f, 0.5f, -257, 0, 236, 84);
+            v.horizontalOverflow = HorizontalWrapMode.Wrap;
+            v.resizeTextForBestFit = true;
+            v.resizeTextMinSize = 16;
+            v.resizeTextMaxSize = 36;
             v.gameObject.AddComponent<StepperValue>().Value = value;
             var minus = Btn(row, "<", () => { change(-1); v.text = Loc.T(value()); }, 40);
             minus.GetComponent<RectTransform>().At(1f, 0.5f, -430, 0, 90, 70);

@@ -106,13 +106,13 @@ public class ImportRules : AssetPostprocessor
             // seen at a slant; relief smaller; the big picture of the ground and the sheets do not repeat
             var map = (TextureImporter)assetImporter;
             string name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
-            bool relief = name.EndsWith("_n"), sheet = name == "Leaves" || name.StartsWith("Props"), ground = name.EndsWith("_ground");
+            bool relief = name.EndsWith("_n"), leafy = name == "Leaves" || name == "Blooms", sheet = leafy || name.StartsWith("Props"), ground = name.EndsWith("_ground");
             map.maxTextureSize = 2048;
             map.mipmapEnabled = true;
             map.anisoLevel = sheet ? 1 : relief ? 2 : 6;
             map.wrapMode = sheet || ground ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             if (relief) map.textureType = TextureImporterType.NormalMap;
-            if (name == "Leaves")
+            if (leafy)
             {
                 map.alphaIsTransparency = true;
                 map.mipMapsPreserveCoverage = true;
