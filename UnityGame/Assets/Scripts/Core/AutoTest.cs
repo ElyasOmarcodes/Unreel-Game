@@ -1137,7 +1137,7 @@ namespace UA
             Settings.Primary = 7;   // the client plays the SVD: a look through the PSO-1 scope
             Settings.Team = 0;   // the client fights alone
             app.ShowScreen("join");
-            yield return Until(() => Session.I.Groups.Count > 0, 90);
+            yield return Until(() => Session.I.Groups.Count > 0, 420);   // (the host photographs the characters first)
             yield return Wait(1.5f);
             yield return Shot("06-join-list");
             // the list can be empty for a moment (a group not heard for a while drops out): wait for it again
