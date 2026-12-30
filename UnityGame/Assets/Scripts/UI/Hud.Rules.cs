@@ -474,7 +474,9 @@ namespace UA
                     m.Fill.color = new Color(taker.r, taker.g, taker.b, 0.95f);
                     m.Letter.text = Rules.ZoneLetter(s.Rule, i);
                 }
-                zoneTop[i].Root.At(0.5f, 1f, (i - (Mathf.Min(3, s.Zones.Count) - 1) * 0.5f) * 104f, -44f, 62, 62);
+                // the three signs in a row; the stronghold's one at the left end of the line that tells of it
+                if (s.Rule == Rules.Stronghold) zoneTop[i].Root.At(0.5f, 1f, -182f, -41f, 52, 52);
+                else zoneTop[i].Root.At(0.5f, 1f, (i - 1) * 104f, -44f, 62, 62);
                 if (!world) continue;
                 zoneWorld[i].Root.anchorMin = zoneWorld[i].Root.anchorMax = Vector2.zero;
                 zoneWorld[i].Root.anchoredPosition = at;

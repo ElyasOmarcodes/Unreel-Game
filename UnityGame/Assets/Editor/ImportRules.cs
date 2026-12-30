@@ -5,11 +5,11 @@ using UnityEngine;
 public class ImportRules : AssetPostprocessor
 {
     // bump to re-import everything with changed rules (Library caches keep old imports otherwise)
-    public override uint GetVersion() => 8;
+    public override uint GetVersion() => 9;
 
     // the pictures of the maps that lose nothing one could see in the coarser 8x8 blocks (measured against the originals:
-    // 38 dB and better); every other one keeps the 6x6 blocks
-    private static readonly System.Collections.Generic.HashSet<string> Smooth = new() { "City_ground", "Village_ground", "Zahra_ground", "Village_country", "Marble", "Lime", "Snow", "Awning", "Props" };
+    // 38 dB and better; so do the far mountains, 37 dB and better); every other one keeps the 6x6 blocks
+    private static readonly System.Collections.Generic.HashSet<string> Smooth = new() { "City_ground", "Village_ground", "Zahra_ground", "Marble", "Lime", "Snow", "Awning", "Props" };
 
     /// <summary>The blocks of a character's colours: the camouflages with a fine print need the smaller ones (40 dB and better for all).</summary>
     public static TextureImporterFormat SkinBlocks(string path) => path.Contains("/Army/") || path.Contains("/Rifleman/") ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6;
@@ -129,7 +129,7 @@ public class ImportRules : AssetPostprocessor
             var phone = map.GetPlatformTextureSettings("Android");
             phone.overridden = true;
             phone.maxTextureSize = name.StartsWith("Props_n") ? 1024 : relief ? 512 : 2048;
-            phone.format = grey || Smooth.Contains(name) || relief && !sheet && !name.StartsWith("Props") ? TextureImporterFormat.ASTC_8x8 : TextureImporterFormat.ASTC_6x6;
+            phone.format = grey || Smooth.Contains(name) || name.EndsWith("_country") || relief && !sheet && !name.StartsWith("Props") ? TextureImporterFormat.ASTC_8x8 : TextureImporterFormat.ASTC_6x6;
             phone.compressionQuality = 60;
             map.SetPlatformTextureSettings(phone);
             return;
