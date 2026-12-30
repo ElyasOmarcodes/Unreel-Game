@@ -1,0 +1,488 @@
+[UA] state=menu
+[UA] ui-start
+[UA] autotest client
+[UA] state=language
+[UA] 440 of 440 meshes unpacked from 1096 KB in 0.61 s
+[UA] state=language
+[UA] language=0
+[UA] state=welcome
+[UA] state=menu
+[UA] state=join
+[UA] group-found د ستوری ښه ګروپ at 10.0.131.149:7777
+[UA] group-found د ستوری ښه ګروپ at 127.0.0.1:7777
+[UA] screenshot 06-join-list
+[UA] client joining د ستوری ښه ګروپ at 10.0.131.149:7777
+[UA] joining 10.0.131.149:7777
+[UA] state=lobby
+[UA] joined id=1
+[UA] screenshot 07-lobby-client
+[UA] phase=Countdown
+[UA] state=game
+[UA] phase=Playing
+[UA] screenshot c1f0-title-first-kill
+[UA] screenshot c1fa-aim-first-kill
+[UA] screenshot c1-client-in-match
+[UA] screenshot c1fa2-muzzle-first-kill
+[UA] screenshot c1fb-bullet-first-kill
+[UA] screenshot c1fc-bullet-slow-first-kill
+[UA] screenshot c1fc2-bullet-near-first-kill
+[UA] screenshot c2-client-firing
+[UA] screenshot c1fd-hit-first-kill
+[UA] screenshot c1fe-fall-first-kill
+[UA] screenshot c1ff-killer-first-kill
+[UA] screenshot c1fg-back-to-game-first-kill
+[UA] screenshot c3-client-fight
+[UA] screenshot c3b-client-scope
+[UA] screenshot c4-client-results
+[UA] autotest-done client
+[UA] state=menu
+[UA] ui-start
+[UA] autotest host
+[UA] state=language
+[UA] 440 of 440 meshes unpacked from 1096 KB in 0.71 s
+[UA] screenshot 01-language
+[UA] state=language
+[UA] language=0
+[UA] state=welcome
+[UA] screenshot 01-welcome
+[UA] state=menu
+[UA] state=menu
+[UA] screenshot 01b-version-switched-off
+[UA] state=menu
+[UA] state=showcase
+[UA] screenshot 00-guns
+[UA] screenshot 00-styles-a
+[UA] screenshot 00-styles-a-back
+[UA] screenshot 00-styles-b
+[UA] screenshot 00-styles-b-back
+[UA] screenshot 00-presets
+[UA] screenshot 00-feet-side
+[UA] screenshot 00-pack-characters
+[UA] screenshot 00-pack-characters-back
+[UA] screenshot 00-pack2-close
+[UA] screenshot 00-pack2-running
+[UA] screenshot 00-pack2-running-side
+[UA] screenshot 00-check0-idle-front
+[UA] screenshot 00-check0-idle-side
+[UA] screenshot 00-check0-run-front
+[UA] screenshot 00-check0-run-side
+[UA] screenshot 00-check0-crouch-front
+[UA] screenshot 00-check0-crouch-side
+[UA] screenshot 00-check0-prone-front
+[UA] screenshot 00-check0-prone-side
+[UA] screenshot 00-check0-jump-front
+[UA] screenshot 00-check0-jump-side
+[UA] screenshot 00-check1-idle-front
+[UA] screenshot 00-check1-idle-side
+[UA] screenshot 00-check1-run-front
+[UA] screenshot 00-check1-run-side
+[UA] screenshot 00-check1-crouch-front
+[UA] screenshot 00-check1-crouch-side
+[UA] screenshot 00-check1-prone-front
+[UA] screenshot 00-check1-prone-side
+[UA] screenshot 00-check1-jump-front
+[UA] screenshot 00-check1-jump-side
+[UA] screenshot 00-check-hands-0-right
+[UA] screenshot 00-check-hands-0-left
+[UA] screenshot 00-check-hands-1-right
+[UA] screenshot 00-check-hands-1-left
+[UA] screenshot 00-check-hands-2-right
+[UA] screenshot 00-check-hands-2-left
+[UA] screenshot 00-check-hands-3-right
+[UA] screenshot 00-check-hands-3-left
+[UA] screenshot 00-check-hands-4-right
+[UA] screenshot 00-check-hands-4-left
+[UA] screenshot 00-check-hands-5-right
+[UA] screenshot 00-check-hands-5-left
+[UA] screenshot 00-check-hands-6-right
+[UA] screenshot 00-check-hands-6-left
+[UA] screenshot 00-check-hands-7-right
+[UA] screenshot 00-check-hands-7-left
+[UA] screenshot 00-check-hands-8-right
+[UA] screenshot 00-check-hands-8-left
+[UA] screenshot 00-check-hands-9-right
+[UA] screenshot 00-check-hands-9-left
+[UA] screenshot 00-check-hands-10-right
+[UA] screenshot 00-check-hands-10-left
+[UA] screenshot 00-check-hands-11-right
+[UA] screenshot 00-check-hands-11-left
+[UA] screenshot 00-team1-sheet
+[UA] screenshot 00-team1-head
+[UA] screenshot 00-team1-arm
+[UA] screenshot 00-team1-still
+[UA] screenshot 00-running-clothes
+[UA] screenshot 00-running-clothes-side
+[UA] screenshot 00-faces
+[UA] screenshot 00-faces-2
+[UA] screenshot 00-faces-back
+[UA] state=menu
+[UA] screenshot 02-main-menu
+[UA] state=settings
+[UA] screenshot 03-settings
+[UA] state=settings
+[UA] language=1
+[UA] screenshot 03L1-settings-fa
+[UA] state=menu
+[UA] screenshot 03L1-menu-fa
+[UA] state=settings
+[UA] state=settings
+[UA] language=2
+[UA] screenshot 03L2-settings-ar
+[UA] state=menu
+[UA] screenshot 03L2-menu-ar
+[UA] state=settings
+[UA] state=settings
+[UA] language=3
+[UA] screenshot 03L3-settings-es
+[UA] state=menu
+[UA] screenshot 03L3-menu-es
+[UA] state=settings
+[UA] state=settings
+[UA] language=0
+[UA] state=layout
+[UA] screenshot 03b-controls-layout
+[UA] state=profile
+[UA] screenshot 03c-profile
+[UA] screenshot 03d-weapons
+[UA] screenshot 03e-weapons-shotgun
+[UA] state=menu
+[UA] state=wifi
+[UA] screenshot 04-wifi
+[UA] state=create
+[UA] screenshot 05-create-group
+[UA] phase=Lobby
+[UA] state=lobby
+[UA] host-started practice=False port=7777 ip=10.0.131.149
+[UA] state=lobby
+[UA] client-joined id=1 name=Agent 642 from=10.0.131.149:40587
+[UA] host sees players: ستوری ښه, Viper [BOT], Ghost [BOT], Falcon [BOT], Rook [BOT], Agent 642
+[UA] screenshot 07-lobby-host
+[UA] phase=Countdown
+[UA] state=game
+[UA] phase=Playing
+[UA] screenshot 08-match-start
+[UA] first kill: Falcon [BOT] 14.0 m away
+[UA] kill ستوری ښه -> Falcon [BOT] with AK-47
+[UA] screenshot 08f0-title-first-kill
+[UA] screenshot 08fa-aim-first-kill
+[UA] screenshot 08fa2-muzzle-first-kill
+[UA] screenshot 08fb-bullet-first-kill
+[UA] screenshot 08fc-bullet-slow-first-kill
+[UA] screenshot 08fc2-bullet-near-first-kill
+[UA] screenshot 08fd-hit-first-kill
+[UA] screenshot 08fe-fall-first-kill
+[UA] screenshot 08ff-killer-first-kill
+[UA] screenshot 08fg-back-to-game-first-kill
+[UA] screenshot 09-running-firing
+[UA] screenshot 10-fight
+[UA] screenshot 10a-grenade-left-hand
+[UA] screenshot 10b-grenade
+[UA] screenshot 10f-weapon-swap
+[UA] screenshot 10g-pistol-rifle-on-back
+[UA] kill Rook [BOT] -> Viper [BOT] with SPAS-12
+[UA] screenshot 10h0-crouched-pistol-at-hip
+[UA] screenshot 10h-rifle-pistol-at-hip
+[UA] screenshot 10i-jump-arms
+[UA] screenshot 10c-camera-back-to-wall
+[UA] screenshot 10d-camera-back-to-wall
+[UA] screenshot 10e-camera-back-to-wall
+[UA] screenshot 11-scoreboard
+[UA] kill Ghost [BOT] -> Agent 642 with KAR98K
+[UA] paused=True
+[UA] screenshot 12-pause
+[UA] paused=False
+[UA] screenshot 13-battle
+[UA] kill Viper [BOT] -> Ghost [BOT] with MP5K
+[UA] heal Viper [BOT] -> Falcon [BOT] kind=1 +40
+[UA] client-left id=1
+[UA] video 1-player-moves: 1170 frames
+[UA] kill ستوری ښه -> Viper [BOT] with GRENADE
+[UA] kill Viper [BOT] -> ستوری ښه with GRENADE
+[UA] heal Viper [BOT] -> Falcon [BOT] kind=1 +40
+[UA] video 2-bot-battle: 960 frames
+[UA] phase=Ended
+[UA] state=results
+[UA] screenshot 15-results
+[UA] screenshot 15b-results-other-view
+[UA] state=menu
+[UA] state=create
+[UA] screenshot 16-advanced-create
+[UA] phase=Lobby
+[UA] state=lobby
+[UA] host-started practice=True port=7777 ip=10.0.131.149
+[UA] state=lobby
+[UA] loot: 3 players, 12 caches (+5 beside), 4 supply crates, 1 hot spots, 10 drums
+[UA] phase=Countdown
+[UA] state=game
+[UA] phase=Playing
+[UA] advanced: 21 things, 10 drums
+[UA] screenshot 16a-advanced-start
+[UA] screenshot 16b-loot-weapon
+[UA] advanced: weapons now 6 / 5
+[UA] screenshot 16c-picked-weapon
+[UA] screenshot 16d-crate
+[UA] screenshot 16d2-crate-opening
+[UA] opened Crate: SVD DRAGUNOV, C4 2
+[UA] screenshot 16e-crate-opened
+[UA] screenshot 16e2-military-crate
+[UA] opened Military: SVD DRAGUNOV, Armor 100
+[UA] screenshot 16e3-military-opened
+[UA] advanced: hot spot opened, SVD DRAGUNOV, HEAVY VEST
+[UA] screenshot 16f-drum
+[UA] drum: alive=False health=-2
+[UA] screenshot 16g-drum-blast
+[UA] screenshot 16h-drum-blast-2
+[UA] screenshot 16i-drum-burning
+[UA] screenshot 16j-c4-planted
+[UA] screenshot 16k-c4-blast
+[UA] screenshot 16l-c4-blast-2
+[UA] kill ستوری ښه -> ستوری ښه with GRENADE
+[UA] screenshot 16m-grenade-blast
+[UA] opened Crate: SPAS-12, C4 2
+[UA] screenshot 16n-vest-bar
+[UA] screenshot 16o-far-enemy
+[UA] advanced: supply drop at (-20.3, -75.0)
+[UA] screenshot 16p-drop-banner
+[UA] screenshot 16q-drop-plane
+[UA] screenshot 16r-drop-parachute
+[UA] screenshot 16s-drop-parachute-low
+[UA] screenshot 16t-drop-landed
+[UA] kill Viper [BOT] -> Ghost [BOT] with AK-47
+[UA] screenshot 16t2-drop-smoke
+[UA] screenshot 16u-drop-opening
+[UA] opened Airdrop: L96 SNIPER, Armor 150, Grenade 2
+[UA] screenshot 16v-drop-opened
+[UA] advanced: supply drop opened, L96 SNIPER, MILITARY VEST, GRENADES x2
+[UA] opened Crate: AK-47, C4 2
+[UA] screenshot 16w-legendary
+[UA] advanced: weapons now 4 / 5
+[UA] state=menu
+[UA] state=showcase
+[UA] screenshot 86b-citylord-night-yard
+[UA] screenshot 86c-citylord-night-above
+[UA] screenshot 86d-citylord-night-hangars
+[UA] 1665 of 1665 meshes unpacked from 4233 KB in 1.43 s
+[UA] screenshot 20-hill-square
+[UA] screenshot 20b-hill-square-to-mansion
+[UA] screenshot 20c-hill-platform
+[UA] screenshot 21-hill-overview
+[UA] screenshot 21b-hill-from-above
+[UA] screenshot 22-hill-grand-hall
+[UA] screenshot 22b-hill-clock-tower
+[UA] screenshot 22f-hill-tower-balcony
+[UA] screenshot 22g-hill-on-the-balcony
+[UA] screenshot 22c-hill-tower-door
+[UA] screenshot 22d-hill-from-the-tower
+[UA] screenshot 22e-hill-tower-stairs
+[UA] screenshot 23-hill-east-street
+[UA] screenshot 23b-hill-shops
+[UA] screenshot 24-hill-terrace-lane
+[UA] screenshot 24b-hill-upper-lane
+[UA] screenshot 25-hill-west-lane
+[UA] screenshot 25b-hill-west-plaza
+[UA] screenshot 26-hill-lower-quarter
+[UA] screenshot 26b-hill-house-close
+[UA] screenshot 26c-hill-saray
+[UA] screenshot 26d-hill-saray-east
+[UA] screenshot 27-hill-olive-groves
+[UA] screenshot 27b-hill-the-bay
+[UA] screenshot 27c-hill-edge-of-the-map
+[UA] screenshot 22h-hill-from-the-tower-south
+[UA] screenshot 28-hill-from-the-pines
+[UA] screenshot 29-hill-east-road
+[UA] screenshot 29d-hill-cemetery
+[UA] screenshot 29e-hill-windmills
+[UA] screenshot 29g-hill-road
+[UA] screenshot 29f-hill-roofs
+[UA] screenshot 29b-hill-square-sunset
+[UA] screenshot 29c-hill-square-night
+[UA] 440 of 440 meshes unpacked from 1096 KB in 1.45 s
+[UA] screenshot 80-citylord-overview
+[UA] screenshot 81-citylord-street
+[UA] screenshot 82-citylord-hangars
+[UA] screenshot 83-citylord-yard
+[UA] screenshot 84-citylord-from-above
+[UA] screenshot 84b-citylord-east-road
+[UA] screenshot 84c-citylord-east-above
+[UA] screenshot 84d-citylord-east-tower
+[UA] screenshot 84e-citylord-east-pipes
+[UA] screenshot 84e2-citylord-east-pipe-mouth
+[UA] screenshot 84f-citylord-east-tank
+[UA] screenshot 84f2-citylord-east-raised-yard
+[UA] screenshot 84g-citylord-south-above
+[UA] screenshot 84h-citylord-south-road
+[UA] screenshot 84h2-citylord-south-raised-yard
+[UA] screenshot 84h3-citylord-south-ramp
+[UA] screenshot 84h4-citylord-back-court
+[UA] screenshot 84h5-citylord-way-between-halls
+[UA] screenshot 84h6-citylord-d4-roof-tower
+[UA] screenshot 84h7-citylord-court-door
+[UA] screenshot 84i-citylord-all-above
+[UA] screenshot 85-citylord-sunset
+[UA] screenshot 86-citylord-night
+[UA] screenshot 87-citylord-hangar-door
+[UA] screenshot 88-citylord-hangar-inside
+[UA] screenshot 89-citylord-east-door
+[UA] screenshot 89b-citylord-west-door
+[UA] screenshot 89c-citylord-small-door
+[UA] 2263 of 2263 meshes unpacked from 4511 KB in 1.42 s
+[UA] screenshot 21-zahra-ladies-pool
+[UA] screenshot 21-zahra-great-stair
+[UA] screenshot 21-zahra-lower-garden
+[UA] screenshot 21-zahra-medina-lane
+[UA] screenshot 21-zahra-little-square
+[UA] screenshot 21-zahra-patio
+[UA] screenshot 21-zahra-silk-market
+[UA] screenshot 21-zahra-market-square
+[UA] screenshot 21-zahra-merchants-court
+[UA] screenshot 21-zahra-south-gate
+[UA] screenshot 21-zahra-upper-garden
+[UA] screenshot 21-zahra-hall-front
+[UA] screenshot 21-zahra-hall
+[UA] screenshot 21-zahra-garden-palace
+[UA] screenshot 21-zahra-garden-porch
+[UA] screenshot 21-zahra-street-of-baths
+[UA] screenshot 21-zahra-palace-gate
+[UA] screenshot 21-zahra-court-of-myrtles
+[UA] screenshot 21-zahra-throne
+[UA] screenshot 21-zahra-court-of-lions
+[UA] screenshot 21-zahra-lions-gallery
+[UA] screenshot 21-zahra-two-sisters
+[UA] screenshot 21-zahra-fortress
+[UA] screenshot 21-zahra-from-the-tower
+[UA] screenshot 21-zahra-viewpoint
+[UA] screenshot 21-zahra-viziers
+[UA] screenshot 21-zahra-north-gate
+[UA] screenshot 21-zahra-wall-walk
+[UA] screenshot 21-zahra-water-tunnel
+[UA] screenshot 21-zahra-all
+[UA] screenshot 21-zahra-sunset-garden
+[UA] screenshot 21-zahra-sunset-myrtles
+[UA] screenshot 21-zahra-night-lions
+[UA] 1035 of 1035 meshes unpacked from 6960 KB in 1.45 s
+[UA] screenshot 22-village-great-fort
+[UA] screenshot 22-village-fort-gate
+[UA] screenshot 22-village-fort-court
+[UA] screenshot 22-village-fort-walls
+[UA] screenshot 22-village-bazaar
+[UA] screenshot 22-village-bazaar-roofs
+[UA] screenshot 22-village-lane
+[UA] screenshot 22-village-houses
+[UA] screenshot 22-village-ruined-fort
+[UA] screenshot 22-village-ruin-court
+[UA] screenshot 22-village-stream
+[UA] screenshot 22-village-bridge
+[UA] screenshot 22-village-fields
+[UA] screenshot 22-village-karez
+[UA] screenshot 22-village-watch-tower
+[UA] screenshot 22-village-from-the-hill
+[UA] screenshot 22-village-road
+[UA] screenshot 22-village-orchard
+[UA] screenshot 22-village-all
+[UA] screenshot 22-village-sunset-fort
+[UA] screenshot 22-village-sunset-stream
+[UA] screenshot 22-village-night-bazaar
+[UA] 2628 of 2628 meshes unpacked from 2999 KB in 1.85 s
+[UA] screenshot 23-oldtown-square
+[UA] screenshot 23-oldtown-main-street
+[UA] screenshot 23-oldtown-great-stair
+[UA] screenshot 23-oldtown-from-the-clock
+[UA] screenshot 23-oldtown-from-the-clock-north
+[UA] screenshot 23-oldtown-canal
+[UA] screenshot 23-oldtown-canal-bed
+[UA] screenshot 23-oldtown-footbridge
+[UA] screenshot 23-oldtown-culvert
+[UA] screenshot 23-oldtown-tenements
+[UA] screenshot 23-oldtown-court
+[UA] screenshot 23-oldtown-west-street
+[UA] screenshot 23-oldtown-garages
+[UA] screenshot 23-oldtown-hotel
+[UA] screenshot 23-oldtown-market
+[UA] screenshot 23-oldtown-market-inside
+[UA] screenshot 23-oldtown-workshops
+[UA] screenshot 23-oldtown-ramp
+[UA] screenshot 23-oldtown-upper-street
+[UA] screenshot 23-oldtown-mill
+[UA] screenshot 23-oldtown-mill-inside
+[UA] screenshot 23-oldtown-mill-roof
+[UA] screenshot 23-oldtown-station
+[UA] screenshot 23-oldtown-platform
+[UA] screenshot 23-oldtown-rails
+[UA] screenshot 23-oldtown-from-the-bridge
+[UA] screenshot 23-oldtown-water-tower
+[UA] screenshot 23-oldtown-from-the-water-tower
+[UA] screenshot 23-oldtown-depot
+[UA] screenshot 23-oldtown-park
+[UA] screenshot 23-oldtown-unfinished
+[UA] screenshot 23-oldtown-halls
+[UA] screenshot 23-oldtown-boilers
+[UA] screenshot 23-oldtown-tanks
+[UA] screenshot 23-oldtown-roofs
+[UA] screenshot 23-oldtown-house-inside
+[UA] screenshot 23-oldtown-all
+[UA] screenshot 23-oldtown-all-north
+[UA] screenshot 23-oldtown-sunset-square
+[UA] screenshot 23-oldtown-sunset-canal
+[UA] screenshot 23-oldtown-night-square
+[UA] 440 of 440 meshes unpacked from 1096 KB in 1.37 s
+[UA] screenshot 90a-citylord-board-container-yard-----a
+[UA] screenshot 90b-citylord-board-east-yard
+[UA] screenshot 90c-citylord-board-hangar-row-----c
+[UA] screenshot 90d-citylord-board-oil-and-pipe-works-----b
+[UA] screenshot 90e-citylord-board-south-factories-----d
+[UA] screenshot 90f-citylord-board-south-yard
+[UA] screenshot 90g-citylord-plate-a-2
+[UA] screenshot 90h-citylord-plate-a-4
+[UA] screenshot 90i-citylord-plate-c-1
+[UA] screenshot 90j-citylord-plate-c-4
+[UA] screenshot 90k-citylord-plate-c-5
+[UA] screenshot 90l-citylord-plate-d-3
+[UA] screenshot 91-citylord-above-a-4
+[UA] screenshot 91-citylord-above-c-1
+[UA] screenshot 91-citylord-above-c-4
+[UA] screenshot 91-citylord-above-c-5
+[UA] screenshot 91-citylord-above-d-3
+[UA] screenshot 91z-citylord-top-view
+[UA] screenshot 90j-citylord-pipe-d4
+[UA] screenshot 90k-citylord-pipe-walk
+[UA] screenshot 92a-map0-ammocrate
+[UA] 2263 of 2263 meshes unpacked from 4511 KB in 2.30 s
+[UA] screenshot 92b-map3-ammocrate
+[UA] 1035 of 1035 meshes unpacked from 6960 KB in 1.51 s
+[UA] screenshot 92c-map6-ammocrate
+[UA] 2628 of 2628 meshes unpacked from 2999 KB in 2.30 s
+[UA] screenshot 92d-map9-ammocrate
+[UA] 440 of 440 meshes unpacked from 1096 KB in 1.51 s
+[UA] 2263 of 2263 meshes unpacked from 4511 KB in 1.48 s
+[UA] screenshot 94a-map3-board
+[UA] screenshot 94b-map3-board
+[UA] screenshot 94c-map3-board
+[UA] screenshot 94d-map3-board
+[UA] 1035 of 1035 meshes unpacked from 6960 KB in 1.19 s
+[UA] screenshot 94e-map6-board
+[UA] screenshot 94f-map6-board
+[UA] screenshot 94g-map6-board
+[UA] screenshot 94h-map6-board
+[UA] 2628 of 2628 meshes unpacked from 2999 KB in 1.57 s
+[UA] screenshot 94i-map9-board
+[UA] screenshot 94j-map9-board
+[UA] screenshot 94k-map9-board
+[UA] screenshot 94l-map9-board
+[UA] 440 of 440 meshes unpacked from 1096 KB in 0.89 s
+[UA] 1665 of 1665 meshes unpacked from 4233 KB in 1.64 s
+[UA] screenshot 29h-hill-yard
+[UA] screenshot 29i-hill-yard
+[UA] screenshot 29j-hill-yard
+[UA] 440 of 440 meshes unpacked from 1096 KB in 0.90 s
+[UA] screenshot 98a-map0-lamp-at-edge
+[UA] screenshot 98b-map0-lamp-at-edge
+[UA] screenshot 98c-map0-lamp-at-edge
+[UA] 2263 of 2263 meshes unpacked from 4511 KB in 1.80 s
+[UA] screenshot 96a-citylord-spawn
+[UA] screenshot 96b-citylord-spawn
+[UA] screenshot 96c-citylord-spawn
+[UA] screenshot 96d-citylord-spawn
+[UA] screenshot 96e-citylord-spawn
+[UA] screenshot 96f-citylord-spawn
+[UA] screenshot 96g-citylord-spawn
+[UA] autotest-done host
