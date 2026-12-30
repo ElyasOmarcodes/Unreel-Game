@@ -251,7 +251,7 @@ namespace UA
         public static Look For(int layout, int preset)
         {
             // where the sun of each map stands by day; in the evening and at night it has gone round
-            float day = layout == World.CityLordLayout ? 150f : layout == World.ZahraLayout ? 30f : layout == World.HillVillageLayout ? 205f : layout == 2 ? 138f : 215f;
+            float day = layout == World.CityLordLayout ? 150f : layout == World.ZahraLayout ? 214f : layout == World.HillVillageLayout ? 205f : layout == 2 ? 138f : 215f;
             if (preset == 1) return Sunset(day + 75f);
             if (preset == 2) return Night(day - 40f);
             switch (layout)
@@ -265,11 +265,11 @@ namespace UA
                         Ground = new Color(0.22f, 0.21f, 0.20f), Fog = new Color(0.60f, 0.72f, 0.88f), FogSun = new Color(0.86f, 0.86f, 0.82f), FogDensity = 0.0011f, Exposure = 1f, Contrast = 1f,
                         Saturation = 1.02f, Dark = Color.white, Bright = Color.white, Haze = 0.45f, HazeUp = 0.07f, Darkest = 0.42f,
                     };
-                case World.ZahraLayout:      // Al-Zahra: a warm, soft Andalusian spring
+                case World.ZahraLayout:      // Al-Zahra: a washed, clear morning of an Andalusian spring, white walls, blue shade, green hills
                     return new Look
                     {
-                        Sky = "Cumulus", Azimuth = day, Height = 50f, Sun = new Color(1f, 0.92f, 0.78f), Power = 2.7f, Ground = new Color(0.40f, 0.36f, 0.27f), Fog = new Color(0.62f, 0.68f, 0.76f),
-                        FogSun = new Color(1f, 0.9f, 0.7f), FogDensity = 0.0024f, Exposure = 0.48f, Contrast = 1.04f, Saturation = 1.03f, Haze = 0.6f, HazeUp = 0.08f,
+                        Sky = "Cumulus", Azimuth = day, Height = 48f, Sun = new Color(1f, 0.945f, 0.84f), Power = 2.6f, Ambient = 1.12f, Ground = new Color(0.42f, 0.41f, 0.31f), Fog = new Color(0.60f, 0.70f, 0.82f),
+                        FogSun = new Color(1f, 0.93f, 0.78f), FogDensity = 0.0013f, Exposure = 0.47f, Contrast = 1.05f, Saturation = 1.10f, Haze = 0.45f, HazeUp = 0.07f, Darkest = 0.30f,
                     };
                 case World.HillVillageLayout: // an Aegean summer morning: a clean sun, bright whitewash, blue shade
                     return new Look

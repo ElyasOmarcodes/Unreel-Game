@@ -35,6 +35,13 @@ S = dict(
     Marble=(1024, 3.0, 0.07, (0.800, 0.780, 0.735), 1.0),
     Meadow=(1024, 60.0, 0.30, (0.505, 0.480, 0.330), 1.0),
     Hedge=(512, 1.3, 0.55, (0.205, 0.285, 0.130), 1.0),
+    # the houses of the Albaicin and the palaces: clean lime, red walls of rammed earth, carved plaster, floors, ceilings
+    Lime=(512, 3.0, 0.07, (0.915, 0.905, 0.870), 1.0),
+    Tapia=(1024, 4.8, 0.12, (0.770, 0.565, 0.435), 1.0),
+    Pebbles=(512, 1.25, 0.30, (0.610, 0.590, 0.550), 0.5),
+    Coffer=(512, 1.2, 0.34, (0.480, 0.335, 0.225), 0.6),
+    Sebka=(512, 0.66, 0.42, (0.850, 0.795, 0.700), 0.8),
+    Terracotta=(1024, 2.4, 0.16, (0.735, 0.445, 0.320), 0.8),
 )
 
 
@@ -106,6 +113,24 @@ if not ONLY or 'Door' in ONLY:
     c = cv2.imread(os.path.join(SRC, 'Carpet.png'))
     c = c[int(c.shape[0] * .02):int(c.shape[0] * .985), int(c.shape[1] * .03):int(c.shape[1] * .97)]
     cv2.imwrite(os.path.join(OUT, 'Carpet.jpg'), cv2.resize(c, (1024, 512), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 90])
+
+
+# the palace's doors and its silk carpets
+for name, w, h, box, strong in (('DoorPalace', 512, 1024, (0.012, 0.0, 0.988, 0.992), 0.26), ('Silk', 1024, 512, (0.0, 0.0, 1.0, 1.0), 0.0)):
+    if ONLY and name not in ONLY:
+        continue
+    a = cv2.imread(os.path.join(SRC, name + '.png'))
+    H, W = a.shape[:2]
+    a = cv2.resize(a[int(box[1] * H):int(box[3] * H), int(box[0] * W):int(box[2] * W)], (w, h), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(os.path.join(OUT, name + '.jpg'), a, [cv2.IMWRITE_JPEG_QUALITY, 92])
+    if strong:
+        g = cv2.GaussianBlur(cv2.cvtColor(a, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255, (0, 0), 1.1)
+        gx, gy = cv2.Sobel(g, cv2.CV_32F, 1, 0), cv2.Sobel(g, cv2.CV_32F, 0, 1)
+        k = strong / np.hypot(gx, gy).mean()
+        n = np.dstack([-gx * k, gy * k, np.ones_like(gx)])
+        n[..., :2] = np.clip(n[..., :2], -1.0, 1.0)
+        n /= np.linalg.norm(n, axis=2, keepdims=True)
+        cv2.imwrite(os.path.join(OUT, name + '_n.jpg'), ((n[..., ::-1] * 0.5 + 0.5) * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 92])
 
 
 def cut_out(name, box=None):

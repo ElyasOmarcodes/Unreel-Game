@@ -124,16 +124,16 @@ public static class MapBuilder
         }, p => p.z > -48.5f || p.z < -61.5f, grain: "Paving");
     }
 
-    /// <summary>Madinat al-Zahra, the palace city on its three terraces (Tools/maps/zahra.py).</summary>
+    /// <summary>Madinat al-Zahra at the height of its glory, the Andalusian palace city on its three terraces (Tools/maps/zahra.py).</summary>
     private static MapLayout Zahra()
     {
         return MapImporter.Build("Zahra", "AL-ZAHRA", new[]
         {
-            (-5f, 35f, new Vector3(0f, 0, 31f), "دار الملك", "DAR AL-MULK - THE CALIPH'S HOUSE"), (-13f, 11f, new Vector3(-10f, 0, 0f), "قاعة عبد الرحمن الناصر", "SALON RICO - HALL OF ABD AL-RAHMAN III"),
-            (-9f, -38f, new Vector3(2f, 0, -48f), "الجنان السفلى", "THE LOWER GARDENS"), (43f, -11f, new Vector3(54f, 0, 0f), "الرواق الكبير وساحة الاستعراض", "THE GREAT PORTICO AND THE PARADE GROUND"),
-            (-36f, 41f, new Vector3(-32f, 0, 40f), "دار الجند", "DAR AL-JUND - HOUSE OF THE ARMY"), (35f, 60f, new Vector3(30f, 0, 56f), "دار الوزراء", "HOUSES OF THE VIZIERS"),
-            (-32f, -59f, new Vector3(-30f, 0, -62f), "المدينة والسوق", "THE MEDINA AND THE BAZAAR"), (32f, -29f, new Vector3(30f, 0, -38f), "سوق الفندق", "THE MARKET"),
-            (-26f, -79f, new Vector3(-30f, 0, -70f), "مدينة الزهراء - سنة 325 للهجرة", "MADINAT AL-ZAHRA - FOUNDED 936 CE"),
+            (-5.4f, 31.9f, new Vector3(-1f, 0, 30.6f), "قصر قمارش - بهو الريحان", "COMARES PALACE - COURT OF THE MYRTLES"), (36.4f, 32.8f, new Vector3(39f, 0, 30.8f), "بهو السباع", "COURT OF THE LIONS"),
+            (-10.4f, 11.2f, new Vector3(-8f, 0, 8.4f), "قاعة عبد الرحمن الناصر", "SALON RICO - HALL OF ABD AL-RAHMAN III"), (40.6f, -23.2f, new Vector3(43f, 0, -25.4f), "جنة العريف", "GENERALIFE - THE GARDEN PALACE"),
+            (-42.6f, 43.9f, new Vector3(-45.4f, 0, 42f), "القصبة", "ALCAZABA - THE FORTRESS"), (-18.6f, -42.4f, new Vector3(-16f, 0, -40.4f), "برج السيدات", "THE LADIES' TOWER AND ITS POOL"),
+            (-35f, -60.2f, new Vector3(-31f, 0, -61.6f), "حي البيازين", "THE WHITE QUARTER - ALBAICIN"), (28.8f, -34.2f, new Vector3(25.6f, 0, -36.2f), "القيسارية - سوق الحرير", "ALCAICERIA - THE SILK MARKET"),
+            (41.8f, -57.4f, new Vector3(38.4f, 0, -59.6f), "فندق التجار", "THE MERCHANTS' COURT"), (-25.6f, -73f, new Vector3(-29.6f, 0, -70.6f), "مدينة الزهراء - سنة 325 للهجرة", "MADINAT AL-ZAHRA - FOUNDED 936 CE"),
         }, p => Mathf.Abs(p.x) < 81f && Mathf.Abs(p.z) < 81f, grain: "Paving", gilt: true);
     }
 

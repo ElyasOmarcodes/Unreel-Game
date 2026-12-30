@@ -299,6 +299,10 @@ def paint(g, built):
     dry = smooth(0.2, 1.3, r['spots'] + 0.5 * r['wide2'])
     P.mix(np.array((0.545, 0.490, 0.335)), dry * 0.55, None)
     P.grass = np.maximum(P.grass, dry * 0.55)
+    # spring: a thin green over the ground nobody walks on, thicker towards the water, broken by bare earth
+    P.fresh = smooth(0.05, 1.05, 0.95 * r['wide2'] + 0.55 * r['spots'] + 0.35 * r['mid'] + 0.75 * smooth(46, 16, np.abs(z - stream(x)))) * smooth(0.60, 0.30, slope)
+    P.mix(np.array((0.395, 0.430, 0.205)) * (1 + 0.09 * r['small'][..., None] + 0.10 * r['mid'][..., None]), P.fresh * 0.66, None)
+    P.grass = np.maximum(P.grass, P.fresh * 0.85)
     # the green along the water
     d = np.abs(z - stream(x)) + 1.2 * r['mid']
     green = smooth(17, 9, d) * smooth(3.0, 4.6, d) * (0.62 + 0.38 * np.clip(r['wide2'], -1, 1))
@@ -368,11 +372,47 @@ def paint(g, built):
     return P, dist
 
 
+def plots(dist_at, rng, n=9):
+    """Kitchen gardens beside the houses: where there is room for a few beds of greens (x, z, w, d)."""
+    out = []
+    for _ in range(9000):
+        x, z = rng.uniform(-78, 78), rng.uniform(-52, 74)
+        w, d = rng.uniform(4.5, 7.5), rng.uniform(3.6, 5.6)
+        if len(out) >= n or abs(z - stream(x)) < 20 or any(np.hypot(x - q[0], z - q[1]) < 19 for q in out):
+            continue
+        pts = [(x + u * w / 2, z + v * d / 2) for u in (-1, 0, 1) for v in (-1, 0, 1)]
+        if min(dist_at(*p) for p in pts) > 0.9 and min(on_way(*p) for p in pts) > 1.0 and min(dist_at(*p) for p in pts) < 5 and np.ptp([float(ground(*p)) for p in pts]) < 0.35:
+            out.append((x, z, w, d))
+    return out
+
+
+def green_spots(P, dist, trees, beds):
+    """Grass in the shade of the trees, the beds of the kitchen gardens."""
+    r = P.r
+    away = smooth(0.2, 0.7, dist)
+    for kind, tx, tz, _, s in trees:
+        if kind == 'dead' or max(abs(tx), abs(tz)) > HALF - 1:
+            continue
+        R = dict(chinar=5.5, poplar=1.9).get(kind, 2.9) * s
+        i0, i1, j0, j1 = [int(np.clip((v + HALF) / P.px, 0, P.size)) for v in (tz - R - 2, tz + R + 2, tx - R - 2, tx + R + 2)]
+        e = (slice(i0, i1), slice(j0, j1))
+        k = smooth(R + 0.9, R - 1.0, np.hypot(P.x[e] - tx, P.z[e] - tz) + 0.9 * r['mid'][e]) * away[e] * 0.62
+        P.rgb[e] = P.rgb[e] * (1 - k[..., None]) + np.array((0.350, 0.400, 0.180), np.float32) * (1 + 0.10 * r['small'][e][..., None]) * k[..., None]
+        P.grass[e] = np.maximum(P.grass[e], k)
+    for x, z, w, d in beds:
+        q = np.maximum(np.abs(P.x - x) - w / 2, np.abs(P.z - z) - d / 2)
+        k = smooth(0.25, 0.0, q + 0.15 * r['mid'])
+        rows = np.sin((P.z - z) * 2 * np.pi / 0.7)
+        P.mix(np.array((0.36, 0.28, 0.19)) * (1 + 0.14 * rows[..., None]), k * 0.95, 0.1)
+        P.mix(np.array((0.25, 0.36, 0.13)), k * smooth(-0.2, 0.7, rows) * 0.85, 0.6)
+        P.shade(1 - 0.18 * smooth(0.35, 0.1, np.abs(q - 0.2)))
+
+
 FIELDS = [(-55, -31, -79, -73.5, 'plough'), (-29, -17, -90, -74.5, 'wheat'), (-15, -9, -90, -75, 'wheat'), (-4, 13, -90, -80, 'wheat'), (36, 53, -91, -75, 'clover'), (-92, -58, -90, -78, 'wheat'), (58, 92, -92, -74, 'plough'), (72, 94, -28, -8, 'clover') if False else (-96, -80, -30, -44, 'clover')]
 ORCHARDS = [(-71, -25, 55, 77), (56, 92, -72, -92), (-94, -76, 0, 34)]
 
 
-def grow(g, dist_at, rng):
+def grow(g, dist_at, rng, fresh_at=lambda x, z: 0.0, beds=()):
     """Where everything that grows stands: trees (kind, x, z, yaw, size) and the grass."""
     trees = []
 
@@ -420,6 +460,18 @@ def grow(g, dist_at, rng):
         elif kind == 'clover':
             for _ in range(int(abs((x1 - x0) * (z1 - z0)) * 0.9)):
                 tuft('green', 0.8, 0.42, 2, rng.uniform(x0, x1), rng.uniform(min(z0, z1), max(z0, z1)), rng.uniform(0.7, 1.1))
+    for (x0, z0, w, d) in beds:                    # greens in rows
+        for z in np.arange(z0 - d / 2 + 0.35, z0 + d / 2 - 0.1, 0.7):
+            for x in np.arange(x0 - w / 2 + 0.3, x0 + w / 2 - 0.1, 0.55):
+                tuft('green' if rng.random() < 0.8 else 'shrub', 0.62, 0.42, 2, x + rng.uniform(-.1, .1), z, rng.uniform(0.7, 1.1))
+    n = 0
+    while n < 3400:                                # spring grass where the ground is green
+        x, z = rng.uniform(-PLAY - 4, PLAY + 4, 2)
+        n += 1
+        if dist_at(x, z) < 0.3 or on_way(x, z) < 0.25 or rng.random() > fresh_at(x, z) * 1.15:
+            continue
+        f = rng.random()
+        tuft('green' if f < 0.80 else 'dry' if f < 0.92 else 'shrub', 0.80, 0.34, 2, x, z, rng.uniform(0.65, 1.25))
     g1 = np.arange(-104, 104.1, 1.0)
     GX, GZ = np.meshgrid(g1, g1, indexing='ij')
     SPOT = L.n2(GX, GZ, 2.4, 'patches', 3) + 0.5 * L.n2(GX, GZ, 2.1, seed=4)
@@ -441,7 +493,7 @@ def grow(g, dist_at, rng):
             spots = SPOT[int(round(x + 104)), int(round(z + 104))]
             by_wall = dist_at(x, z) < 1.1
             if spots > 0.35 or (by_wall and rng.random() < 0.6) or rng.random() < 0.06:
-                kind = 'sage' if rng.random() < 0.16 else 'dry' if rng.random() < 0.82 else 'green'
+                kind = 'sage' if rng.random() < 0.16 else 'dry' if rng.random() < 0.58 else 'green'
                 w, h = dict(sage=(1.1, 0.62), dry=(0.85, 0.46), green=(0.8, 0.40))[kind]
                 tuft(kind, w, h, 2, x, z, rng.uniform(0.6, 1.25))
             n += 1
@@ -621,7 +673,10 @@ def build(workers=4):
     P, dist = paint(LAND, built)
     idx = lambda x, z: (int(np.clip((z + HALF) / P.px, 0, P.size - 1)), int(np.clip((x + HALF) / P.px, 0, P.size - 1)))
     rng = np.random.default_rng(77)
-    trees, grass = grow(LAND, lambda x, z: dist[idx(x, z)], rng)
+    beds = plots(lambda x, z: dist[idx(x, z)], np.random.default_rng(12))
+    trees, grass = grow(LAND, lambda x, z: dist[idx(x, z)], rng, lambda x, z: P.fresh[idx(x, z)], beds)
+    green_spots(P, dist, trees, beds)
+    print('kitchen gardens', [(round(b[0]), round(b[1])) for b in beds])
     print('painted and planted %.1f s, trees %d' % (time.time() - t, len(trees)))
     near = join([b['near'] for b in built] + [r for b in built for r in b['rubble']])
     far = join([b['far'] for b in built])
@@ -702,7 +757,7 @@ def stand(f, R, cell=24.0, layers=(('B', 'near', True),)):
     big = (size[:, 2] > 0.9) & (size[:, 1] > 0.36)
     solid = R['solid'].astype(int)
     for (a, b), mt, m in pieces(T, cell, solid, whole=True):
-        f.mesh(f'T_{a}_{b}_{mt}', m, MATERIALS[mt % 50], lod=0, group=f't{a}_{b}', collide=mt >= 50)
+        f.mesh(f'T_{a}_{b}_{mt}', m, MATERIALS[mt % 100], lod=0, group=f't{a}_{b}', collide=mt >= 100)
     q = big[lab[F[:, 0]]]
     for (a, b), mt, m in pieces(dict(T, f=F[q], m=T['m'][q]), cell, whole=True):
         f.mesh(f'T1_{a}_{b}_{mt}', m, MATERIALS[mt], lod=1, group=f't{a}_{b}', collide=False)
@@ -715,10 +770,10 @@ def pieces(m, cell, extra=None, whole=False):
         m, extra = cut(m, cell, extra)
     mid = m['p'][m['f']].mean(1)
     k = np.floor(mid[:, [0, 2]] / cell).astype(int)
-    key = (k[:, 0] + 50) * 10000 + (k[:, 1] + 50) * 100 + m['m'] + (0 if extra is None else extra * 50)
+    key = (k[:, 0] + 50) * 100000 + (k[:, 1] + 50) * 1000 + m['m'] + (0 if extra is None else extra * 100)
     for u in np.unique(key):
         q = key == u
-        yield (u // 10000 - 50, u // 100 % 100 - 50), int(u % 100), {**{n: m[n] for n in ('p', 'n', 'uv', 'c')}, 'f': m['f'][q]}
+        yield (int(u // 100000 - 50), int(u // 1000 % 100 - 50)), int(u % 1000), {**{n: m[n] for n in ('p', 'n', 'uv', 'c')}, 'f': m['f'][q]}
 
 
 def plant(f, trees, height, play):

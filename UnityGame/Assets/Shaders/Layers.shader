@@ -18,6 +18,7 @@ Shader "UA/Layers"
         _Patches ("Large patches x2", 2D) = "gray" {}
         _PatchTile ("Patches: repeats against the face", Float) = 0.13
         _Smooth ("Smoothness", Range(0,1)) = 0.08
+        // _CLEAN: a face that nothing has happened to (the palaces of Al-Zahra): no second layer, no soot, no dust
     }
     SubShader
     {
@@ -26,6 +27,7 @@ Shader "UA/Layers"
 
         CGPROGRAM
         #pragma surface surf UA fullforwardshadows addshadow nofog nolightmap nometa nodynlightmap nodirlightmap finalcolor:fin
+        #pragma shader_feature_local _CLEAN
         #pragma multi_compile __ UA_LOW
         #pragma target 3.0
         #include "UACore.cginc"
@@ -44,6 +46,17 @@ Shader "UA/Layers"
 
         void surf (Input IN, inout SurfaceOutputStandard o)
         {
+        #ifdef _CLEAN
+            fixed3 k = tex2D(_MainTex, IN.uv_MainTex).rgb * _Color.rgb;
+        #ifndef UA_LOW
+            k *= lerp(1.0h, tex2D(_Patches, IN.uv_MainTex * _PatchTile).rgb * unity_ColorSpaceDouble.rgb, 0.22h);
+            o.Normal = UnpackNormal(tex2D(_BumpMap, IN.uv_MainTex));
+        #endif
+            o.Albedo = k * (1.0h - 0.6h * IN.color.g);
+            o.Occlusion = IN.color.b;
+            o.Smoothness = _Smooth;
+            o.Alpha = 1;
+        #else
             fixed4 face = tex2D(_MainTex, IN.uv_MainTex);
             fixed3 under = tex2D(_Under, IN.uv_MainTex * _UnderTile).rgb;
             // the plaster comes off from its cracks and hollows outwards, with a sharp broken edge
@@ -64,6 +77,7 @@ Shader "UA/Layers"
         #endif
             o.Smoothness = _Smooth;
             o.Alpha = 1;
+        #endif
         }
         void fin (Input IN, SurfaceOutputStandard o, inout fixed4 color) { color.rgb = UAFinish(color.rgb, IN.worldPos); }
         ENDCG

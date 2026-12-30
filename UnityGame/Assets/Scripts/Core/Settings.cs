@@ -216,7 +216,7 @@ namespace UA
             var distances = new float[32];
             distances[DetailLayer] = Quality == 0 ? 70f : Quality == 1 ? 100f : 140f;
             distances[SmallLayer] = Quality == 0 ? 170f : Quality == 1 ? 240f : 340f;
-            distances[SceneryLayer] = Quality == 0 ? 340f : 0f;   // 0: as far as the camera sees
+            distances[SceneryLayer] = Quality == 0 ? 700f : 0f;   // 0: as far as the camera sees
             cam.layerCullDistances = distances;
             cam.layerCullSpherical = true;
         }

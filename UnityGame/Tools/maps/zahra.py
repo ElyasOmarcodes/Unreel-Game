@@ -1,17 +1,20 @@
 """
-AL-ZAHRA, the palace city under the mountains, on three terraces held by walls of dressed stone. In the lowest the
-medina with its lanes, the bazaar and a little square, the lower garden, the caravanserai and the market; in the
-middle the hall of the caliph before its garden of four pools, the baths, the parade ground with the great portico;
-above the caliph's own house with its tower, the hall of the army, the houses of the viziers. Round it the walls of
-the city, on which one can go all the way. White lime, red dados, roofs of red tiles, water, cypresses and oranges.
+AL-ZAHRA at the height of its glory: the palace city that the caliph Abd al-Rahman built for Zahra, on three terraces between
+gardens, water and green hills under the snows. In the lowest the white houses of the medina with their patios, the pool of the
+ladies' tower, the merchants' court, the silk market and the market square; in the middle the garden of four pools before the
+rich hall of red and cream arches, the garden palace with its long water, the bath, the houses above; in the highest the
+caliph's palace with the court of myrtles and the tower of the throne, the court of the lions, the red fortress, the viziers'
+houses. Round it the red walls, on which one can go all the way. Nothing is broken. Built of palaces.py and alhambra.py.
 Run: python3 zahra.py      writes Models/Maps/Zahra.bytes and Zahra_ground*.jpg
 """
 import os, time
 from multiprocessing import get_context
 import numpy as np
-from kit import Site, noise, smooth, turn, box_mesh, M, MATERIALS
-import andalus as A
-import town as T
+from kit import smooth, turn, MATERIALS
+from crisp import Block, CLEAN
+from andalus import Skin
+import alhambra as H
+import palaces as P_
 import land as L
 import plants
 import village as V
@@ -21,18 +24,17 @@ from mapfile import MapFile
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '../../Models/Maps')
 HALF, PLAY = 104.0, 87.0
-TOP = T.TOP
 WALL = 83.0
 Y1, Y2 = 4.2, 8.4                              # the terraces' heights
-Z1, Z2 = -27.3, 28.7                           # the faces of the walls that hold them
+Z1, Z2 = -27.3, 28.7                           # the walls that hold them
 
 
 def terrace(z):
-    return np.where(z > Z2 + 1.9, Y2, np.where(z > Z1 + 1.9, Y1, 0.0))
+    return np.where(z > Z2, Y2, np.where(z > Z1, Y1, 0.0))
 
 
 def lie(x, z):
-    """The ground before anything stands on it, and the country round it: a plain in the south, foothills in the north."""
+    """The ground before anything stands on it, and the country round it: a green valley in the south, foothills in the north."""
     x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float))
     y = terrace(z)
     r = np.maximum(np.abs(x), np.abs(z))
@@ -40,89 +42,88 @@ def lie(x, z):
     y = np.where(r > WALL, y + (even - y) * smooth(WALL + 0.5, WALL + 13, r), y)
     rise = smooth(98, 330, np.hypot(x, z))
     north = np.clip((z + 70) / 190, 0, 1.6)
-    return y + rise * (62 * north ** 1.4 * (0.80 + 0.28 * L.n2(x, z, 34.0, seed=3)) + 5.0 * L.n2(x, z, 21.0, seed=5) * (0.35 + north) - 9 * (1 - np.clip(north, 0, 1)))
+    side = 14.0 * smooth(120, 260, np.abs(x)) * (0.6 + 0.4 * L.n2(x, z, 60.0, seed=8))
+    return y + rise * (40 * north ** 1.3 * (0.85 + 0.20 * L.n2(x, z, 62.0, seed=3)) + 2.6 * L.n2(x, z, 30.0, seed=5) * (0.35 + north) + side - 9 * (1 - np.clip(north, 0, 1)))
 
 
 # ---------------------------------------------------------------- what stands on it
-# name, builder, (x, z), yaw, field (w, d), high, level (None: the terrace's), seed, arguments, how deep the field goes
-def H_(name, x0, x1, z0, z1, yaw, seed, **kw):
-    w, d = (x1 - x0, z1 - z0) if yaw % 180 == 0 else (z1 - z0, x1 - x0)
-    return (name, A.casa, ((x0 + x1) / 2, (z0 + z1) / 2), yaw, (w + 3.4, d + 4.6), 8.7 if kw.get('upper') else 6.4, None, seed, dict(w=w, d=d, **kw))
+# name, builder, (x, z), yaw, size (w, d), level (None: the terrace's), seed, arguments
+def H_(name, x, z, yaw, w, d, seed, **kw):
+    return (name, H.house, (x, z), yaw, (w, d), None, seed, dict(w=w, d=d, seed=seed, **kw))
 
 
-W0, W1 = -77.5, -34.0
-M = [W0 + (W1 - W0) * i / 4 for i in range(5)]
-N = [-64.0, -54.0, -44.0, -34.0]
+TUN = dict(x=-49.0, z=-9.0, x1=-38.2)            # the water tunnel: from the alley under the terrace wall, below the houses, up into the street
+RUN = 11.6
 S = [
     # ---- the lowest terrace: the medina
-    H_('M1a', M[0], M[1], -77.5, -64, 180, 12, front='shops', stair=1, gaps=[('w', 4.6)], weak='W'),
-    H_('M1b', M[1], M[2], -77.5, -64, 180, 13, stair=-1, upper=True, gaps=[('e', 4.6), ('w', 4.6), ('s', 1.6)], weak='e', share='e'),
-    H_('M1c', M[2], M[3], -77.5, -64, 180, 14, stair=1, ruin=0.6, gaps=[('e', 4.6), ('w', 4.6), ('s', 5.1)], weak='W', share='e'),
-    H_('M1d', M[3], M[4], -77.5, -64, 180, 15, front='shops', stair=-1, upper=True, gaps=[('e', 4.6)], weak='e', share='e'),
-    H_('M2a', M[0], M[1], -58.5, -45, 0, 16, stair=1, upper=True, gaps=[('e', -4.6)], weak='E'),
-    H_('M2b', M[1], M[2], -58.5, -45, 0, 17, front='shops', stair=-1, gaps=[('w', -4.6), ('s', 5.2)], weak='w', share='w'),
-    ('plazuela', A.plazuela, ((M[2] + M[3]) / 2, -51.75), 0, (11, 12.6), 3.2, None, 18, {}),
-    H_('M2d', M[3], M[4], -58.5, -45, 0, 19, front='shops', stair=-1, upper=True, gaps=[('n', 1.2)]),
-    ('cobertizo', A.cobertizo, (M[2] - 0.15, -61.25), 0, (5.6, 8.0), 5.0, None, 20, {}),
-    ('bazaar', T.bazaar, (-55.75, -35.6), 0, (47, 10.5), 9.4, None, 5, dict(L=43.5, crossing=0.0, broken=14.5, holes_s=(-18.0, -9.0, 9.0, 18.0), holes_n=(-18.0, 9.0), steps=((1, -14.0), (-1, 17.35)))),
-    # its gardens and the inn
-    ('garden1', A.garden_low, (0.0, -58.5), 0, (52, 39.5), 8.2, None, 6, dict(w=50.0, d=37.0)),
-    ('serai', T.serai, (56.0, -61.0), 0, (50, 38), 8.6, None, 7, dict(mat='Plaster', gate='Ashlar')),
-    ('souk', A.souk, (49.0, -36.2), 0, (34, 12), 4.0, None, 8, dict(w=30.0, d=9.0)),
-    ('stairs1', A.great_stair, (0.0, Z1 - 5.65), 0, (16.5, 16.4), 6.0, 0.0, 21, dict(w=9.0, run=11.2, h=Y1, falls=True)),
-    ('stairs2', A.great_stair, (-29.8, Z1 - 5.65), 0, (8.4, 13), 6.0, 0.0, 22, dict(w=4.6, run=11.2, h=Y1)),
-    ('stairs3', A.great_stair, (71.0, Z1 - 5.65), 0, (9.6, 13), 6.0, 0.0, 23, dict(w=5.6, run=11.2, h=Y1)),
+    H_('A1', -73.4, -72.0, 180, 10.8, 13.0, 3, doors='sn', tower=True),
+    H_('A2', -61.0, -72.0, 180, 10.4, 13.0, 4, doors='sw', back='garden'),
+    H_('A3', -48.8, -72.0, 180, 10.8, 13.0, 5, doors='sne', vary=2),
+    H_('B1', -74.0, -53.2, 0, 10.0, 13.0, 6, doors='sne', vary=1),
+    H_('B2', -63.0, -53.2, 0, 10.0, 13.0, 7, doors='sne', vary=3, tower=True),
+    ('plaza', P_.plaza, (-50.6, -53.2), 0, (13.2, 14.0), None, 8, {}),
+    H_('B4', -39.0, -53.2, 0, 9.6, 13.0, 9, doors='snw', vary=2),
+    H_('C1', -73.6, -37.0, 0, 11.0, 13.0, 10, doors='sn', vary=0),
+    H_('C2', -61.4, -37.0, 0, 10.6, 13.0, 11, doors='se', back='garden'),
+    H_('C3', -49.2, -37.0, 0, 10.6, 13.0, 12, doors='sne', vary=3, tower=True),
+    H_('C4', -38.4, -37.0, 0, 8.6, 13.0, 13, doors='sn', vary=1),
+    ('arch1', P_.arch, (-62.0, -62.6), 90, (6.4, 4.0), None, 14, dict(L=5.6)),
+    ('partal', P_.partal, (0.0, -61.6), 180, (48.0, 40.0), None, 15, {}),
+    ('corral', P_.corral, (58.5, -62.4), 90, (36.0, 32.0), None, 16, {}),
+    ('square', P_.square, (34.4, -62.0), 0, (14.0, 26.0), None, 17, {}),
+    ('silk', P_.silk, (47.0, -36.6), 0, (48.0, 14.0), None, 18, {}),
+    ('stairs1', P_.stairway, (0.0, Z1 + .5 - RUN / 2), 0, (10.0, RUN + 6), 0.0, 21, dict(w=9.0, run=RUN, h=Y1, falls=True)),
+    ('stairs2', P_.stairway, (-29.8, Z1 + .5 - RUN / 2), 0, (5.0, RUN + 1), 0.0, 22, dict(w=4.6, run=RUN, h=Y1)),
+    ('stairs3', P_.stairway, (71.0, Z1 + .5 - RUN / 2), 0, (6.0, RUN + 1), 0.0, 23, dict(w=5.6, run=RUN, h=Y1)),
     # ---- the middle one
-    ('bath', T.bath, (-70.6, -14.2), 180, (17, 15), 6.6, None, 4, {}),
-    H_('N1a', N[0], N[1], -21, -7.5, 180, 24, back='windows', stair=1, gaps=[('w', 4.6)], weak='W'),
-    H_('N1b', N[1], N[2], -21, -7.5, 180, 25, front='shops', back='windows', stair=-1, upper=True, gaps=[('e', 4.6), ('w', 4.6)], weak='e', share='e'),
-    H_('N1c', N[2], N[3], -21, -7.5, 180, 26, front='shops', back='windows', stair=1, ruin=0.3, gaps=[('e', 4.6), ('s', 2.0)], share='e'),
-    H_('N2a', M[0], M[1], -2.5, 11, 0, 27, stair=1, gaps=[('e', -4.6)], weak='E'),
-    H_('N2b', M[1], M[2], -2.5, 11, 0, 28, stair=-1, upper=True, gaps=[('w', -4.6), ('e', -4.6)], weak='w', share='w'),
-    H_('N2c', M[2], M[3], -2.5, 11, 0, 29, stair=1, gaps=[('w', -4.6), ('e', -4.6), ('n', -2.0)], weak='E', share='w'),
-    H_('N2d', M[3], M[4], -2.5, 11, 0, 30, front='shops', stair=-1, ruin=0.3, gaps=[('w', -4.6), ('s', -2.0)], weak='w', share='w'),
-    H_('N3a', -77.5, -64.4, 15.0, 28.3, 0, 31, back=False, stair=1, gaps=[('n', 3.0)]),
-    H_('N3b', -55.6, -45.0, 15.0, 28.3, 0, 32, back=False, stair=1, gaps=[('n', 0.0), ('e', -4.4)], weak='E'),
-    H_('N3c', -45.0, -34.0, 15.0, 28.3, 0, 33, back=False, stair=-1, front='shops', ruin=0.55, gaps=[('w', -4.4)], weak='w', share='w'),
-    ('garden2', A.garden_high, (0.0, -5.0), 0, (52, 33.5), 8.6, None, 9, dict(w=50.0, d=31.0)),
-    ('salon', A.salon, (0.0, 21.0), 0, (32.5, 17.5), 10.4, None, 10, dict(w=30.0, d=15.0)),
-    ('portico', A.portico, (40.0, 3.0), 270, (47, 19.0), 7.6, None, 11, {}),
-    H_('G1', 64.0, 78.0, -19.0, -4.5, 90, 34, stair=1, front='rooms', upper=True, gaps=[('w', 4.6)], share=''),
-    H_('G2', 64.0, 78.0, -4.5, 10.0, 90, 35, stair=-1, front='rooms', gaps=[('e', 4.6)], share='e'),
-    ('ruins', T.collapsed, (70.5, 19.5), 0, (23, 17), 5.0, None, 36, {}),
-    ('stairs4', A.great_stair, (-60.0, Z2 - 5.65), 0, (9.0, 13), 6.0, Y1, 37, dict(w=5.2, run=11.2, h=Y2 - Y1)),
-    ('stairs5', A.great_stair, (28.6, Z2 - 5.65), 0, (9.0, 13), 6.0, Y1, 38, dict(w=5.2, run=11.2, h=Y2 - Y1)),
-    ('stairs6', A.great_stair, (54.0, Z2 - 5.65), 0, (9.0, 13), 6.0, Y1, 39, dict(w=5.2, run=11.2, h=Y2 - Y1)),
+    ('bath', P_.bath, (-71.0, -17.6), 180, (17.0, 14.0), None, 24, {}),
+    H_('D2', -55.8, -18.0, 180, 10.4, 13.0, 25, doors='sne', vary=2, tower=True),
+    H_('D3', -43.6, -18.0, 180, 10.4, 13.0, 26, doors='snw', vary=1),
+    ('carmen1', P_.carmen, (-33.4, -17.6), 0, (6.8, 11.6), None, 27, {}),
+    H_('E1', -73.6, 0.0, 0, 11.0, 13.0, 28, doors='sn', vary=3),
+    H_('E2', -61.4, 0.0, 0, 10.4, 13.0, 29, doors='se', back='garden', tower=True),
+    H_('E3', -49.2, 0.0, 0, 10.4, 13.0, 30, doors='snw', vary=0),
+    H_('E4', -37.0, 0.0, 0, 10.4, 13.0, 31, doors='sne', vary=2),
+    H_('F1', -73.0, 18.0, 180, 11.0, 13.0, 32, doors='se', back='garden'),
+    H_('F2', -48.6, 18.0, 180, 11.0, 13.0, 33, doors='snw', vary=3),
+    H_('F3', -36.4, 18.0, 180, 10.4, 13.0, 34, doors='se', back='garden', tower=True),
+    ('garden4', P_.garden4, (0.0, -7.6), 0, (50.0, 32.0), None, 35, {}),
+    ('salon', P_.salon, (0.0, 21.0), 0, (32.0, 18.0), None, 36, {}),
+    ('acequia', P_.acequia, (45.5, 1.0), 0, (25.0, 46.0), None, 37, {}),
+    H_('G1', 70.4, -15.4, 90, 11.4, 13.0, 38, doors='sne', vary=2, tower=True),
+    H_('G2', 70.4, -1.6, 90, 11.4, 13.0, 39, doors='snw', vary=3),
+    ('carmen2', P_.carmen, (73.4, 15.4), 0, (12.4, 16.0), None, 40, {}),
+    ('stairs4', P_.stairway, (-60.0, Z2 + .5 - RUN / 2), 0, (6.0, RUN + 1), Y1, 41, dict(w=5.2, run=RUN, h=Y2 - Y1)),
+    ('stairs5', P_.stairway, (28.6, Z2 + .5 - RUN / 2), 0, (6.0, RUN + 1), Y1, 42, dict(w=5.2, run=RUN, h=Y2 - Y1)),
+    ('stairs6', P_.stairway, (63.4, Z2 + .5 - RUN / 2), 0, (6.0, RUN + 1), Y1, 43, dict(w=5.2, run=RUN, h=Y2 - Y1)),
     # ---- the highest
-    ('palace', A.palace, (0.0, 57.5), 0, (49.5, 44.0), 14.8, None, 40, {}),
-    ('jund', A.basilica, (-55.5, 50.5), 0, (42, 21.5), 9.6, None, 41, {}),
-    H_('U1', -77.5, -65.3, 65.0, 78.2, 0, 42, stair=1, gaps=[('e', -4.4)], weak='E'),
-    H_('U2', -65.3, -53.1, 65.0, 78.2, 0, 43, stair=-1, upper=True, ruin=0.3, gaps=[('w', -4.4), ('e', -4.4)], weak='w', share='w'),
-    H_('U3', -53.1, -41.0, 65.0, 78.2, 0, 44, stair=1, gaps=[('w', -4.4)], share='w'),
-    H_('V1', 37.0, 57.0, 37.5, 54.0, 0, 45, dep=4.6, front='rooms', stair=1, upper=True, balc=True, gaps=[('e', -5.8)], weak='E'),
-    H_('V2', 57.0, 77.0, 37.5, 54.0, 0, 46, dep=4.6, front='rooms', stair=-1, gaps=[('w', -5.8)], weak='w', share='w'),
-    H_('V3', 37.0, 57.0, 60.5, 77.5, 0, 47, dep=4.6, stair=1, upper=True, gaps=[('e', -5.8)], weak='E'),
-    H_('V4', 57.0, 77.0, 60.5, 77.5, 0, 48, dep=4.6, front='rooms', stair=-1, ruin=0.65, gaps=[('w', -5.8)], weak='w', share='w'),
+    ('comares', P_.comares, (0.0, 52.8), 0, (32.0, 54.0), None, 44, {}),
+    ('lions', P_.lions, (41.0, 53.0), 0, (42.0, 39.0), None, 45, {}),
+    ('alcazaba', P_.alcazaba, (-57.5, 59.5), 0, (40.0, 32.0), None, 46, {}),
+    ('mirador', P_.plaza, (-52.6, 37.4), 0, (13.2, 14.0), None, 47, {}),
+    H_('U1', -73.4, 37.6, 0, 10.4, 12.0, 48, doors='se', back='garden', tower=True),
+    ('carmen3', P_.carmen, (-27.4, 46.6), 0, (18.0, 24.0), None, 49, {}),
+    H_('U2', -27.4, 69.4, 0, 12.0, 13.6, 50, doors='sne', vary=3, tower=True),
+    H_('V1', 72.0, 42.6, 90, 12.0, 13.0, 51, doors='sne', vary=2, tower=True),
+    H_('V2', 72.0, 57.0, 90, 12.0, 13.0, 52, doors='snw', vary=0),
+    ('carmen4', P_.carmen, (72.0, 71.6), 0, (13.6, 13.0), None, 53, {}),
 ]
 
 
 def terraces():
     out = []
 
-    def go(tag, z, h, lev, cuts, gaps, doors):
+    def go(tag, z, h, lev, cuts, gaps, doors=()):
         for i in range(len(cuts) - 1):
             a, b, face = cuts[i][0], cuts[i + 1][0], cuts[i][1]
             c = (a + b) / 2
-            out.append((f'{tag}{i}', A.terrace, (c, z), 0, (b - a + 1.2, 9.6), h + 1.8, lev, 80 + i, dict(L=b - a, h=h, face=face, gaps=[(x - c, w) for x, w in gaps if a - 1 < x < b + 1], doors=[x - c for x in doors if a < x < b])))
+            out.append((f'{tag}{i}', P_.terrace, (c, z), 0, (b - a + 1.2, 3.0), lev, 80 + i, dict(L=b - a, h=h, face=face, gaps=[(x - c, w) for x, w in gaps if a < x < b], doors=[x - c for x in doors if a < x < b])))
     e = WALL - 1.0
-    go('low', Z1, Y1, 0.0, [(-e, 'stone'), (-60, 'stone'), (-34, 'plain'), (-9, 'plain'), (9, 'stone'), (33.5, 'shops'), (67, 'plain'), (e, '')],
-       [(0, 9.0), (-29.8, 4.6), (71, 5.6), (-69.75, 1.5)], [TUN['x']])
-    go('high', Z2, Y2 - Y1, Y1, [(-e, 'stone'), (-55, 'stone'), (-26, 'stone'), (-8, 'plain'), (8, 'plain'), (33, 'stone'), (e, '')],
-       [(-60, 5.2), (28.6, 5.2), (54, 5.2), (-11.3, 6.6), (11.3, 6.6), (-68, 1.5), (-50.3, 1.5)], [])
+    go('low', Z1, Y1, 0.0, [(-e, 'green'), (-34.5, 'green'), (-25.0, 'niches'), (25.0, 'green'), (e, '')], [(0, 9.0), (-29.8, 4.6), (71, 5.6)], [TUN['x']])
+    go('high', Z2, Y2 - Y1, Y1, [(-e, 'green'), (-24.0, 'niches'), (24.0, 'green'), (e, '')], [(-60, 5.2), (28.6, 5.2), (63.4, 5.2), (0, 30.4)])
     return out
 
 
-TUN = dict(x=-47.6, z=-5.0, x1=-37.4)            # the water tunnel: from the lane behind the bazaar, under the houses, up into the street
 S += terraces()
 
 
@@ -131,51 +132,46 @@ def walls():
     out = []
     k = [200]
 
-    def put(name, fn, x, z, yaw, size, high, lev, low=-1.9, **kw):
+    def put(name, fn, x, z, yaw, size, lev, **kw):
         k[0] += 1
-        out.append((name + str(k[0]), fn, (x, z), yaw, size, high, lev, k[0], kw, low))
+        out.append((name + str(k[0]), fn, (x, z), yaw, size, lev, k[0], kw))
 
-    def length(side, a, b, lev, stair=None, broken=None):
+    def length(side, a, b, lev, stair=None):
         """side: s n e w; from a to b along the world's axis."""
         c, l = (a + b) / 2, b - a
         yaw, x, z, sg = dict(n=(0, c, WALL, 1), s=(180, c, -WALL, -1), e=(90, WALL, c, -1), w=(270, -WALL, c, 1))[side]
-        put('wall', A.rampart, x, z, yaw, (l + 0.6, 15.5 if broken is not None else 8.0), 7.9, lev, L=l, stair=None if stair is None else sg * (stair - c), broken=None if broken is None else sg * (broken - c))
+        put('wall', P_.rampart, x, z, yaw, (l + 0.6, 6.0), lev, L=l, stair=None if stair is None else sg * (stair - c))
 
-    def tower(side, at, lev):
+    def tower(side, at, lev, **kw):
         yaw, x, z = dict(n=(0, at, WALL), s=(180, at, -WALL), e=(90, WALL, at), w=(270, -WALL, at))[side]
-        put('tower', A.wall_tower, x, z, yaw, (8.2, 9.4), 10.0, lev)
-
-    def climb(side, at, lev):
-        yaw, x = dict(e=(90, WALL), w=(270, -WALL))[side]
-        put('climb', A.wall_tower, x, at, yaw, (11.8, 9.4), 14.3, lev, rise=-4.2 if side == 'e' else 4.2)
+        put('tower', P_.wall_tower, x, z, yaw, (8.2, 8.2), lev, **kw)
     for x, z, yaw, lev in ((WALL, WALL, 0, Y2), (WALL, -WALL, 90, 0.0), (-WALL, -WALL, 180, 0.0), (-WALL, WALL, 270, Y2)):
-        put('corner', A.wall_tower, x, z, yaw, (8.8, 9.4), 10.0, lev, doors='ws')
-    put('gate_s', A.city_gate, -30.0, -WALL, 180, (16.6, 11.0), 11.0, 0.0)
-    put('gate_n', A.city_gate, 30.0, WALL, 0, (16.6, 11.0), 11.0, Y2)
-    a, b, w, g = 79.5, 3.5, 5.2, 7.5
+        put('corner', P_.wall_tower, x, z, yaw, (9.4, 9.4), lev, a=8.4, h=10.2, doors='ws', tiled=True)
+    put('gate_s', P_.gate, -30.0, -WALL, 180, (13.6, 9.0), 0.0)
+    put('gate_n', P_.gate, 30.0, WALL, 0, (13.6, 9.0), Y2)
+    a, b, w, g = 79.2, 3.3, 4.3, 6.1
     for at in (-58, 4, 31, 57):
         tower('s', at, 0.0)
     for at in (-57, -30, -3, 57):
         tower('n', at, Y2)
-    for p, q, st, br in ((-a, -58 - b, -70, None), (-58 + b, -30 - g, None, None), (-30 + g, 4 - b, -11, None), (4 + b, 31 - b, None, None), (31 + b, 57 - b, None, 44.5), (57 + b, a, 69, None)):
-        length('s', p, q, 0.0, st, br)
-    for p, q, st, br in ((-a, -57 - b, None, None), (-57 + b, -30 - b, -44, None), (-30 + b, -3 - b, None, None), (-3 + b, 30 - g, 11, None), (30 + g, 57 - b, None, None), (57 + b, a, 71, None)):
-        length('n', p, q, Y2, st, br)
+    for p, q, st in ((-a, -58 - b, -70), (-58 + b, -30 - g, None), (-30 + g, 4 - b, -14), (4 + b, 31 - b, None), (31 + b, 57 - b, 40), (57 + b, a, None)):
+        length('s', p, q, 0.0, st)
+    for p, q, st in ((-a, -57 - b, None), (-57 + b, -30 - b, -44), (-30 + b, -3 - b, None), (-3 + b, 30 - g, 12), (30 + g, 57 - b, None), (57 + b, a, 70)):
+        length('n', p, q, Y2, st)
     for side in 'ew':
-        climb(side, Z1 + 2.0, 0.0)
-        climb(side, Z2 + 2.0, Y1)
+        x = WALL if side == 'e' else -WALL
+        for z, lev in ((Z1, Y1), (Z2, Y2)):
+            put('climb', P_.wall_tower, x, z, 90, (10.4, 10.4), lev, a=9.4, h=8.8, drop=Y1)
         tower(side, -55, 0.0)
         tower(side, 3, Y1)
         tower(side, 57, Y2)
-        for p, q, lev, st, br in ((-a, -55 - b, 0.0, None, None), (-55 + b, Z1 + 2 - w, 0.0, -41, None), (Z1 + 2 + w, 3 - b, Y1, -10 if side == 'e' else None, None), (3 + b, Z2 + 2 - w, Y1, 16 if side == 'w' else None, None),
-                                  (Z2 + 2 + w, 57 - b, Y2, None, 46.0 if side == 'w' else None), (57 + b, a, Y2, 70, None)):
-            length(side, p, q, lev, st, br)
+        for p, q, lev, st in ((-a, -55 - b, 0.0, None), (-55 + b, Z1 - w, 0.0, -41), (Z1 + w, 3 - b, Y1, None), (3 + b, Z2 - w, Y1, 9.0 if side == 'w' else None), (Z2 + w, 57 - b, Y2, None), (57 + b, a, Y2, None)):
+            length(side, p, q, lev, st)
     return out
 
 
 S += walls()
-HOLES = [((TUN['x'] + TUN['x1']) / 2 + 1.2, TUN['z'], 8.4, 1.7)]         # no ground here: (x, z, w, d)
-CRATERS = [(-30, -52, 2.0, 0.45), (31, -50, 2.4, 0.6), (45, -30, 1.8, 0.4), (52, 10, 3.0, 0.8), (56, -10, 2.4, 0.6), (47, 20, 2.0, 0.5), (-30.5, 2, 1.8, 0.4), (30.5, 60, 2.2, 0.5), (-30, 47, 2.0, 0.45), (60, 57, 1.8, 0.4), (30, -8, 1.8, 0.4)]
+HOLES = [((TUN['x'] + TUN['x1']) / 2 + 1.2, TUN['z'], 8.4, 1.5)]         # no ground here: (x, z, w, d)
 LAND = None
 
 
@@ -183,8 +179,6 @@ def make_land():
     g = L.Land(HALF, 0.5)
     g.set(lie)
     g.sheer = 1.1
-    for c in CRATERS:
-        g.crater(*c)
     box = lambda cx, cz, w, d: (lambda x, z: np.minimum(w / 2 - np.abs(x - cx), d / 2 - np.abs(z - cz)))
     g.holes += [box(*h) for h in HOLES]
     g.dense += [(h[0], h[1], max(h[2], h[3]) / 2 + 0.7) for h in HOLES]
@@ -195,75 +189,59 @@ def ground(x, z):
     return LAND.y(x, z)
 
 
-def tunnel():
-    """The old water way: from behind the bazaar under the houses, and by a stair up into the street over it."""
-    x, z, x1 = TUN['x'], TUN['z'], TUN['x1']
-    s = Site('tunnel', (-44.0, 0, -16.6), 0, (22.0, 27.0), low=-1.1, high=4.85, res=0.17, seed=140, wear=0.4, solid=True)
-    s.m[:] = M_('Ashlar')
-    ox, oz = s.at[0], s.at[2]
-    C.dig(s, (x, -29.5), (x, z + 0.9), 2.0, 2.4, 0.03, 0.03)
-    C.dig(s, (x - 1.0, z), (x + 3.0, z), 1.8, 2.4, 0.03, 0.03)
-    s.hole((x - ox - 1.9, 1.0, -15.0 - oz), (3.2, 2.0, 4.0), arch=0.6, k=0.03)             # a chamber beside it
-    s.hole((HOLES[0][0] - ox, 3.6, z - oz), (8.4, 4.4, 1.6), k=0.02)
-    s.hole((x1 + 0.9 - ox, Y1 + 1.0, z - oz), (2.4, 2.0, 1.7), k=0.02)
-    s.stairs((x + 1.2 - ox, z - oz), (x1 + 0.4 - ox, z - oz), 0.03, Y1, w=1.8, mat='Paving', solid=False, rise=0.25)
-    out = []
-    hx, hz, hw, hd = HOLES[0]
-    for e in (0.022, 0.06):
-        m = s.mesh(e)
-        mid = m['p'][m['f']].mean(1)
-        top = mid[:, 1] > ground(mid[:, 0], mid[:, 2]) - 0.12
-        near = (np.abs(mid[:, 0] - hx) < hw / 2 + 0.25) & (np.abs(mid[:, 2] - hz) < hd / 2 + 0.25)
-        ends = (np.abs(mid[:, [0, 2]] - s.at[[0, 2]]) > np.array(s.n)[[0, 2]] * s.res / 2 - 3.2 * s.res).any(1) | (mid[:, 1] < s.o[1] + 2.5 * s.res)
-        ok = (~top | near) & ~(mid[:, 2] < Z1 + 3.0) & ~ends
-        m['f'], m['m'] = m['f'][ok], m['m'][ok]
-        out.append(m)
-    return s, out
+def tunnel(s, **_):
+    """The water way under the houses: a vault from the alley to a stair that comes up in the middle of the street above."""
+    x, z, x1 = TUN['x'] - s.at[0], TUN['z'] - s.at[2], TUN['x1'] - s.at[0]
+    z0 = Z1 + .4 - s.at[2]
+    F, h, w = 0.03, 2.75, 2.1
+    zt, half = z + .95, w / 2
+    s.slab(x - half - .3, x + half + .3, z0, z - .95, F, .2, 'Paving', False)
+    s.slab(x - half - .3, x1 + 1.5, z - .95, zt, F, .2, 'Paving', False)
+    dd = [(F, 1.1, 'Zellige')]
+    s.wall((x - half, z0), (x - half, zt), h, -.3, .3, 'Lime', inns=dd, outs=dd, foot=F)
+    s.wall((x + half, z - .85), (x + half, z0), h, -.3, .3, 'Lime', inns=dd, outs=dd, foot=F)
+    s.slab(x - half, x + half, z0, zt, h + .2, .22, 'Lime', 'Lime')
+    hx0, hx1 = HOLES[0][0] - HOLES[0][2] / 2 - s.at[0], HOLES[0][0] + HOLES[0][2] / 2 - s.at[0]
+    s.slab(x + half - .1, hx0, z - .95, zt, h + .2, .22, 'Lime', 'Lime')
+    # the stair's shaft
+    lip = Y1 + .02
+    for q in (-1, 1):
+        a, b = (x + half, z + q * .85), (hx1 + .1, z + q * .85)
+        s.wall(*((a, b) if q > 0 else (b, a)), lip + (.75 if False else 0), -.3, .24, 'Lime', cap='Terracotta', outs=dd, inns=dd, foot=F)
+    s.wall((hx1 + .1, z + .9), (hx1 + .1, z - .9), lip - .22, -.3, .2, 'Lime')
+    s.stairs((x + half + .6, z), (hx1 + .1, z), F, lip, 1.46, 'Terracotta', 'Lime', riser='Zellige', rise=.25)
+    for q in (-1, 1):
+        s.wall((hx0 + .4, z + q * 1.0) if q > 0 else (hx1 - .8, z + q * 1.0), (hx1 - .8, z + q * 1.0) if q > 0 else (hx0 + .4, z + q * 1.0), Y1 + .85, Y1 - .3, .22, 'Lime', cap='Terracotta')
+    s.wall((hx0 + .3, z + 1.1), (hx0 + .3, z - 1.1), Y1 + .85, h, .22, 'Lime', cap='Terracotta')
+    H.water(s, x - .28, x + .28, z0 + 1.5, z - 1.2, F + .015)
+    for v in (z0 + 3.0, z0 + 10.0, z - .3):
+        s.mark('lamp', (x + half - .3, 1.95, v))
 
 
+S.append(('tunnel', tunnel, (-44.0, -17.0), 0, (24.0, 26.0), 0.0, 140, {}))
 M_ = lambda n: MATERIALS.index(n)
 
 
-def raise_site(job):
-    global LAND
-    if LAND is None:
-        LAND = make_land()
-    kind, i = job
-    if kind == 'tunnel':
-        s, (near, far) = tunnel()
-        name = 'tunnel'
-    else:
-        name, fn, (cx, cz), yaw, size, high, lev, seed, kw = S[i][:9]
-        low = S[i][9] if len(S[i]) > 9 else -0.8
-        lev = float(terrace(np.array(float(cz)))) if lev is None else lev
-        res = 0.17 if size[0] * size[1] < 700 else 0.19
-        if name.startswith(('wall', 'tower', 'climb', 'corner')):
-            res = 0.19
-        fine = name in ('salon', 'garden1', 'garden2', 'stairs1', 'portico', 'plazuela', 'palace', 'jund')
-        s = Site(name, (cx, lev, cz), yaw, size, low=low, high=high, res=res, seed=seed, wear=0.15 if fine else 0.30)
-        fn(s, **kw)
-        near, far = s.mesh(0.026, ground if not name.startswith('stairs') else None), s.mesh(0.06, ground if not name.startswith('stairs') else None)
-    a, b, pools = s.pieces_out()
-    out = dict(name=name, near=near, far=far, fine=a, plain=b, pools=pools, trims=s.trims(), rubble=s.rubble() if kind != 'tunnel' else [],
-               props=[(w, s.to_world(p)[0], (y + s.yaw) % 360, k) for w, p, y, k in s.props], marks={k: [s.to_world(p)[0] for p in v] for k, v in s.marks.items()}, breaks=s.broken_places(), fences=s.fence_places())
-    j = int(np.clip(round(((0.07 if name.startswith('garden') else 0.45) - s.o[1]) / s.res), 0, s.n[1] - 1))
-    out['plan'] = (s.d[:, j, :] < 0, s.o[[0, 2]], s.res, s.at, s.yaw)
-    out['hedge'] = [(s.to_world(p)[0], s.to_world(q)[0]) for p, q in zip(s.marks.get('hedge', [])[::2], s.marks.get('hedge', [])[1::2])]
-    return out
+def raise_site(i):
+    name, fn, (cx, cz), yaw, size, lev, seed, kw = S[i]
+    lev = float(terrace(np.array(float(cz)))) if lev is None else lev
+    s = Block(name, (cx, lev, cz), yaw, size, seed=seed)
+    fn(s, **kw)
+    near, seen, far, pools = s.out()
+    return dict(name=name, near=near, seen=seen, far=far, pools=pools, trims=s.trims(), plan=s.plan(), at=(cx, cz), yaw=yaw, size=size,
+                props=[(w, s.to_world(p)[0], (y + s.yaw) % 360, k) for w, p, y, k in s.props], marks={k: [s.to_world(p)[0] for p in v] for k, v in s.marks.items()})
 
 
-# ---------------------------------------------------------------- what hangs and lies between the houses
-BOARDS = [((-69.75, 5.42, -31.9), (-69.75, 4.30, -26.6)), ((-38.2, 3.48, -45.6), (-38.4, 5.42, -39.2)), ((-68.0, 7.66, 27.4), (-68.0, 8.46, 29.4)), ((-50.3, 7.66, 27.4), (-50.3, 8.46, 29.4)), ((-41.0, 7.66, -8.6), (-41.0, 7.66, -1.4))]
-LINES = [((-76.0, -72.0), (-68.4, -72.0)), ((-64.8, -50.0), (-57.4, -50.0)), ((-62.4, -15.5), (-55.6, -15.5)), ((-75.8, 4.6), (-68.4, 4.6)), ((-54.0, 4.4), (-46.6, 4.4)), ((-75.6, 71.8), (-67.0, 71.8)), ((60.0, 46.0), (73.0, 46.0))]
-OVER = [(-60, -58.95, 2.5, 1, 0, 1.6, 1.9, 'Carpet'), (-72, -63.55, 2.5, 1, 0, 1.6, 1.9, 'Carpet'), (-39, -63.55, 2.5, 1, 0, 1.5, 1.7, 'Cloth'), (-50, -7.05, 2.5, 1, 0, 1.6, 1.9, 'Carpet'), (-37, -2.95, 2.5, 1, 0, 1.6, 1.8, 'Cloth'), (-72, -2.95, 2.5, 1, 0, 1.6, 1.9, 'Carpet'), (-37.5, 14.5, 2.5, 1, 0, 1.6, 1.9, 'Carpet')]
-SAILS = [(-68, -64.3, -58.2, 4.4, 3.9, 3.4), (-46.5, -64.3, -58.2, 3.9, 4.5, 3.2), (-39.6, -64.3, -58.2, 4.6, 4.0, 3.0), (-59, -7.8, -2.2, 3.9, 4.5, 3.2), (-37.6, -7.8, -2.2, 4.4, 3.9, 3.4)]
+# ---------------------------------------------------------------- what hangs between the houses
+LINES = [((-55.5, -58.6), (-55.5, -47.8)), ((-68.4, -40.0), (-68.4, -33.0)), ((-55.4, -3.0), (-55.4, 4.0)), ((-42.6, 14.0), (-42.6, 22.0))]
+SAILS = [(24.8, -47.4, -41.6, 4.4, 3.9, 3.4)]
 
 
 def dressing():
     rng = np.random.default_rng(17)
-    out = [m for a, b in BOARDS for m in C.board(a, b)]
+    out = []
     for (x0, z0), (x1, z1) in LINES:
-        y = float(ground(x0, z0)) + 2.15
+        y = float(ground(x0, z0)) + 4.6
         a, b = np.array((x0, y, z0)), np.array((x1, y, z1))
         out.append(C.wire(a, b, 0.12))
         n, d, u = np.linalg.norm(b - a), (b - a) / np.linalg.norm(b - a), 0.6
@@ -271,22 +249,44 @@ def dressing():
             w = rng.uniform(0.7, 1.4)
             out.append(V.cloth_sheet(a + d * u - (0, 0.06, 0), d, w, rng.uniform(0.8, 1.35), rng))
             u += w + rng.uniform(0.1, 0.8)
-    for x, z, y, dx, dz, w, h, mat in OVER:
-        out.append(V.cloth_sheet((x, float(ground(x, z)) + y, z), np.array((dx, 0, dz), float), w, h, rng, mat=mat, belly=0.03))
-    for x, z0, z1, y0, y1, w in SAILS:
-        g = float(ground(x, (z0 + z1) / 2))
-        out.append(C.sail(x, z0, z1, g + y0, g + y1, w))
     return out
 
 
+def hamlets():
+    """White villages on the hills round about, with tiled roofs (seen from afar)."""
+    rng = np.random.default_rng(5)
+    sk = Skin()
+    for cx, cz, n, r in ((-150, 120, 34, 26), (165, 95, 28, 24), (-190, -40, 26, 24), (190, -70, 22, 26), (60, 205, 30, 28), (-40, 190, 18, 20)):
+        for _ in range(n):
+            a, q = rng.uniform(0, 2 * np.pi), r * np.sqrt(rng.random())
+            x, z = cx + q * np.cos(a), cz + q * np.sin(a) * 0.8
+            w, d, h = rng.uniform(5, 9), rng.uniform(5, 8), rng.choice([3.2, 5.8, 5.8, 8.5])
+            y, yaw = float(lie(x, z)), rng.uniform(-14, 14)
+            sk.box((x, y + h / 2 - 1.2, z), (w, h + 2.4, d), 'Lime', yaw)
+            R = turn(yaw)
+            at = lambda u, v, t: R @ np.array((u, v, t)) + (x, y, z)
+            o, k = 0.4, min(w, d) / 2 * 0.45
+            c = [at(-w / 2 - o, h, -d / 2 - o), at(w / 2 + o, h, -d / 2 - o), at(w / 2 + o, h, d / 2 + o), at(-w / 2 - o, h, d / 2 + o)]
+            e = max(0, (w - d) / 2), max(0, (d - w) / 2)
+            p, s_ = at(-e[0], h + k, -e[1]), at(e[0], h + k, e[1])
+            f = [(c[0], c[1], s_, p), (c[2], c[3], p, s_), (c[1], c[2], s_), (c[3], c[0], p)] if e[0] >= e[1] else [(c[1], c[2], s_, p), (c[3], c[0], p, s_), (c[0], c[1], p), (c[2], c[3], s_)]
+            for q_ in f:
+                nn = np.cross(q_[1] - q_[0], q_[2] - q_[0])
+                nn = nn / np.linalg.norm(nn) * (1 if nn[1] > 0 else -1)
+                sk.face(list(q_), nn, [(v[0] * .5, v[2] * .5) for v in q_], 'RoofTiles', (0, float(rng.uniform(0, .25)), 1, 0))
+            for u in (-w * .22, w * .22):
+                for v in ((h - 2.0,) if h < 5 else (h - 2.0, h - 4.8)):
+                    for t in (-1, 1):
+                        sk.face([at(u - .45, v, t * (d / 2 + .03)), at(u + .45, v, t * (d / 2 + .03)), at(u + .45, v + 1.1, t * (d / 2 + .03)), at(u - .45, v + 1.1, t * (d / 2 + .03))], R @ np.array((0, 0, t)), [(0, 0), (.1, 0), (.1, .1), (0, .1)], 'Wood', (0, .9, 1, 0))
+    return sk.out()
+
+
 # ---------------------------------------------------------------- the painted ground
-WAYS = [      # paved: x0, x1, z0, z1
-    (-81.5, -26, -64, -58.5), (-81.5, -26, -45, -40), (-81.5, 81, -81.7, -77.3), (-34, -25.6, -82, -27), (25.6, 34, -82, -27), (-81, 34, -31.6, -27), (-81.6, -77.4, -81, 81), (77.4, 81.6, -81, 81), (-25, 25, -40, -27), (-58, -53, -64, -40),
-    (-81, 81, -27.4, -21), (-81, -26, -7.5, -2.5), (-81, -26, 11, 15), (-34, -25, -27, 29), (25, 34, -27, 29), (-25, 25, 9, 14),
-    (-81, 81, 28.8, 37), (-34, -23.5, 30, 82), (23.5, 36.5, 30, 82), (-81, -34, 60, 65), (36, 81, 54, 60.4), (-81, 81, 77.6, 82),
+LAWN = [      # grass where nobody paved: x0, x1, z0, z1
+    (-24.5, 24.5, -81, -42.6), (-41.8, -37.2, -79, -61), (-25.0, 25.0, -23.4, 8.2), (26.0, 31.4, -47, -33.5), (75.2, 81.4, -80, -40), (-81.4, -79.6, -78, -30), (59.4, 63.6, -21, 14), (32.2, 34.0, -24, 16), (-81.4, -79.4, -24, 26),
+    (-37.6, -19.0, 30.8, 78), (16.2, 20.2, 35.0, 77.5), (-24, -16, 60, 79), (61.6, 65.0, 34, 79), (-39.0, -36.0, 45, 78), (-66.4, -61.2, 31, 44), (22, 62, 72.4, 77.5), (-81.2, -76.2, 45, 80), (-75, -40, 74.2, 79.5), (32.0, 81, -25.8, -22.2), (-32.4, -28.6, 12.0, 25.4),
+    (34, 58, 24.6, 27.6), (66.6, 80, 24.0, 27.6), (-29.6, -26.2, -24, -12),
 ]
-SAND = [(25.6, 81, -44, -27), (40.3, 63.8, -20, 28), (34, 40, -20, 24), (36, 81, 28, 37.4), (34.0, 78, -80, -44)]                       # trodden ochre earth: the market, the parade ground
-BEDS = [(-25, 25, -77, -40), (-25, 25, -20.5, 10.5)]                                                                     # the gardens
 
 
 def paint(g, built):
@@ -294,33 +294,14 @@ def paint(g, built):
     P = L.Paint(g)
     x, z, r = P.x, P.z, P.r
     col = lambda c, a=0.05, b=0.04: np.array(c) * (1 + a * r['small'][..., None] + b * r['mid'][..., None])
-    P.fill(np.array((0.640, 0.545, 0.410)))
-    P.shade(1 + 0.055 * r['wide'] + 0.045 * r['mid'] + 0.03 * r['small'])
-    area = lambda q, soft=0.45, rough=0.35: smooth(soft, -soft, np.maximum(np.maximum(q[0] - x, x - q[1]), np.maximum(q[2] - z, z - q[3])) + rough * r['mid'])
-    pave = P.tex('Paving', 3.0)
-    k = np.zeros_like(x)
-    for w in WAYS:
-        k = np.maximum(k, area(w))
-    dusty = np.clip(0.22 + 0.26 * r['spots'] + 0.20 * r['wide2'], 0.03, 0.85)
-    P.mix(pave * np.array((1.10, 1.04, 0.95)), k * (1 - 0.70 * dusty), None)
-    P.grass = np.maximum(P.grass, k * (1 - 0.8 * dusty))
-    sand = np.zeros_like(x)
-    for w in SAND:
-        sand = np.maximum(sand, area(w, 0.8, 0.6))
-    P.mix(col((0.700, 0.570, 0.385), 0.06, 0.05), sand * 0.92, 0.0)
-    # the gardens: dark watered earth, grass in the beds
-    bed = np.zeros_like(x)
-    for w in BEDS:
-        bed = np.maximum(bed, area(w, 0.3, 0.15))
-    P.mix(col((0.355, 0.300, 0.200), 0.10, 0.08), bed, 0.0)
-    P.mix(col((0.235, 0.300, 0.105), 0.14, 0.12), bed * np.clip(0.72 + 0.35 * r['spots'], 0, 1) * 0.92, 0.0)
-    # outside: dry spring meadows over ochre earth
-    out = smooth(WALL + 1, WALL + 5, np.maximum(np.abs(x), np.abs(z)))
-    P.mix(P.tex('Meadow', 60.0), out, 0.0)
-    # floors of the houses, dust and shade along the walls
+    area = lambda q, soft=0.35, rough=0.25: smooth(soft, -soft, np.maximum(np.maximum(q[0] - x, x - q[1]), np.maximum(q[2] - z, z - q[3])) + rough * r['mid'])
+    # paved everywhere with pale stone, clean and washed
+    P.fill(np.array((0.66, 0.60, 0.50)))
+    P.mix(P.tex('Paving', 3.0) * np.array((1.20, 1.15, 1.05)), np.ones_like(x), None)
+    P.shade(1 + 0.05 * r['wide'] + 0.03 * r['mid'])
+    P.grass = np.ones_like(x)
+    # what stands on it
     plan = np.zeros(x.shape, bool)
-    inside = np.zeros(x.shape, np.float32)
-    houses = {s[0]: s[4] for s in S if s[1] is A.casa}
     for bd in built:
         m, o, res, at, yaw = bd['plan']
         if bd['name'] == 'tunnel':
@@ -335,153 +316,162 @@ def paint(g, built):
         c = np.stack([(lx - o[0]) / res, (lz - o[1]) / res])
         ok = (c[0] >= 0) & (c[1] >= 0) & (c[0] <= m.shape[0] - 1) & (c[1] <= m.shape[1] - 1)
         plan[e] |= ok & (map_coordinates(m.astype(np.float32), c, order=1, mode='constant') > 0.5)
-        if bd['name'] in houses:
-            w, dd = (houses[bd['name']][0] - 3.4) / 2, (houses[bd['name']][1] - 4.6) / 2
-            inside[e] = np.maximum(inside[e], ok * smooth(0.2, -0.2, np.maximum(np.abs(lx) - w, np.abs(lz) - dd)))
-    P.mix(P.tex('Paving', 1.6) * np.array((1.12, 0.92, 0.76)), inside * 0.9, 0.0)
     dist = distance_transform_edt(~plan) * P.px
-    P.mix(col((0.700, 0.640, 0.545)), smooth(1.6, 0.1, dist + 0.5 * r['mid']) * np.clip(0.45 + 0.35 * r['spots'], 0, 1) * 0.6 * (1 - bed), 0.0)
-    P.shade(1 - 0.30 * smooth(0.6, 0.0, dist))
-    weeds = smooth(0.8, 0.15, dist) * smooth(0.5, 1.4, r['spots'] + r['mid'] * 0.4) * (1 - inside)
-    P.mix(np.array((0.36, 0.40, 0.18)), weeds * 0.55, 0.2)
-    bits = smooth(1.75, 2.1, r['small'] + 0.4 * r['spots']) * (1 - bed)
-    P.mix(np.array((0.55, 0.42, 0.32)), bits * 0.35, None)
-    for cx, cz, cr, _ in CRATERS:
-        q = np.hypot(x - cx, z - cz) / cr
-        rays = 0.5 + 0.5 * np.sin(np.arctan2(z - cz, x - cx) * 11 + 3 * r['mid'])
-        P.mix(np.array((0.44, 0.37, 0.28)), smooth(1.5, 0.8, q + 0.15 * r['mid']) * 0.8, 0.0)
-        P.shade(1 - 0.50 * smooth(0.95, 0.2, q + 0.12 * r['small']) - 0.20 * smooth(2.4, 1.0, q + 0.4 * rays) * smooth(0.9, 1.1, q))
+    # the gardens: lawns, dark earth under the hedges, beds full of leaves
+    beds = [(min(a[0], b[0]), max(a[0], b[0]), min(a[2], b[2]), max(a[2], b[2])) for bd in built for a, b in zip(bd['marks'].get('bed', [])[::2], bd['marks'].get('bed', [])[1::2])]
+    lawn, bed = np.zeros_like(x), np.zeros_like(x)
+    for q in LAWN:
+        lawn = np.maximum(lawn, area(q, 0.30, 0.45))
+    for q in beds:
+        bed = np.maximum(bed, area((q[0] - .5, q[1] + .5, q[2] - .5, q[3] + .5), 0.15, 0.1))
+    walk = np.zeros_like(x)
+    for q in WALKS:
+        walk = np.maximum(walk, area(q, 0.18, 0.12))
+    lawn = lawn * (1 - walk)
+    green = lawn * np.clip(0.88 + 0.12 * r['spots'], 0, 1)
+    P.mix(col((0.200, 0.330, 0.090), 0.16, 0.12), green, 0.0)
+    P.mix(np.array((0.300, 0.400, 0.120)), green * np.clip(0.5 * r['wide2'], 0, 0.5), 0.0)
+    P.mix(col((0.230, 0.170, 0.110), 0.10, 0.08), bed, 0.0)
+    P.mix(col((0.175, 0.300, 0.080), 0.18, 0.14), bed * np.clip(0.70 + 0.35 * r['spots'], 0, 1), 0.0)
+    # moss and little weeds where the paving meets walls and lawns
+    P.shade(1 - 0.24 * smooth(0.55, 0.0, dist))
+    P.mix(np.array((0.30, 0.37, 0.15)), smooth(0.7, 0.1, dist) * smooth(0.6, 1.5, r['spots'] + r['mid'] * 0.4) * 0.45 * (1 - np.maximum(lawn, bed)), 0.4)
+    # outside: green meadows
+    out = smooth(WALL + 1, WALL + 4, np.maximum(np.abs(x), np.abs(z)))
+    P.mix(P.tex('Meadow', 60.0) * np.array((0.74, 1.04, 0.60)), out, 0.0)
     P.rgb = np.clip(P.rgb, 0.04, 0.92)
-    return P, dist, inside
+    return P, dist, np.maximum(lawn, bed), beds
 
 
-def grow(dist_at, built, rng):
+WALKS = [(-1.4, 1.4, -81, -42), (-24.5, 24.5, -80.9, -79.4), (-24, 24, 5.6, 9), (-37.6, -19, 57.8, 61.4), (-19.6, -17.4, 30, 79), (-40, -36.4, 30, 45), (16.9, 19.3, 35, 78), (28.4, 31.6, 72, 78), (-31.6, -26.4, 24, 27)]
+
+
+def grow(dist_at, green_at, beds, built, rng):
     trees = []
+    marks = lambda k: [p for b in built for p in b['marks'].get(k, [])]
 
-    def tree(kind, x, z, s=1.0, near=0.9):
+    def tree(kind, x, z, s=1.0, y=None):
         trees.append((kind, float(x), float(z), float(rng.uniform(0, 360)), float(s * rng.uniform(0.93, 1.07))))
-    # cypresses beside the great stair, along the garden's middle walk, before the hall and the palace
+    for p in marks('tree'):
+        tree('orange', p[0], p[2], 0.66 if abs(p[0]) < 62 and p[2] > 32 else 0.95)
     for q in (-1, 1):
-        for z in (-38.6, -34.8, -31.0):
-            tree('cypress', q * 9.6, z, 0.95)
-        for z in (-74.6, -70.0, -47.0, -42.4):
-            tree('cypress', q * 3.6, z, 0.85)
-        for x in (16.4, 23.4):
-            tree('cypress', q * x, 12.4, 0.9)
-        for x in (6.6, 13.0, 19.8):
-            tree('cypress', q * x, 35.4, 1.0)
-        tree('cypress', q * 24.6, 74.0, 1.0)
-        # palms: along the promenade and in the gardens
-        for x in (13.0, 21.5):
-            tree('palm', q * x, -24.0, 1.0)
-        tree('palm', q * 17.6, 6.6, 1.0)
-        tree('palm', q * 21.9, -16.6, 0.95)
-        tree('palm', q * 22.0, -74.0, 1.05)
-        # oranges in the lower garden's beds
-        for x in (8.6, 13.4, 18.2):
-            for z in (-72.6, -66.8, -50.2, -44.6):
-                tree('orange', q * x, z)
-        for x, z in ((16.2, -14.0), (16.2, -8.0), (19.4, -11.0), (16.2, 1.8), (22.0, 3.4)):
-            tree('orange', q * x, z)
-        for z in (52.2, 57.4, 62.6):
-            tree('orange', q * 7.1, z, 0.85)
-    for x, z in ((M[2] + M[3], -47.75), (M[2] + M[3], -55.75)):
-        for q in (-1, 1):
-            tree('orange', x / 2 + q * 3.4, z, 0.85)
-    for z in (40.0, 46.0, 52.0, 58.0, 70.0):
-        tree('orange', -29.0, z, 1.0)
-        tree('orange', 27.4, z, 1.0)
-    for x in (-74, -66, 41, 49, 61, 69, 77):
-        tree('palm', x, -24.2, 0.95)
-    for x, z in ((-79.2, 33.0), (-46, 34.0), (45, 32.6), (66, 33.0), (74, 57.3), (46, 57.3), (-73, 62.4), (-49, 62.4)):
-        tree('palm' if rng.random() < 0.4 else 'mulberry', x, z, 0.85)
-    for x, z in ((42.5, 22.0), (58.5, 24.0), (60.8, -17.0), (30, -36.4), (79, -38.0), (-60.0, 13.0), (-31, 25), (31.5, 12), (79.4, 14)):
-        tree('mulberry', x, z, 0.8)
-    for x0, x1, z0, z1 in [(s[2][0] - 5, s[2][0] + 5, s[2][1] - 3, s[2][1] + 3) for s in S if s[1] is A.casa and s[7] % 3 == 0]:
-        pass
-    # the country: olives in rows on the slopes, cypresses at the roads, planes along the water
-    for _ in range(250):
-        a, q = rng.uniform(0, 2 * np.pi), rng.uniform(100, 250)
+        # cypresses: beside the great stair, round the pool of the ladies, before the rich hall, along the palace
+        for z in (-38.4, -34.6, -31.0):
+            tree('cypress', q * 6.6, z, 0.80)
+        for x in (12.0, 18.0, 23.4):
+            tree('cypress', q * x, -40.8, 0.95)
+        for z in (-77.8, -70.4, -59.6, -47.6):
+            tree('cypress', q * 24.0, z, 1.0)
+        for x in (17.6, 21.6, 25.0):
+            tree('cypress', q * x, 10.2, 0.85)
+        for x, z in ((25.2, -22.6), (25.2, -14.2), (25.2, 5.4)):
+            tree('cypress', q * x, z, 0.8)
+        for z in (36.0, 41.5, 47.0, 58.0, 63.5, 69.0, 74.5):
+            tree('cypress', q * 18.1 - (0.2 if q < 0 else -0.6), z, 1.0)
+        for x in (6.0, 12.0, 19.0):
+            tree('palm' if x == 12.0 else 'cypress', q * x, 80.0, 0.9)
+        for x in (14.5, 20.5):
+            tree('palm', q * x, -24.4, 0.95)
+    for x, z in ((-39.4, -76.0), (-39.4, -69.0), (28.4, -44.4), (28.0, -40.0), (78.4, -76), (78.6, -66), (78.4, -56), (78.6, -46), (61.4, -18), (61.4, -11), (61.4, -4), (61.4, 3), (61.4, 10), (-30.6, 14), (-30.6, 19)):
+        tree('orange', x, z, 1.05)
+    for x, z in ((33.2, -21.0), (33.0, -13.0), (32.8, -5.0), (32.8, 3.0), (32.8, 11.0), (63.2, 36.0), (63.2, 50.4), (63.2, 64.4), (63.2, 77.0), (-64.0, 33.4), (-64.0, 42.0), (-22.0, 33.0), (-33.0, 33.0), (-38.0, 48.0), (-38.0, 58.0), (-38.0, 68.0), (-38.0, 77.4)):
+        tree('cypress', x, z, 1.0)
+    for x, z in ((36, 26.2), (45, 26.2), (54, 26.2), (70, 25.8), (78.4, 25.8), (38, -24.2), (48, -24.2), (58, -24.2), (78.6, -24.2), (-78.8, 77), (-78.8, 62), (-78.8, 50)):
+        tree('palm' if rng.random() < 0.45 else 'mulberry', x, z, 0.85)
+    for x, z in ((26, 74.6), (37, 75.0), (45, 75.0), (54, 75.0), (-70, 77.2), (-60, 77.4), (-48, 77.2), (-22.4, 64.0), (-34, 79.0)):
+        tree('almond', x, z, 0.85)
+    # the country: olives in rows on the slopes, cypresses, poplars along the water
+    for _ in range(420):
+        a, q = rng.uniform(0, 2 * np.pi), rng.uniform(98, 260)
         x, z = q * np.cos(a), q * np.sin(a)
-        if max(abs(x), abs(z)) < 97:
+        if max(abs(x), abs(z)) < 96:
             continue
         x, z = round(x / 7.5) * 7.5 + rng.uniform(-0.8, 0.8), round(z / 7.5) * 7.5 + rng.uniform(-0.8, 0.8)
-        tree(rng.choice(['almond', 'mulberry', 'cypress', 'poplar', 'palm'], p=[.58, .16, .14, .08, .04]), x, z, 1.0)
+        tree(rng.choice(['almond', 'mulberry', 'cypress', 'poplar'], p=[.52, .20, .20, .08]), x, z, 1.05)
     grass, blooms = {}, {}
 
     def tuft(cell, w, h, x, z, s, sway=0.5, y=None, shade=0.62, planes=2):
         m = (blooms if cell in plants.BLOOMS else grass).setdefault((int(np.floor(x / 24)), int(np.floor(z / 24))), plants.Mesh())
         plants.tuft(cell, w, h, planes, rng, m, (x, float(ground(x, z)) if y is None else y, z), rng.uniform(0, np.pi), s, tilt=rng.uniform(-0.15, 0.15), sway=sway, shade=shade)
-    # flowers behind the hedges, lawn in the beds
+    # flowers behind the hedges
+    for k, (x0, x1, z0, z1) in enumerate(beds):
+        n = int(np.clip((x1 - x0) * (z1 - z0) * 1.15, 3, 90))
+        two = [('rose', 'lavender'), ('iris', 'daisy'), ('rose', 'daisy'), ('lavender', 'iris')][k % 4]
+        for _ in range(n):
+            x, z = rng.uniform(x0, x1), rng.uniform(z0, z1)
+            if dist_at(x, z) < 0.12:
+                continue
+            f = rng.random()
+            if f < 0.62:
+                tuft(two[int(f < 0.24)], 0.85, 0.66, x, z, rng.uniform(0.75, 1.15), 0.35)
+            else:
+                tuft('green', 0.95, 0.40, x, z, rng.uniform(0.8, 1.25))
+    # lawns
     n = 0
-    while n < 2300:
-        b = BEDS[0] if rng.random() < 0.58 else BEDS[1]
-        x, z = rng.uniform(b[0] + 1, b[1] - 1), rng.uniform(b[2] + 1, b[3] - 1)
+    while n < 2600:
+        q = LAWN[rng.choice(len(LAWN), p=LAWNP)]
+        x, z = rng.uniform(q[0], q[1]), rng.uniform(q[2], q[3])
         n += 1
-        if dist_at(x, z) < 0.40:
+        if dist_at(x, z) < 0.25 or green_at(x, z) < 0.5:
             continue
-        kind = L.n2(np.array(x), np.array(z), 3.2, seed=9)
-        if rng.random() < 0.34:
-            tuft(('rose', 'lavender', 'iris', 'daisy')[int(np.clip((float(kind) + 1.2) / 2.4 * 4, 0, 3))], 0.85, 0.66, x, z, rng.uniform(0.75, 1.15), 0.35)
-        else:
-            tuft('green', 0.95, 0.36, x, z, rng.uniform(0.7, 1.25))
-    # roses over the arbours
-    for q in (-1, 1):
-        for i in range(56):
-            x, z = q * rng.uniform(8.6, 22.4), -58.5 + rng.uniform(-2.4, 2.4)
-            tuft('rose' if rng.random() < 0.6 else 'green', 1.3, 0.8, x, z, rng.uniform(0.8, 1.2), 0.3, y=2.62 + rng.uniform(-0.25, 0.05), shade=0.7)
-    n = 0
-    while n < 1500:
-        x, z = rng.uniform(-WALL + 2, WALL - 2, 2)
-        n += 1
-        wall = dist_at(x, z)
-        if wall < 0.25 or any(b[0] < x < b[1] and b[2] < z < b[3] for b in BEDS):
-            continue
-        if wall < 0.9 and rng.random() < 0.5 or rng.random() < 0.05:
-            tuft('dry' if rng.random() < 0.45 else 'green' if rng.random() < 0.6 else 'daisy', 0.7, 0.38, x, z, rng.uniform(0.5, 1.1))
+        f = rng.random()
+        tuft('daisy' if f < 0.12 else 'iris' if f < 0.17 else 'green', 0.9, 0.30 if f > 0.17 else 0.42, x, z, rng.uniform(0.7, 1.2))
+    # pots of geraniums, walled beds, vines on the pergolas, roses on the walls
+    for p in marks('pot'):
+        tuft('rose' if rng.random() < 0.7 else 'daisy' if rng.random() < 0.5 else 'lavender', 0.52, 0.44, p[0], p[2], rng.uniform(0.85, 1.15), 0.25, y=p[1], shade=0.75)
+    m = marks('planter')
+    for a, b in zip(m[::2], m[1::2]):
+        x0, x1, z0, z1 = min(a[0], b[0]), max(a[0], b[0]), min(a[2], b[2]), max(a[2], b[2])
+        for _ in range(int(3 + 3.2 * max(x1 - x0, z1 - z0) + 1.5 * (x1 - x0) * (z1 - z0))):
+            tuft(('rose', 'green', 'lavender', 'iris')[rng.integers(4)], 0.75, 0.55, rng.uniform(x0, x1), rng.uniform(z0, z1), rng.uniform(0.8, 1.1), 0.3, y=a[1], shade=0.7)
+    m = marks('vine')
+    for a, b in zip(m[::2], m[1::2]):
+        x0, x1, z0, z1 = min(a[0], b[0]), max(a[0], b[0]), min(a[2], b[2]), max(a[2], b[2])
+        for _ in range(int(2.0 * (x1 - x0) * (z1 - z0)) + 6):
+            tuft('rose' if rng.random() < 0.35 else 'green', 1.3, 0.75, rng.uniform(x0, x1), rng.uniform(z0, z1), rng.uniform(0.8, 1.25), 0.3, y=a[1] + rng.uniform(-0.30, 0.02), shade=0.7)
+    for p in marks('climb'):
+        for _ in range(5):
+            tuft('rose' if rng.random() < 0.6 else 'green', 1.1, 0.85, p[0] + rng.uniform(-.5, .5) * .4, p[2] + rng.uniform(-.5, .5) * .4, rng.uniform(0.7, 1.15), 0.2, y=p[1] + rng.uniform(-1.0, 0.7), shade=0.72)
     return trees, grass, blooms
 
 
+A_ = np.array([(q[1] - q[0]) * (q[3] - q[2]) for q in LAWN])
+LAWNP = A_ / A_.sum()
+
+
 VIEWS = [      # name, time of day, from, to (height None: a man's eyes there)
-    ('great-stair', 0, (2, None, -42), (-1, 6.5, -10)), ('lower-garden', 0, (22, None, -42), (-4, 1.5, -62)), ('pavilion', 0, (9, None, -58.2), (-4, 2.2, -58.8)), ('medina-lane', 0, (-35, None, -61), (-70, 2.6, -61.4)), ('little-square', 0, (-47.2, None, -45.6), (-53, 1.0, -57)),
-    ('bazaar', 0, (-74, None, -35.6), (-48, 1.8, -35.6)), ('market', 0, (34.5, None, -31), (62, 2.4, -35)), ('serai', 0, (41, None, -69), (68, 5.0, -52)), ('south-gate', 0, (-27.5, None, -66), (-30.4, 4.2, -84)), ('upper-garden', 0, (22, None, -19), (-4, 7.0, 14)),
-    ('hall-front', 0, (5.5, None, 4.0), (-2, 8.0, 16)), ('hall', 0, (1.2, 6.1, 17.6), (-1.5, 6.9, 28)), ('portico', 0, (55, None, -14), (39, 7.2, 8)), ('portico-walk', 0, (37.0, 11.4, 21), (38, 9.5, -14)), ('street-of-baths', 0, (-36, None, -5), (-72, 6.6, -5.4)),
-    ('palace-gate', 0, (-9, None, 31.0), (1, 13, 40)), ('palace-court', 0, (8.4, None, 47.6), (-3, 13.4, 68)), ('throne', 0, (0.5, 10.2, 65.0), (0, 11.0, 77)), ('army-hall', 0, (-37.6, None, 36.5), (-60, 11.5, 48)), ('army-naves', 0, (-46, 10.2, 47.5), (-60, 10.6, 58)),
-    ('from-the-tower', 0, (18.4, 22.8, 68.4), (-6, 3, 0)), ('viziers', 0, (34.5, None, 57), (60, 12, 56)), ('north-gate', 0, (30.5, None, 60), (29.8, 13.0, 84)), ('wall-walk', 0, (8, 6.8, -83), (60, 5.6, -83)), ('water-tunnel', 0, (-47.6, 1.7, -24), (-47.4, 1.6, -6)), ('roofs', 0, (-73, 5.1, -66.5), (-40, 6, -40)),
-    ('breach', 0, (34.6, None, -79.4), (45, 2.6, -83.5)), ('sunset-garden', 1, (-22, None, -18), (6, 7.0, 16)), ('sunset-stair', 1, (-6, None, -45), (2, 7.0, -14)), ('night-court', 2, (8.4, None, 47.6), (-3, 12.4, 68)), ('all', 0, (78, 72, -122), (-4, 0, 0)),
+    ('ladies-pool', 0, (-9.0, None, -79.6), (2, 5.5, -48)), ('great-stair', 0, (3.4, None, -41.8), (-1, 7.5, -10)), ('lower-garden', 0, (-20.0, None, -66), (6, 2.5, -49)), ('medina-lane', 0, (-45, None, -62.6), (-75, 3.0, -63.0)), ('little-square', 0, (-50.0, None, -46.4), (-53, 2.4, -58)),
+    ('patio', 0, (-70.8, None, -34.9), (-76.6, 2.7, -39.4)), ('silk-market', 0, (32.4, None, -36.4), (52, 2.0, -36.7)), ('market-square', 0, (29.0, None, -75), (38, 2.4, -56)), ('merchants-court', 0, (51, None, -69), (66, 4.4, -56)), ('south-gate', 0, (-28.6, None, -68), (-30.2, 5.0, -84)),
+    ('upper-garden', 0, (17, None, -22.4), (-3, 8.0, 14)), ('hall-front', 0, (-8.5, None, 7.6), (2, 8.0, 16)), ('hall', 0, (1.2, 6.3, 18.6), (-1.0, 7.3, 28)), ('garden-palace', 0, (47.2, None, -14.6), (45, 7.0, 14)), ('garden-porch', 0, (39.0, None, 16.2), (48, 6.2, 2)),
+    ('street-of-baths', 0, (-33, None, -8.4), (-72, 7.2, -9.0)), ('palace-gate', 0, (-10.5, None, 30.6), (0, 13.5, 35)), ('court-of-myrtles', 0, (2.6, None, 41.0), (-0.5, 14.0, 66)), ('throne', 0, (2.2, 10.2, 70.0), (-0.6, 11.4, 77)), ('court-of-lions', 0, (31.2, None, 49.2), (43, 10.9, 54.4)),
+    ('lions-gallery', 0, (50.6, None, 61), (36, 11.0, 50)), ('two-sisters', 0, (43.4, 10.1, 63.6), (40.4, 14.4, 67)), ('fortress', 0, (-41.6, None, 68), (-72, 13.0, 50)), ('from-the-tower', 0, (-68.4, 22.8, 46.6), (0, 3, -20)), ('viewpoint', 0, (-52.0, None, 44.2), (-53.6, 10.4, 31)), ('viziers', 0, (64.4, None, 66.4), (67.6, 11.4, 50)),
+    ('north-gate', 0, (31.5, None, 66 + 7), (29.8, 13.0, 84)), ('wall-walk', 0, (8.4, 6.3, -82.8), (60, 5.4, -83)), ('water-tunnel', 0, (-49.0, 1.7, -24), (-48.8, 1.6, -9)), ('sunset-garden', 1, (-17, None, -21), (4, 8.0, 16)), ('sunset-myrtles', 1, (-2.6, None, 41.0), (0.5, 14, 66)), ('night-lions', 2, (31.2, None, 49.2), (43, 10.9, 54.4)), ('all', 0, (84, 78, -128), (-4, 0, 0)),
 ]
-AMMO = [(-30, -55), (30, -60), (-66, -61.3), (62, -33), (-41, -4.6), (12.4, -24), (31, 2), (58, -14), (-31, 14), (-40, 38), (30, 45), (50, 57.4), (-60, 62.6), (0, 33), (74, -79)]
-BAGS = [(-30, -71, 180), (10, -38, 175), (30, -45, 90), (52, -29.5, 5), (-22, -24, 10), (24, -23.5, 175), (46, 0, 85), (56, 16, 40), (-30, 8, 95), (-22, 33, 5), (20, 33, 180), (30, 70, 0), (-32, 63, 90), (64, 57, 90)]
-LAMPS = [(-72, -63.4, 2.7), (-61, -63.4, 2.7), (-42, -63.4, 2.7), (-66, -59.1, 2.7), (-37, -59.1, 2.7), (-70, -35.6, 3.6), (-62, -35.6, 3.6), (-48, -35.6, 3.6), (-60, -7.0, 2.7), (-49, -7.0, 2.7), (-39, -7.0, 2.7), (-72, -3.0, 2.7), (-56, -3.0, 2.7), (-43, -3.0, 2.7), (-3.2, 16.2, 2.6), (3.2, 16.2, 2.6), (-1.6, 27.6, 2.4), (1.6, 27.6, 2.4),
-         (-7, 41.0, 2.6), (7, 41.0, 2.6), (-9, 47.2, 2.6), (9, 47.2, 2.6), (-9, 65.0, 2.6), (9, 65.0, 2.6), (-6, 76.6, 2.6), (6, 76.6, 2.6), (-55.5, 57.5, 2.6), (-67, 57.5, 2.6), (-44, 57.5, 2.6), (41, 37.0, 2.6), (70, 37.0, 2.6), (47, 60.0, 2.6), (-30, -79.8, 2.8), (30, 79.8, 2.8), (45, -28.0, 2.6), (57, -28.0, 2.6)]
-THINGS = [('cart', -32.4, -48, 170, 1), ('cart', 31.4, -58, 10, 1), ('cart', 60, -30.4, 100, 1), ('cart', 50, 22, 200, 1), ('cart', -40, 62.6, 80, 1), ('cart', 32, 36, 20, 1),
-          ('barrier', 52, -4, 95, 1.1), ('barrier', 50, 7, 80, 1.1), ('barrier', 59.6, 4, 100, 1.1), ('barrier', 46, -12, 20, 1.1), ('barrier', -30, -36.8, 5, 1.1) if False else ('barrier', -27, -45, 5, 1.1), ('barrier', 32.6, -25, 95, 1.1), ('barrier', -31, 40, 0, 1.1), ('barrier', 31, 52, 175, 1.1),
-          ('military', 54.5, -8, 20, 1), ('military', 55.6, -7.4, 80, 1), ('military', 43.6, 11, 0, 1), ('military', -31.6, 35, 40, 1), ('crate', 43.4, 12.6, 30, 1), ('crate_b', 57, 9.4, 60, 1), ('crate', -29.4, -10, 10, 1), ('crate_b', -28.6, -10.8, 50, 1), ('wood_barrel', -28.4, -9.4, 0, 1), ('wood_barrel', 33, -41, 0, 1), ('wood_barrel', 33.8, -40.4, 0, 1), ('barrel', 62.6, 12, 0, 1),
-          ('pot_d', -4.6, 37.0, 0, 1.2), ('pot_d', 4.6, 37.0, 0, 1.2), ('pot_d', -15.9, 13.2, 0, 1.1), ('pot_d', 15.9, 13.2, 0, 1.1), ('charpoy', -32.6, 5, 90, 1), ('table', -50.4, -13.0 + 30.4, 20, 1) if False else ('sack', 36, -39, 0, 1), ('sack_b', 36.5, -39.6, 40, 1), ('trunk', 70, 15, 60, 1.2)]
+AMMO = [(-39.4, -62.4), (22.4, -44.6), (-66.0, -45.2), (29.4, -70), (62, -28.6), (-34.6, -9.6), (18.4, -20.8), (31, 6), (62, -23.0), (-31, 10.4), (-66.2, 36.4), (19.2, 44), (61.8, 58.4), (-36.8, 52.4), (0, 31.4), (74, -79)]
+STREET = [(-35.2, -58.9, 2.7), (-57.6, -60.1, 2.7), (-79.1, -61.0, 2.7), (-57.6, -45.5, 2.7), (-32, -45.4, 2.7), (24.6, -52, 2.9), (31.2, -43.2, 2.9), (-62.2, -9.6, 2.7), (-31.8, -8.0, 2.7), (-43.0, 8.4, 2.7), (-66.8, 8.4, 2.7), (58.4, -7.0, 2.8), (58.4, 8.0, 2.8), (32.6, 18.6, 2.8), (-15.8, 31.6, 2.8), (15.8, 31.6, 2.8), (20.2, 53, 2.8), (62.4, 44, 2.8), (62.4, 61, 2.8), (-38.6, 60, 2.8), (-18.9, 53, 2.8)]
+THINGS = [('cart', 27.2, -49.0, 170, 1), ('cart', 41.0, -46.8, 80, 1), ('cart', -34.6, -64.0, 20, 1), ('cart', 60.6, 20.0, 10, 1), ('cart', -41.0, 31.6, 80, 1), ('cart', 24.4, 32.2, 100, 1),
+          ('military', 28.4, -57.6, 20, 1), ('military', 61.2, 16.4, 0, 1), ('military', -38.6, 41.6, 40, 1), ('crate', 40.6, -44.6, 30, 1), ('crate_b', 39.8, -45.2, 60, 1), ('crate', -29.6, -10.4, 10, 1), ('crate_b', -28.8, -11.0, 50, 1), ('wood_barrel', -28.4, -9.4, 0, 1), ('wood_barrel', 28.6, -31.0, 0, 1), ('wood_barrel', 29.4, -30.4, 0, 1),
+          ('pot_d', -4.6, 32.2, 0, 1.2), ('pot_d', 4.6, 32.2, 0, 1.2), ('pot_d', -7.2, 11.9, 0, 1.1), ('pot_d', 7.2, 11.9, 0, 1.1), ('pot_d', -26.4, -27.0 + 2, 0, 1.1), ('sack', 27.6, -47.2, 0, 1), ('sack_b', 28.2, -46.8, 40, 1), ('crate', 65.6, 32.4, 20, 1), ('crate_b', 66.6, 31.8, 60, 1), ('crate', -66.4, 40.6, 0, 1)]
 
 
 def build(workers=4):
     global LAND
     t = time.time()
     LAND = make_land()
-    jobs = [('site', i) for i in range(len(S))] + [('tunnel', 0)]
-    size = lambda j: 9e9 if j[0] == 'tunnel' else S[j[1]][4][0] * S[j[1]][4][1] * S[j[1]][5]
-    jobs.sort(key=size, reverse=True)
-    os.environ['NUMBA_NUM_THREADS'] = '1'
-    with get_context('spawn').Pool(workers) as pool:
+    jobs = sorted(range(len(S)), key=lambda i: -S[i][4][0] * S[i][4][1])
+    with get_context('fork').Pool(workers) as pool:
         built = pool.map(raise_site, jobs, chunksize=1)
-    del os.environ['NUMBA_NUM_THREADS']
-    big = sorted(((len(b['near']['f']), sum(len(m['f']) for m in b['fine']), b['name']) for b in built), key=lambda b: -b[0] - b[1])
-    print('buildings %.1f s' % (time.time() - t), sum(b[0] for b in big), sum(b[1] for b in big), big[:16], flush=True)
+    big = sorted(((sum(len(m['f']) for m in b['near'] + b['seen']), sum(len(m['f']) for m in b['far']), b['name']) for b in built), key=lambda b: -b[0])
+    print('buildings %.1f s' % (time.time() - t), sum(b[0] for b in big), sum(b[1] for b in big), big[:12], flush=True)
     ter = LAND.mesh(0.07)
     print('land', len(ter['f']), '%.1f s' % (time.time() - t), flush=True)
-    P, dist, inside = paint(LAND, built)
+    P, dist, green, beds = paint(LAND, built)
     idx = lambda x, z: (int(np.clip((z + HALF) / P.px, 0, P.size - 1)), int(np.clip((x + HALF) / P.px, 0, P.size - 1)))
-    trees, grass, blooms = grow(lambda x, z: 0.0 if inside[idx(x, z)] > 0.5 else dist[idx(x, z)], built, np.random.default_rng(77))
-    print('painted and planted %.1f s, trees %d' % (time.time() - t, len(trees)), flush=True)
-    near = V.join([b['near'] for b in built] + [m for b in built for m in b['fine'] if m['collide']] + [r for b in built for r in b['rubble']])
-    skin = V.join([m for b in built for m in b['fine'] if not m['collide']])                # tiles: seen, not touched
-    far = V.join([b['far'] for b in built] + [m for b in built for m in b['plain']])
+    trees, grass, blooms = grow(lambda x, z: dist[idx(x, z)], lambda x, z: green[idx(x, z)], beds, built, np.random.default_rng(77))
+    print('painted and planted %.1f s, trees %d, beds %d' % (time.time() - t, len(trees), len(beds)), flush=True)
+    near = V.join([m for b in built for m in b['near']])
+    skin = V.join([m for b in built for m in b['seen']])
+    far = V.join([m for b in built for m in b['far']])
     pools = V.join([m for b in built for m in b['pools']])
     parts = [m for b in built for m in b['trims']] + dressing()
     trim = V.join(parts)
@@ -499,8 +489,11 @@ def write(R):
         f.mesh(f'Pool_{a}_{b}', m, 'Pool', lod=-1, collide=False, cast=False)
     for (a, b), mt, m in V.pieces(dict(R['ter'], m=np.zeros(len(R['ter']['f']), int)), 32.0):
         f.mesh(f'Land_{a}_{b}', m, 'Land', lod=-1, cast=False)
-    f.mesh('Hills', L.far_land(lie, HALF, 560.0, grow=1.09, tile=74.0, bare=lambda x, z: 0.42 + 0.42 * L.n2(x, z, 30.0, seed=13) + 0.2 * L.n2(x, z, 9.0, seed=14)), 'Meadow', lod=-1, cast=False)
-    f.mesh('Peaks', L.ranges(37, height=120.0, north=0.0, snow=(400, 500)), 'MeadowPeaks', lod=-1, collide=False, cast=False)
+    f.mesh('Hills', L.far_land(lie, HALF, 560.0, grow=1.09, tile=74.0, bare=lambda x, z: 0.02 + 0.16 * L.n2(x, z, 30.0, seed=13) + 0.08 * L.n2(x, z, 9.0, seed=14)), 'MeadowGreen', lod=-1, cast=False)
+    f.mesh('Peaks', L.ranges(37, height=235.0, north=2.4, snow=(95, 150)), 'MeadowPeaks', lod=-1, collide=False, cast=False)
+    ham = hamlets()
+    for mt in np.unique(ham['m']):
+        f.mesh(f'Hamlets_{MATERIALS[mt]}', dict(ham, f=ham['f'][ham['m'] == mt], m=ham['m'][ham['m'] == mt]), MATERIALS[mt], lod=-1, collide=False, cast=False)
     for what, mat in (('grass', 'Leaves'), ('blooms', 'Blooms')):
         for (a, b), m in R[what].items():
             f.mesh(f'{what}_{a}_{b}', m.out(), mat, lod=2, group=f'{what[0]}{a}_{b}', collide=False, cast=False)
@@ -517,16 +510,11 @@ def write(R):
     pt = lambda kind, x, z, yaw=0.0, y=None: f.info['points'].append(dict(kind=kind, at=[float(x), float(ground(x, z)) if y is None else float(y), float(z)], yaw=float(yaw)))
     for x, z in AMMO:
         pt('ammo', x, z, (x * 37) % 360)
-    for x, z, yaw in BAGS:
-        pt('bags', x, z, yaw)
-    for x, z, h in LAMPS:
+    for x, z, h in STREET:
         pt('lamp', x, z, 0, float(ground(x, z)) + h)
-    for z in (-22.0, -13.0, -6.0):
-        pt('lamp', TUN['x'] + 0.78, z, 0, 1.85)
-    V.breaks(f, R['built'])
     for b in R['built']:
-        for kind, p, size, yaw in b['fences']:
-            f.info['points'].append(dict(kind=kind, at=[float(v) for v in p], yaw=float(yaw), size=size))
+        for p in b['marks'].get('lamp', []):
+            pt('lamp', p[0], p[2], 0, p[1])
     f.info['size'] = [HALF, PLAY]
     f.save(os.path.join(OUT, 'Zahra.bytes'))
     R['paint'].save(os.path.join(OUT, 'textures', 'Zahra_ground'))

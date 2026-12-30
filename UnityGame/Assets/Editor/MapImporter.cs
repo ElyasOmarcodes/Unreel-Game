@@ -194,26 +194,32 @@ public static class MapImporter
         ["MudRoof"] = ("MudRoof", 4f, "Dust", 3f), ["Rubble"] = ("Pakhsa", 2.6f, "Dust", 3f), ["WarPlaster"] = ("WarPlaster", 3.5f, "MudBrick", 2f), ["WarConcrete"] = ("WarConcrete", 4f, "Dust", 3f),
         ["Paving"] = ("Paving", 3f, "Dust", 3f), ["Peaks"] = ("Hillside", 1f, "Snow", 1f),
         ["Plaster"] = ("Plaster", 3f, "WarPlaster", 3.5f), ["PlasterBlue"] = ("Plaster", 3f, "WarPlaster", 3.5f), ["PlasterOchre"] = ("Plaster", 3f, "WarPlaster", 3.5f), ["PlasterRose"] = ("Plaster", 3f, "WarPlaster", 3.5f), ["CityBrick"] = ("MudBrick", 1.7f, "WarPlaster", 3f),
-        ["Ashlar"] = ("Ashlar", 3f, "Pakhsa", 4.5f), ["RoofTiles"] = ("RoofTiles", 2.6f, "MudRoof", 4f), ["Stucco"] = ("Stucco", 2.4f, "Ashlar", 3f), ["Zellige"] = ("Zellige", 0.9f, "Plaster", 3f), ["Almagra"] = ("Plaster", 3f, "WarPlaster", 3.5f),
-        ["Marble"] = ("Marble", 3f, "Dust", 3f), ["MarblePink"] = ("Marble", 3f, "Dust", 3f), ["MarbleBlue"] = ("Marble", 3f, "Dust", 3f), ["Hedge"] = ("Hedge", 1.3f, "Dust", 3f), ["Meadow"] = ("Meadow", 1f, "Hillside", 0.8f), ["MeadowPeaks"] = ("Meadow", 1f, "Snow", 1f),
+        ["Ashlar"] = ("Ashlar", 3f, "Pakhsa", 4.5f), ["Meadow"] = ("Meadow", 1f, "Hillside", 0.8f), ["MeadowGreen"] = ("Meadow", 1f, "Hillside", 0.8f), ["MeadowPeaks"] = ("Meadow", 1f, "Snow", 1f),
+    };
+    // faces nothing has happened to, with nothing under them (UA/Layers with _CLEAN: half the pictures)
+    private static readonly Dictionary<string, (string face, float metres)> Clean = new Dictionary<string, (string, float)>
+    {
+        ["Lime"] = ("Lime", 3f), ["AzulBlue"] = ("Lime", 3f), ["Ochre"] = ("Lime", 3f), ["Almagra"] = ("Lime", 3f), ["Tapia"] = ("Tapia", 4.8f), ["Pebbles"] = ("Pebbles", 1.25f), ["Coffer"] = ("Coffer", 1.2f), ["Sebka"] = ("Sebka", 0.66f),
+        ["Terracotta"] = ("Terracotta", 2.4f), ["RoofTiles"] = ("RoofTiles", 2.6f), ["Stucco"] = ("Stucco", 2.4f), ["Zellige"] = ("Zellige", 0.9f), ["Marble"] = ("Marble", 3f), ["MarblePink"] = ("Marble", 3f), ["MarbleBlue"] = ("Marble", 3f), ["Hedge"] = ("Hedge", 1.3f),
     };
     // the washes of colour on the city's plaster (linear)
     private static readonly Dictionary<string, Color> Tints = new Dictionary<string, Color>
     {
         ["Plaster"] = new Color(0.90f, 0.86f, 0.78f), ["PlasterBlue"] = new Color(0.52f, 0.74f, 0.78f), ["PlasterOchre"] = new Color(0.94f, 0.72f, 0.42f), ["PlasterRose"] = new Color(0.90f, 0.63f, 0.52f), ["CityBrick"] = new Color(0.95f, 0.80f, 0.68f),
         ["Almagra"] = new Color(0.62f, 0.17f, 0.10f), ["MarblePink"] = new Color(0.92f, 0.62f, 0.55f), ["MarbleBlue"] = new Color(0.50f, 0.60f, 0.70f),
+        ["AzulBlue"] = new Color(0.10f, 0.24f, 0.55f), ["Ochre"] = new Color(0.80f, 0.42f, 0.10f), ["MeadowGreen"] = new Color(0.74f, 1.04f, 0.60f),
     };
     // plain things: the picture, its metres, how smooth
     private static readonly Dictionary<string, (string face, float metres, float smooth)> Plain = new Dictionary<string, (string, float, float)>
     {
-        ["Wood"] = ("OldWood", 2.6f, 0.18f), ["Reed"] = ("OldWood", 1.3f, 0.05f), ["Door"] = ("Door", 1f, 0.22f), ["DoorBlue"] = ("DoorBlue", 1f, 0.28f), ["DoorGreen"] = ("DoorGreen", 1f, 0.28f), ["Carpet"] = ("Carpet", 1f, 0.05f),
+        ["Wood"] = ("OldWood", 2.6f, 0.18f), ["Reed"] = ("OldWood", 1.3f, 0.05f), ["Door"] = ("Door", 1f, 0.22f), ["DoorBlue"] = ("DoorBlue", 1f, 0.28f), ["DoorGreen"] = ("DoorGreen", 1f, 0.28f), ["Carpet"] = ("Carpet", 1f, 0.05f), ["Silk"] = ("Silk", 1f, 0.2f), ["DoorPalace"] = ("DoorPalace", 1f, 0.3f),
         ["Floor"] = ("Dust", 3f, 0.05f), ["Cloth"] = ("Cloth", 1f, 0.06f), ["Awning"] = ("Awning", 1f, 0.06f), ["Hills"] = ("Hillside", 1f, 0.05f), ["Bark"] = ("Bark", 1.6f, 0.08f), ["Props"] = ("Props", 1f, 0.3f),
     };
 
     // stone cut and rubbed, glaze: they shine a little
     private static readonly Dictionary<string, float> Polish = new Dictionary<string, float>
     {
-        ["RiverStone"] = 0.2f, ["Paving"] = 0.2f, ["Marble"] = 0.55f, ["MarblePink"] = 0.68f, ["MarbleBlue"] = 0.68f, ["Zellige"] = 0.6f, ["Ashlar"] = 0.12f, ["RoofTiles"] = 0.12f,
+        ["RiverStone"] = 0.2f, ["Paving"] = 0.2f, ["Marble"] = 0.55f, ["MarblePink"] = 0.68f, ["MarbleBlue"] = 0.68f, ["Zellige"] = 0.6f, ["Ashlar"] = 0.12f, ["RoofTiles"] = 0.12f, ["Terracotta"] = 0.32f, ["Coffer"] = 0.22f, ["Pebbles"] = 0.25f, ["Lime"] = 0.08f,
     };
 
     /// <summary>What the ground is made of where its picture's alpha says so: weeds, or a city's paving.</summary>
@@ -229,7 +235,7 @@ public static class MapImporter
         if (name == "Water") return materials[key] = AssetSetup.WaterMat("Maps_Stream", new Color(0.060f, 0.105f, 0.085f), new Color(0.23f, 0.27f, 0.19f), 2.2f, 0.10f, new Vector3(1f, 0.55f, 0.1f));
         if (name == "Pool") return materials[key] = AssetSetup.WaterMat("Maps_Pool", new Color(0.030f, 0.125f, 0.130f), new Color(0.16f, 0.38f, 0.36f), 2.4f, 0.10f);
         string path = $"{AssetSetup.Generated}/Materials/Maps_{key}.mat";
-        string shader = name == "Land" ? "UA/Terrain" : Leafy(name) ? "UA/Foliage" : Layered.ContainsKey(name) ? "UA/Layers" : "UA/Surface";
+        string shader = name == "Land" ? "UA/Terrain" : Leafy(name) ? "UA/Foliage" : Layered.ContainsKey(name) || Clean.ContainsKey(name) ? "UA/Layers" : "UA/Surface";
         var m = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (m == null) AssetDatabase.CreateAsset(m = new Material(Shader.Find(shader)), path);
         else m.shader = Shader.Find(shader);
@@ -256,22 +262,34 @@ public static class MapImporter
             m.SetFloat("_Wrap", 0.45f);
             m.SetFloat("_Through", 0.4f);
         }
+        else if (Clean.TryGetValue(name, out var c))
+        {
+            m.mainTexture = Pic(c.face);
+            m.mainTextureScale = Vector2.one / c.metres;
+            m.color = Tints.TryGetValue(name, out var tint) ? tint.gamma : Color.white;
+            m.SetTexture("_BumpMap", Pic(c.face + "_n"));
+            m.EnableKeyword("_CLEAN");
+            var patches = AssetSetup.ExtraTex("MacroNoise.png");
+            if (patches != null) m.SetTexture("_Patches", patches);
+            m.SetFloat("_PatchTile", c.metres / 23f);
+            m.SetFloat("_Smooth", Polish.TryGetValue(name, out float polish) ? polish : 0.05f);
+        }
         else if (Layered.TryGetValue(name, out var l))
         {
             bool height = File.Exists(Path.Combine(Folder, "textures", l.face + "_h.jpg"));
             m.mainTexture = Pic(l.face, height ? l.face + "_h" : null);
             m.mainTextureScale = Vector2.one / l.metres;
-            m.color = Tints.TryGetValue(name, out var tint) ? tint.gamma : Color.white;
+            m.color = Tints.TryGetValue(name, out var wash) ? wash.gamma : Color.white;
             m.SetTexture("_BumpMap", Pic(l.face + "_n"));
             // (what is under a face is itself a face elsewhere: the same picture, not a second copy)
             bool same = Layered.ContainsKey(l.under) && File.Exists(Path.Combine(Folder, "textures", l.under + "_h.jpg"));
             m.SetTexture("_Under", Pic(l.under, same ? l.under + "_h" : null));
             m.SetTexture("_UnderN", Pic(l.under + "_n"));
             m.SetFloat("_UnderTile", l.metres / l.underMetres);
-            var patches = AssetSetup.ExtraTex("MacroNoise.png");
-            if (patches != null) m.SetTexture("_Patches", patches);
+            var large = AssetSetup.ExtraTex("MacroNoise.png");
+            if (large != null) m.SetTexture("_Patches", large);
             m.SetFloat("_PatchTile", name == "Peaks" || name == "MeadowPeaks" ? 0.4f : l.metres / 23f);
-            m.SetFloat("_Smooth", Polish.TryGetValue(name, out float polish) ? polish : 0.05f);
+            m.SetFloat("_Smooth", Polish.TryGetValue(name, out float shine) ? shine : 0.05f);
         }
         else
         {
@@ -284,6 +302,12 @@ public static class MapImporter
                 var n = Pic(p.face + "_n");
                 if (n != null) { m.SetTexture("_BumpMap", n); m.EnableKeyword("_NORMALMAP"); }
                 m.SetFloat("_Glossiness", p.smooth);
+            }
+            else if (name == "Gold")
+            {
+                m.color = new Color(0.90f, 0.74f, 0.44f);
+                m.SetFloat("_Metallic", 0.55f);
+                m.SetFloat("_Glossiness", 0.62f);
             }
             else
             {
