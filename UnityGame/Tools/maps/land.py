@@ -146,6 +146,43 @@ def far_land(height, inner, outer, fine=(), tile=60.0, sink=0.12):
     return dict(p=p.astype(np.float32), n=nn.astype(np.float32), uv=np.stack([p[:, 0] / tile, p[:, 2] / tile], 1).astype(np.float32), c=np.tile(np.array([[0, 0, 1, 0]], np.float32), (len(p), 1)), f=f.astype(np.int64))
 
 
+def ranges(seed, height=215.0, r0=560.0, r1=1060.0, snow=(120, 190), north=0.5, base=-10.0):
+    """The great mountains at the edge of sight: a ring of massifs with crests that run on, spurs and gullies coming down from them, snow on the heads."""
+    rng = np.random.default_rng(seed)
+    ang = np.linspace(0, 2 * np.pi, 361)
+    q = np.array([0, .14, .28, .42, .55, .67, .78, .88, 1.0])
+    A, Q = np.meshgrid(ang, q, indexing='ij')
+
+    def rough(a, lo, hi, fall):
+        out, norm = 0.0, 0.0
+        for k in range(lo, hi):
+            w = k ** -fall
+            out = out + w * np.sin(k * a + rng.uniform(0, 2 * np.pi))
+            norm += w * w / 2
+        return out / np.sqrt(norm)
+    crest = 1 - 0.42 * np.abs(rough(ang, 3, 30, 1.0))[:, None] + 0.16 * rough(ang, 2, 9, 0.7)[:, None]
+    # spurs: folds of the slope that wander as they come down and die out at the crest and at the foot
+    bend = 0.05 * np.sin(5 * A + Q * 4) + 0.03 * np.sin(13 * A - Q * 7)
+    spur = 0.6 * (1 - 2 * np.abs(rough(A + bend, 14, 44, 0.8)).clip(0, 1.4)) + 0.4 * (1 - 2 * np.abs(rough(A - bend * 1.6, 40, 90, 0.6)).clip(0, 1.4))
+    Y = height * crest.clip(0.25) * (Q ** 1.35) * (0.74 + 0.26 * np.cos(A - north)) + height * 0.13 * spur * np.sin(np.pi * Q.clip(0, 1) ** 0.8)
+    R = r0 + (r1 - r0) * Q * (1 + 0.06 * np.sin(7 * A + 1))
+    Y += base
+    p = np.stack([R * np.sin(A), Y, R * np.cos(A)], -1)
+    nn = np.cross(np.gradient(p, axis=0), np.gradient(p, axis=1))
+    nn /= np.maximum(np.linalg.norm(nn, axis=-1, keepdims=True), 1e-9)
+    nn = np.where(nn[..., 1:2] < 0, -nn, nn)
+    s = smooth(snow[0], snow[1], Y + 0.10 * height * spur - 26 * (1 - nn[..., 1]) / 0.3 * 0.5)
+    n = len(q)
+    i, j = [v.ravel() for v in np.meshgrid(np.arange(len(ang) - 1), np.arange(n - 1), indexing='ij')]
+    f = np.concatenate([np.stack([i * n + j, (i + 1) * n + j + 1, (i + 1) * n + j], 1), np.stack([i * n + j, i * n + j + 1, (i + 1) * n + j + 1], 1)])
+    p, nn, s = p.reshape(-1, 3), nn.reshape(-1, 3), s.ravel()
+    t = p[f]
+    bad = (np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) * nn[f].mean(1)).sum(1) < 0
+    f[bad] = f[bad][:, ::-1]
+    c = np.stack([s, 0.1 + 0 * s, 1 + 0 * s, 0 * s], 1)
+    return dict(p=p.astype(np.float32), n=nn.astype(np.float32), uv=np.stack([A.ravel() * 760 / 90, (p[:, 1] + R.ravel() * 0.5) / 90], 1).astype(np.float32), c=c.astype(np.float32), f=f)
+
+
 class Paint:
     """The big picture of the ground, from above; row 0 is the south edge (v = 0) and is turned over when written."""
     def __init__(self, land, size=2048):

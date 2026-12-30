@@ -57,7 +57,8 @@ half UAFar(float3 world)
 
 half UASun(half atten, half sun, float3 world)
 {
-    return min(atten, lerp(1.0h, smoothstep(0.12h, 0.82h, sun), UAFar(world)));
+    // (where no sun comes at all, in tunnels and closed rooms, there is none, whatever the real shadows leave out)
+    return min(atten, lerp(1.0h, smoothstep(0.12h, 0.82h, sun), UAFar(world))) * saturate(sun * 10.0h);
 }
 
 // ---------------------------------------------------------------- lighting of the surface shaders

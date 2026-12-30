@@ -597,8 +597,8 @@ VIEWS = [      # name, time of day, from, to (height None: a man's eyes there)
     ('great-fort', 0, (-20.5, None, -8.5), (-42, 4.0, 8)), ('fort-gate', 0, (-13, None, 14.5), (-27, 3.6, 18.5)), ('fort-court', 0, (-30, 2.4, 13), (-58, 3.5, 31)), ('fort-walls', 0, (-68.0, 8.0, 0.0), (-40, 1, 24)),
     ('bazaar', 0, (-11, None, 7.5), (14, 1.6, 6.0)), ('bazaar-roofs', 0, (15.5, 5.0, 15), (-20, 2, 8)), ('lane', 0, (-19.5, None, 19.6), (8, 1.6, 19.2)), ('houses', 0, (26, 9.5, 12), (2, 0, 33)),
     ('ruined-fort', 0, (36, None, -40), (56, 3.0, -14)), ('ruin-court', 0, (47, 2.3, -24), (58, 3, 2)), ('stream', 0, (-27, None, -52.5), (-4, -1.2, -58)), ('bridge', 0, (10, None, -52), (-7, -1.6, -58)), ('fields', 0, (-34, 3.6, -70), (10, -0.5, -84)),
-    ('karez', 0, (-41.85, -1.8, -30), (-41.85, -2.0, -8)), ('watch-tower', 0, (40, None, 40), (64, 14, 63)), ('from-the-hill', 0, (58, 22.5, 56), (0, 0, 0)), ('road', 0, (-70, None, -36.5), (-20, 1.5, -34)), ('orchard', 0, (-29, None, 57), (-60, 1.4, 68)),
-    ('sunset-fort', 1, (4, 3.2, -4), (-45, 4, 20)), ('sunset-stream', 1, (18, None, -50), (-20, -0.6, -58)), ('night-bazaar', 2, (-11, None, 7.5), (14, 1.6, 6.0)), ('all', 0, (70, 62, -110), (-5, 0, 0)),
+    ('karez', 0, (-41.85, -1.8, -30), (-41.85, -2.0, -8)), ('watch-tower', 0, (47, None, 38), (64, 14, 63)), ('from-the-hill', 0, (58, 22.5, 56), (0, 0, 0)), ('road', 0, (-70, None, -36.5), (-20, 1.5, -34)), ('orchard', 0, (-19.5, 5.2, 84), (-48, 0.5, 66)),
+    ('sunset-fort', 1, (-7.5, None, -9.5), (-34, 4.5, 6)), ('sunset-stream', 1, (18, None, -50), (-20, -0.6, -58)), ('night-bazaar', 2, (-11, None, 7.5), (14, 1.6, 6.0)), ('all', 0, (70, 62, -110), (-5, 0, 0)),
 ]
 AMMO = [(-13, 9.5), (-47, 8.5), (56, -8), (15, -13), (-34, -13), (29, -72), (60, 57), (13, 44), (-84, 10), (84, 20), (-64, 58)]
 BAGS = [(-17, -5.5, 160), (36, -1, 80), (-6.5, -42, 180), (-28, 44, 20), (52, 45, 215), (-72, -12, 60), (78, -36, 300), (10, -71, 0), (-50, -39, 170), (38, 41, 90)]
@@ -657,28 +657,7 @@ def write(R):
         f.mesh(f'Land_{a}_{b}', m, 'Land', lod=-1, cast=False)
     far = L.far_land(lie, HALF, 560.0, fine=(('z', -80, -34, 3.0),))
     f.mesh('Hills', far, 'Hills', lod=-1, cast=False)
-    ang = np.linspace(0, 2 * np.pi, 221)
-    rad = np.array([560, 640, 720, 800, 880, 960, 1040])
-    A, R0 = np.meshgrid(ang, rad, indexing='ij')
-    X, Z = R0 * np.sin(A), R0 * np.cos(A)
-    q = np.clip((R0 - 560) / 400, 0, 1)
-    crest = 1 - np.abs(L.n2(X, Z, 34.0, seed=11)) * 0.9
-    Y = -10 + smooth(0, 1, q) * (120 + 95 * crest + 40 * L.n2(X, Z, 16.0, seed=12) + 16 * L.n2(X, Z, 6.0, seed=13)) * (0.72 + 0.28 * np.cos(A - 0.5))
-    i, j = [v.ravel() for v in np.meshgrid(np.arange(len(ang) - 1), np.arange(len(rad) - 1), indexing='ij')]
-    N = len(rad)
-    p = np.stack([X, Y, Z], -1)
-    ga, gr = np.gradient(p, axis=0), np.gradient(p, axis=1)
-    nn = np.cross(ga, gr)
-    nn = nn / np.linalg.norm(nn, axis=-1, keepdims=True)
-    nn = np.where(nn[..., 1:2] < 0, -nn, nn).reshape(-1, 3)
-    snow = np.clip(smooth(95, 190, Y + 26 * L.n2(X, Z, 9.0, seed=14)), 0, 1).ravel()
-    c = np.stack([snow, 0.1 * np.ones_like(snow), np.ones_like(snow), np.zeros_like(snow)], 1)
-    f3 = np.concatenate([np.stack([i * N + j, (i + 1) * N + j + 1, (i + 1) * N + j], 1), np.stack([i * N + j, i * N + j + 1, (i + 1) * N + j + 1], 1)])
-    p = p.reshape(-1, 3)
-    t = p[f3]
-    bad = (np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) * nn[f3].mean(1)).sum(1) < 0
-    f3[bad] = f3[bad][:, ::-1]
-    f.mesh('Peaks', dict(p=p.astype(np.float32), n=nn.astype(np.float32), uv=np.stack([A.ravel() * 760 / 60, (Y.ravel() + R0.ravel() * 0.5) / 60], 1).astype(np.float32), c=c.astype(np.float32), f=f3), 'Peaks', lod=-1, collide=False, cast=False)
+    f.mesh('Peaks', L.ranges(11), 'Peaks', lod=-1, collide=False, cast=False)
     # the water
     xs = np.arange(-WATER_X, WATER_X + 1, 4.0)
     w = 5.0 + 0.5 * np.sin(xs / 9)

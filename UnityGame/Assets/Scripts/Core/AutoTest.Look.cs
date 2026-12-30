@@ -77,7 +77,7 @@ namespace UA
             int renderers = 0;
             foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
-                if (!r.enabled || !GeometryUtility.TestPlanesAABB(planes, r.bounds)) continue;
+                if (!r.enabled || !r.isVisible || !GeometryUtility.TestPlanesAABB(planes, r.bounds)) continue;   // (a level of detail not in use is not visible)
                 var f = r.GetComponent<MeshFilter>();
                 if (f == null || f.sharedMesh == null) continue;
                 renderers++;

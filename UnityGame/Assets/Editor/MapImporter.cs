@@ -44,7 +44,7 @@ public static class MapImporter
         using var all = new MemoryStream();
         zip.CopyTo(all);
         var raw = all.ToArray();
-        if (Encoding.ASCII.GetString(raw, 0, 4) != "UAM1") throw new Exception($"[Maps] {name}.bytes is not a map file");
+        if (Encoding.ASCII.GetString(raw, 0, 4) != "UAM1") throw new Exception($"[Map] {name}.bytes is not a map file");
         int head = BitConverter.ToInt32(raw, 4);
         return new MapData { Info = JsonUtility.FromJson<Info>(Encoding.UTF8.GetString(raw, 8, head)), Raw = raw, Blob = 8 + head };
     }
@@ -193,6 +193,12 @@ public static class MapImporter
         ["Kahgel"] = ("Kahgel", 3f, "MudBrick", 2f), ["Pakhsa"] = ("Pakhsa", 4.5f, "Pakhsa", 2.8f), ["MudBrick"] = ("MudBrick", 2f, "Kahgel", 3f), ["RiverStone"] = ("RiverStone", 3f, "Pakhsa", 4f),
         ["MudRoof"] = ("MudRoof", 4f, "Dust", 3f), ["Rubble"] = ("Pakhsa", 2.6f, "Dust", 3f), ["WarPlaster"] = ("WarPlaster", 3.5f, "MudBrick", 2f), ["WarConcrete"] = ("WarConcrete", 4f, "Dust", 3f),
         ["Paving"] = ("Paving", 3f, "Dust", 3f), ["Peaks"] = ("Hillside", 1f, "Snow", 1f),
+        ["PlasterBlue"] = ("WarPlaster", 3.5f, "MudBrick", 2f), ["PlasterOchre"] = ("WarPlaster", 3.5f, "MudBrick", 2f), ["PlasterRose"] = ("WarPlaster", 3.5f, "MudBrick", 2f), ["CityBrick"] = ("MudBrick", 1.7f, "WarPlaster", 3f),
+    };
+    // the washes of colour on the city's plaster (linear)
+    private static readonly Dictionary<string, Color> Tints = new Dictionary<string, Color>
+    {
+        ["PlasterBlue"] = new Color(0.50f, 0.80f, 0.86f), ["PlasterOchre"] = new Color(1f, 0.76f, 0.42f), ["PlasterRose"] = new Color(0.98f, 0.66f, 0.54f), ["CityBrick"] = new Color(0.95f, 0.80f, 0.68f),
     };
     // plain things: the picture, its metres, how smooth
     private static readonly Dictionary<string, (string face, float metres, float smooth)> Plain = new Dictionary<string, (string, float, float)>
@@ -221,8 +227,8 @@ public static class MapImporter
             m.SetTexture("_GrainB", Pic("Weeds"));
             m.SetTexture("_GrainBN", Pic("Weeds_n"));
             m.SetVector("_Tiles", new Vector4(3f, 2.5f, 0.9f, 1.1f));
-            m.SetColor("_MeanA", OverMean("Dust"));
-            m.SetColor("_MeanB", OverMean("Weeds"));
+            m.SetVector("_MeanA", OverMean("Dust"));
+            m.SetVector("_MeanB", OverMean("Weeds"));
             m.SetFloat("_Smooth", 0.06f);
         }
         else if (name == "Leaves")
@@ -239,6 +245,7 @@ public static class MapImporter
             bool height = File.Exists(Path.Combine(Folder, "textures", l.face + "_h.jpg"));
             m.mainTexture = Pic(l.face, height ? l.face + "_h" : null);
             m.mainTextureScale = Vector2.one / l.metres;
+            m.color = Tints.TryGetValue(name, out var tint) ? tint.gamma : Color.white;
             m.SetTexture("_BumpMap", Pic(l.face + "_n"));
             // (what is under a face is itself a face elsewhere: the same picture, not a second copy)
             bool same = Layered.ContainsKey(l.under) && File.Exists(Path.Combine(Folder, "textures", l.under + "_h.jpg"));
@@ -264,7 +271,7 @@ public static class MapImporter
             }
             else
             {
-                if (name != "Iron") Debug.LogWarning($"[Maps] no picture for the material {name}");
+                if (name != "Iron") Debug.LogWarning($"[Map] no picture for the material {name}");
                 m.color = new Color(0.13f, 0.125f, 0.12f);
                 m.SetFloat("_Glossiness", 0.4f);
             }
@@ -408,7 +415,7 @@ public static class MapImporter
                 t.gameObject.AddComponent<MeshCollider>().sharedMesh = simple;
             }
         }
-        if (missing.Count > 0) Debug.LogError($"[Maps] Error: {map} asks for things nobody made: {string.Join(", ", missing)}");
+        if (missing.Count > 0) Debug.LogError($"[Map] Error: {map} asks for things nobody made: {string.Join(", ", missing)}");
         Physics.SyncTransforms();
 
         // lamps, ammunition, sandbags
@@ -434,7 +441,7 @@ public static class MapImporter
             wall.AddComponent<BoxCollider>().size = i % 2 == 0 ? new Vector3(edge * 2f, 90f, 1f) : new Vector3(1f, 90f, edge * 2f);
         }
         AssetDatabase.SaveAssets();
-        Debug.Log($"[Maps] {map}: {info.meshes.Length} meshes, {corners / 1000} thousand corners, {triangles / 1000} thousand triangles near and far, {info.places.Length} trees and things, {(new FileInfo(assets).Length + 0f) / 1e6f:0.0} MB of meshes");
+        Debug.Log($"[Map] {map}: {info.meshes.Length} meshes, {corners / 1000} thousand corners, {triangles / 1000} thousand triangles near and far, {info.places.Length} trees and things, {(new FileInfo(assets).Length + 0f) / 1e6f:0.0} MB of meshes");
         return root;
     }
 
@@ -458,7 +465,7 @@ public static class MapImporter
         };
         NavMaker.Build(layout, play - 0.5f, spawn);
         root.gameObject.AddComponent<MapScene>().NightLights = MapOptimizer.Merge(root, map, own, night).ToArray();
-        Debug.Log($"[Maps] {map} stands: {root.GetComponentsInChildren<Renderer>().Length} renderers");
+        Debug.Log($"[Map] {map} stands: {root.GetComponentsInChildren<Renderer>().Length} renderers");
         return layout;
     }
 }

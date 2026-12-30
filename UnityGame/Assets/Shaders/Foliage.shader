@@ -50,6 +50,12 @@ Shader "UA/Foliage"
             o.Alpha = c.a;
         #ifdef _TREE
             o.Occlusion = IN.color.r;
+          #ifndef UNITY_PASS_SHADOWCASTER
+            // a spray of leaves seen from its edge is a hard streak: it goes before it gets there
+            float3 across = normalize(cross(ddx(IN.worldPos), ddy(IN.worldPos)));
+            half facing = abs(dot(across, normalize(_WorldSpaceCameraPos - IN.worldPos)));
+            o.Alpha *= saturate(facing * 3.2h - 0.10h);
+          #endif
         #else
             // light the back side of a leaf card like its front
             o.Normal = IN.facing > 0 ? fixed3(0,0,1) : fixed3(0,0,-1);

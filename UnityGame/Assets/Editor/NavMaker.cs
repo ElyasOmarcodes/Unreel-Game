@@ -87,7 +87,7 @@ public static class NavMaker
             }
             sizes.Add(size);
         }
-        if (sizes.Count == 0) { Debug.LogError($"[Nav] Error: {layout.Name} has no ground to walk on"); return; }
+        if (sizes.Count == 0) { Debug.LogError($"[Map] ways of Error: {layout.Name} has no ground to walk on"); return; }
         int main = sizes.IndexOf(sizes.Max());
         // how far each place is from what is in the way
         foreach (int i in Enumerable.Range(0, spots.Count))
@@ -175,14 +175,14 @@ public static class NavMaker
         layout.Spawns = chosen.ToArray();
         int up = points.Count(p => Physics.Raycast(p + Vector3.down * 0.35f, Vector3.down, 14f, World.EnvMask, QueryTriggerInteraction.Ignore));
         var second = sizes.Where((s, i) => i != main).OrderByDescending(s => s).Take(5);
-        Debug.Log($"[Nav] {layout.Name}: {spots.Count} places felt out, {sizes[main]} joined (apart: {string.Join(", ", second)}), {points.Count} points ({up} over another floor), {links.Count} links, {chosen.Count} spawns, {watch.ElapsedMilliseconds / 1000f:0.0} s");
-        if (sizes[main] < spots.Count * 0.6f) Debug.LogWarning($"[Nav] {layout.Name}: a large part of the map cannot be reached");
+        Debug.Log($"[Map] ways of {layout.Name}: {spots.Count} places felt out, {sizes[main]} joined (apart: {string.Join(", ", second)}), {points.Count} points ({up} over another floor), {links.Count} links, {chosen.Count} spawns, {watch.ElapsedMilliseconds / 1000f:0.0} s");
+        if (sizes[main] < spots.Count * 0.6f) Debug.LogWarning($"[Map] ways of {layout.Name}: a large part of the map cannot be reached");
         // the larger places nobody can walk to, for the map maker
         for (int g = 0; g < sizes.Count; g++)
             if (g != main && sizes[g] > 25)
             {
                 int i = Array.IndexOf(group, g);
-                Debug.Log($"[Nav] {layout.Name}: {sizes[g]} places apart at {spots[i].P}");
+                Debug.Log($"[Map] ways of {layout.Name}: {sizes[g]} places apart at {spots[i].P}");
             }
     }
 

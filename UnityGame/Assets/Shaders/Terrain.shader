@@ -12,8 +12,8 @@ Shader "UA/Terrain"
         _GrainB ("Second grain", 2D) = "gray" {}
         [Normal] _GrainBN ("its normals", 2D) = "bump" {}
         _Tiles ("Grain sizes (m): a, b; strength; normal strength", Vector) = (3,2.4,1,1)
-        _MeanA ("1 / mean of a", Color) = (2,2,2,1)
-        _MeanB ("1 / mean of b", Color) = (2,2,2,1)
+        _MeanA ("1 / mean of a", Vector) = (2,2,2,1)
+        _MeanB ("1 / mean of b", Vector) = (2,2,2,1)
         _Smooth ("Smoothness", Range(0,1)) = 0.12
     }
     SubShader
