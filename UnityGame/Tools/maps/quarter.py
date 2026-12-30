@@ -66,6 +66,7 @@ PLANKS = Atlas(PAL, .0, .02, 1, .60, 2.4, 1.7)
 BOARDS = Atlas('CL_Wooden_box_v1', .02, .06, .76, .68, 2.2, 2.0)
 TARMAC = Tile('CL_Seamless_asphalt_v1', 5.0)
 CEIL = Atlas(I4, .435, .79, .588, .995, 2.4, 3.2)
+POURED = 'WarConcrete'                                                 # a poured floor
 EDGE = 'WarConcrete'
 SIDE = dict(s=((1, 0), (0, -1)), n=((-1, 0), (0, 1)), e=((0, 1), (1, 0)), w=((0, -1), (-1, 0)))      # to the right as one looks at it, outwards
 
@@ -391,17 +392,17 @@ def house(s, w, d, floors=2, wall='brick', low=None, doors='s', shop='', stair=1
     hz = (sz0 + 1.45, sz1 + .02)
     xi, zi = X - t + .02, Z - t + .02
     if way:
-        s.slab(-xi, -way / 2, -zi, zi, F, .3, 'Terracotta' if seed % 2 else CEIL, False)
-        s.slab(way / 2, xi, -zi, zi, F, .3, 'Terracotta' if seed % 2 else CEIL, False)
+        s.slab(-xi, -way / 2, -zi, zi, F, .3, 'Terracotta' if seed % 2 else POURED, False)
+        s.slab(way / 2, xi, -zi, zi, F, .3, 'Terracotta' if seed % 2 else POURED, False)
         for q in (-1, 1):
             hs = [door(u, 1.3, 2.3, F) for u in (Z - 1.9,)]
             a, b = ((q * (way / 2 + .12), -zi), (q * (way / 2 + .12), zi))
             s.wall(a, b, F + H - .24, -.5, .24, face(lowf, H, True), holes=[Hole(h.a[0] + zi, *h.a[1:]) for h in hs], ends=(False, False), foot=0)
     else:
-        s.slab(-xi, xi, -zi, zi, F, .3, 'Terracotta' if seed % 2 else CEIL, False)
+        s.slab(-xi, xi, -zi, zi, F, .3, 'Terracotta' if seed % 2 else POURED, False)
     for k in range(1, floors + (1 if roof == 'flat' else 0)):
         last = k == floors
-        s.slab(-xi, xi, -zi, zi, F + k * H, .24, TARMAC if last else 'Wood' if (seed + k) % 2 else CEIL, 'Plaster', holes=[] if last and not hut else [(*hole, *hz)])
+        s.slab(-xi, xi, -zi, zi, F + k * H, .24, TARMAC if last else 'Wood' if (seed + k) % 2 else POURED, 'Plaster', holes=[] if last and not hut else [(*hole, *hz)])
         if not last:                                          # the open side of the hole
             s.wall((sx - stair * (sw / 2 + .10), hz[0] - .1), (sx - stair * (sw / 2 + .10), hz[1]), F + k * H + .92, F + k * H - .02, .1, ins, cap='Wood', grid=0)
             s.wall((sx - .62, hz[0] - .05), (sx + .62, hz[0] - .05), F + k * H + .92, F + k * H - .02, .1, ins, cap='Wood', grid=0)
@@ -522,7 +523,8 @@ def clock(s, a=6.4, high=16.0):
         y += step
         if k < 4:
             s.slab(b_[0] * c - w / 2, b_[0] * c + w / 2, b_[1] * c - w / 2, b_[1] * c + w / 2, y, .2, EDGE, 'Plaster')
-            s.mark('lamp', (b_[0] * (i_ - .25), y + 2.1, b_[1] * (i_ - .25)))
+            if k == 0:                                                     # (higher up its light would come through the walls)
+                s.mark('lamp', (b_[0] * (i_ - .25), y + 2.1, b_[1] * (i_ - .25)))
     # the platform, open where the last flight comes up
     s.slab(-A + .06, A - .06, -A + .06, A - .06, high, .25, EDGE, 'Plaster', holes=[(-c + w / 2 + .75, c - w / 2 + .05, c - w / 2 - .05, i_ + .02)])
     rail(s, (-c + w / 2 + .75, c - w / 2 - .1), (c - w / 2 - .25, c - w / 2 - .1), high, .95)
@@ -701,7 +703,7 @@ def garages(s, n=5, cw=4.4, d=7.6, h=3.5, wall='white', open_=(), seed=1, gaps='
     s.room(-X, X, -Z, Z, h, -.5, .3, holes=dict(s=hs, n=back), out=face(wall, h, True), inn='Plaster', foot=0, cap=EDGE)
     for i in through:
         s.beam((-X + cw * (i + .5), 2.32, Z + .015), (1.6, .24, .07), 0, EDGE)
-    s.slab(-X + .28, X - .28, -Z + .28, Z - .28, .04, .2, CEIL, False)
+    s.slab(-X + .28, X - .28, -Z + .28, Z - .28, .04, .2, POURED, False)
     s.slab(-X + .06, X - .06, -Z + .06, Z - .06, h + .02, .24, TARMAC, 'Plaster')
     parapet(s, -X, X, -Z, Z, h + .02, face(wall, .8), gaps, h=.8, t=.26, holes=holes)
     if stair:                                                 # a stair of iron up its side
@@ -759,7 +761,7 @@ def market(s, w=30.0, d=17.0, h=5.0):
     for q in (-1, 1):
         s.box((q * (X - 3), y + .55, 0), (.12, 1.2, 2.6), mat='Iron', solid=False)
     tinroof(s, -X + 3, X - 3, -1.3, 1.3, y + 1.15, .55, 'x', .35, tin('light', 1.6))
-    s.slab(-X + .2, X - .2, -Z + .2, Z - .2, .10, .3, CEIL, False, side=EDGE)
+    s.slab(-X + .2, X - .2, -Z + .2, Z - .2, .10, .3, POURED, False, side=EDGE)
     # a gallery along the north side with stairs, over the stalls
     gy = 2.95
     s.slab(-X + .6, X - .6, Z - 4.0, Z - 1.0, gy, .16, PLANKS, 'Wood', side='Iron', holes=[(-X + .6, -X + 5.6, Z - 2.3, Z - 1.0)])
@@ -841,7 +843,7 @@ def mill(s, w=34.0, d=19.0, floors=2, h=4.4):
         for q in (-1, 1):
             abox(s, (x, (Y[-1] + .5) / 2, q * (Z + .06)), (.62, Y[-1] + .5, .34), Atlas(PIPE, 0, .30, .2, .96, .7, 4.6))
     xi, zi = X - t + .02, Z - t + .02
-    s.slab(-xi, xi, -zi, zi, F, .3, CEIL, False)
+    s.slab(-xi, xi, -zi, zi, F, .3, POURED, False)
     # inner stair at the east end, a well in the middle of the upper floor
     run = 6.2
     s.stairs((X - t - .85, -run / 2 - 1.2), (X - t - .85, run / 2 - 1.2), F, Y[1], 1.6, 'Iron', solid=False, rise=.22)
@@ -1310,7 +1312,7 @@ def tunnel(s, L, rise, run, w=2.0, h=2.45, lip=.9, arch=True):
     a = w / 2
     z1 = L + run
     o0 = L + 1.0                                                # where the pit is open to the sky
-    s.slab(-a - .2, a + .2, 0, L + .3, 0, .3, CEIL, False)
+    s.slab(-a - .2, a + .2, 0, L + .3, 0, .3, POURED, False)
     s.slab(-a - .3, a + .3, 0, o0, h + .24, .24, EDGE, 'Plaster')
     for q in (-1, 1):
         x = q * (a + .15)

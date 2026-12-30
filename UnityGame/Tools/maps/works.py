@@ -9,6 +9,7 @@ import struct
 import numpy as np
 from scipy import ndimage
 import andalus as A
+import country
 import land as L
 import village as V
 from kit import MATERIALS, M, turn, smooth
@@ -99,15 +100,31 @@ def bank(x, z):
     return np.where(a < 60, b * (1 - smooth(6, 50, a)) + BASE * smooth(6, 50, a), BASE)
 
 
-def lie(x, z):
+def natural(x, z):
+    """The ground before the hills: the bank round the town, the plain, the harbour and the sea's bed."""
     x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float))
     d = np.hypot(np.maximum(np.maximum(X0 - x, x - X1), 0), np.maximum(np.maximum(Z0 - z, z - Z1), 0))
-    north = np.clip((z - 40) / 160, 0, 1.6) + np.clip((-x - 210) / 190, 0, 1.0) * np.clip((z + 160) / 120, 0, 1)
-    y = bank(x, z) + smooth(70, 380, d) * north * (34 + 26 * L.n2(x, z, 46.0, seed=5)) + smooth(20, 120, d) * smooth(-196, -160, z) * 1.3 * L.n2(x, z, 23.0, seed=6)
+    y = bank(x, z) + smooth(20, 120, d) * smooth(-196, -160, z) * 1.3 * L.n2(x, z, 23.0, seed=6)
     quay = -212 + 3 * np.sin(x / 90)
     sea = smooth(quay, quay - 7, z)
-    far = smooth(-520, -640, z) * (18 + 16 * L.n2(x, z, 60.0, seed=8))
-    return y * (1 - sea) + sea * (-12 + far * 1.6)
+    return y * (1 - sea) + sea * -12
+
+
+COUNTRY = None
+
+
+def country_():
+    """Round it green hills under grey crags, as they stood in the first sky of Steel City; in the south a bay of the sea."""
+    global COUNTRY
+    COUNTRY = COUNTRY or country.get('Works', lambda x, z: natural(x + CX, z + CZ), HOLE, keep=lambda x, z: smooth(-150, -188, z + CZ) * smooth(620, 540, np.abs(x + CX - 30)) * smooth(-900, -800, z + CZ))
+    return COUNTRY
+
+
+def lie(x, z):
+    x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float))
+    out = np.maximum(np.abs(x - CX), np.abs(z - CZ)) > HOLE
+    y = natural(x, z)
+    return np.where(out, country_().y(x - CX, z - CZ), y) if out.any() else y
 
 
 rng = np.random.default_rng(5)
@@ -358,8 +375,6 @@ def write():
         m['c'][:, 2] *= np.clip(0.6 + up * 0.08, 0.6, 1.0).astype(np.float32)
         for mt in np.unique(m['m']):
             f.mesh(f'Far_{k}_{MATERIALS[mt]}', dict(m, f=m['f'][m['m'] == mt]), MATERIALS[mt], lod=-1, collide=False, cast=False)
-    bare = lambda x, z: 0.62 + 0.45 * L.n2(x, z, 34.0, seed=13) + 0.2 * L.n2(x, z, 9.0, seed=14) - smooth(180, 330, np.hypot(x, z)) * 0.35
-    g = L.far_land(lambda x, z: lie(x + CX, z + CZ), HOLE, 620.0, fine=(('z', -200, -180, 4.0),), grow=1.07, tile=60.0, bare=bare)
     # the ground up to the town's edge, closer
     k = np.arange(-HOLE - 0.01, HOLE + 0.02, 2.8)
     X, Z = np.meshgrid(k, k, indexing='ij')
@@ -371,18 +386,23 @@ def write():
     nn = np.stack([h(X - 1.5, Z) - h(X + 1.5, Z), np.full_like(X, 3.0), h(X, Z - 1.5) - h(X, Z + 1.5)], -1).reshape(-1, 3)
     p = np.stack([X + CX, h(X, Z), Z + CZ], -1).reshape(-1, 3)
     o = np.ones(len(p))
-    yard = dict(p=p.astype(np.float32), n=nn.astype(np.float32), uv=(p[:, [0, 2]] / 60).astype(np.float32), c=np.stack([np.clip(bare(X, Z).ravel() + 0.3, 0, 1), 0 * o, o, 0 * o], 1).astype(np.float32),
+    C = country_()
+    yard = dict(p=p.astype(np.float32), n=nn.astype(np.float32), uv=C.uv(X.ravel(), Z.ravel()).astype(np.float32), c=np.stack([0 * o, 0 * o, o, 0 * o], 1).astype(np.float32),
                 f=np.concatenate([np.stack([a, d, c], 1), np.stack([a, c, b], 1)]))
-    f.mesh('Yard', yard, 'Meadow', lod=-1, collide=False, cast=False)
+    f.mesh('Yard', yard, 'Country', lod=-1, collide=False, cast=False)
+    land = 0
+    for nm, m, solid in C.parts():
+        m['p'] = m['p'] + np.array((CX, 0, CZ), np.float32)
+        f.mesh(nm, m, 'Country', lod=-1, collide=False, cast=False)
+        land += len(m['f'])
+    C.save(os.path.join(OUT, 'textures', 'Works_country'))
     print('the ground up to the town', len(yard['f']))
-    g['p'] = g['p'] + np.array((CX, 0, CZ), np.float32)
-    f.mesh('Hills', g, 'Meadow', lod=-1, collide=False, cast=False)
-    q = np.array([(-700, SEA, -900), (760, SEA, -900), (760, SEA, -205), (-700, SEA, -205)], np.float32)
+    q = np.array([(-700, SEA, -1000), (760, SEA, -1000), (760, SEA, -205), (-700, SEA, -205)], np.float32)
     f.mesh('Sea', dict(p=q, n=np.tile(np.array([[0, 1, 0]], np.float32), (4, 1)), uv=q[:, [0, 2]] / 4, c=None, f=np.array([(0, 2, 1), (0, 3, 2)])), 'Water', lod=-1, collide=False, cast=False)
     V.plant(f, trees, lambda x, z: float(lie(x, z)), -1e6)
     f.info['size'] = [0.0, 0.0]
     f.save(os.path.join(OUT, 'Works.bytes'))
-    print('far buildings %d triangles, land %d, trees %d, file %.2f MB' % (n, len(g['f']), len(trees), os.path.getsize(os.path.join(OUT, 'Works.bytes')) / 1e6))
+    print('far buildings %d triangles, land %d, trees %d, file %.2f MB' % (n, land, len(trees), os.path.getsize(os.path.join(OUT, 'Works.bytes')) / 1e6))
 
 
 if __name__ == '__main__':

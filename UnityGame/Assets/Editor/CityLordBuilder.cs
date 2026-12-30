@@ -223,7 +223,7 @@ public static partial class CityLordBuilder
         foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
             if (Mathf.Max(r.bounds.size.x, r.bounds.size.z) > 300f) { r.enabled = false; r.gameObject.SetActive(false); }
         var country = MapImporter.Country("Works", root);
-        layout.Far = 1000f;
+        layout.Far = 1150f;
         var mapScene = root.gameObject.AddComponent<MapScene>();
         mapScene.NightLights = MapOptimizer.Merge(root, "CityLord", country, night).ToArray();
         mapScene.Lamps = lamps.Where(l => l != null).ToArray();
@@ -384,8 +384,12 @@ public static partial class CityLordBuilder
         }
         foreach (var k in S(info["keywords"]).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
             if (k != "_EMISSION" && k != "_SPECGLOSSMAP") m.EnableKeyword(k);
-        // (nearly all give no light of their own; the ammunition chest has its green from it)
-        if (!sky && D(info["colors"]).TryGetValue("_EmissionColor", out var glow) && C(glow).maxColorComponent > 0.01f) m.EnableKeyword("_EMISSION");
+        // (nearly all give no light of their own; the ammunition chest has its dark green from it)
+        if (!sky && D(info["colors"]).TryGetValue("_EmissionColor", out var glow) && C(glow).maxColorComponent > 0.01f)
+        {
+            m.EnableKeyword("_EMISSION");
+            m.SetColor("_EmissionColor", C(glow).linear);
+        }
         if (!sky)
         {
             if (cutoutKind)

@@ -24,11 +24,14 @@ R, WARP = 1150.0, 0.62                                 # how far it goes; the gr
 LOOKS = dict(
     # al-Andalus in spring: olive groves and little fields on the low hills, holm oaks and maquis above, pine woods in the
     # valleys, pale limestone, and over it all the snows of the Sierra Nevada
-    Zahra=dict(seed=37, plain=150.0, high=250.0, face=25, low=.36, hills=.17, steep=.80, bare=.80, snow=(104, 150), tree=135, round=1.0,
-               open='maquis', wood='pines', rock='limestone', grove='olives', field='vega', woods=.62, groves=.92, fields=.5, tint=dict(maquis=(.95, 1.0, .92, .84), limestone=(.90, .86, .79, 1), olives=(1.0, 1.0, 1.0, .9))),
+    Zahra=dict(seed=37, plain=150.0, high=250.0, face=25, low=.36, hills=.17, steep=.80, bare=1.02, snow=(176, 226), tree=185, round=1.0,
+               open='maquis', wood='pines', rock='limestone', grove='olives', field='vega', woods=.62, groves=.92, fields=.5, tint=dict(maquis=(.95, 1.0, .92, .84), limestone=(.70, .65, .56, 1), olives=(1.0, 1.0, 1.0, .9))),
     # an old industrial town between wooded mountains: fields and orchards round it, beech and spruce, green alps, grey crags
     City=dict(seed=23, plain=230.0, high=240.0, face=-20, low=.55, hills=.12, steep=.95, bare=.86, snow=(150, 205), tree=140, round=.6,
               open='alp', wood='forest', rock='crag', grove='forest', field='farmland', woods=.92, groves=.42, fields=.8, tint={}),
+    # Steel City's harbour: a plain of fields and thickets, green hills and grey crags behind the works
+    Works=dict(seed=41, plain=330.0, high=230.0, face=0, low=.62, hills=.12, steep=.90, bare=.84, snow=(400, 500), tree=170, round=.7,
+               open='alp', wood='forest', rock='crag', grove='maquis', field='farmland', woods=.90, groves=.5, fields=.75, tint=dict(alp=(.94, .92, .84, .85))),
     # the Hindu Kush: bare dry slopes, dark ribs of rock, snow far up
     Village=dict(seed=11, plain=170.0, high=300.0, face=15, low=.55, hills=.14, steep=.95, bare=.62, snow=(150, 215), tree=0, round=.35,
                  open='desert', wood='desert', rock='ridge', grove='desert', field='desert', woods=0, groves=0, fields=0, tint={}),
