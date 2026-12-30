@@ -45,7 +45,7 @@ public static class MeshPacker
             var part = new List<MeshCodec.Raw>();
             int size = 0;
             while (i < raws.Count && (part.Count == 0 || size + raws[i].Data.Length < PartBytes)) { size += raws[i].Data.Length; part.Add(raws[i++]); }
-            var bytes = MeshCodec.Write(part);
+            var bytes = MeshCodec.Write(part, Stronger);
             // read back at once: a map that would not come up in the game must not be built
             var again = MeshCodec.Read(bytes, 0, bytes.Length);
             if (again.Count != part.Count || Enumerable.Range(0, part.Count).Any(k => again[k].Index.Length != part[k].Index.Length))
@@ -77,6 +77,26 @@ public static class MeshPacker
         pack.Waiting = Enumerable.Range(0, root.transform.childCount).Select(i => root.transform.GetChild(i).gameObject).Where(g => g.activeSelf).ToArray();
         foreach (var go in pack.Waiting) go.SetActive(false);
         Debug.Log($"[Map] {name}: {raws.Count} meshes ({pack.Filters.Length} shown, {pack.Colliders.Length} solid) packed from {before / 1000} to {file.Length / 1000} KB in {counts.Count} parts");
+    }
+
+    /// <summary>A stream packed by the system's xz as bare LZMA (UA.Lzma reads it); null without xz: then it is deflated.</summary>
+    private static byte[] Stronger(byte[] stream)
+    {
+        string plain = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(plain, stream);
+            var start = new System.Diagnostics.ProcessStartInfo("xz", $"--format=raw --lzma1=dict=32MiB,lc=3,lp=0,pb=0,mode=normal,nice=273,mf=bt4,depth=512 -c \"{plain}\"") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
+            using (var xz = System.Diagnostics.Process.Start(start))
+            {
+                var packed = new MemoryStream();
+                xz.StandardOutput.BaseStream.CopyTo(packed);
+                xz.WaitForExit();
+                return xz.ExitCode == 0 && packed.Length > 5 ? packed.ToArray() : null;
+            }
+        }
+        catch (System.ComponentModel.Win32Exception) { return null; }
+        finally { File.Delete(plain); }
     }
 
     /// <summary>A mesh as the game will have it: the place in full, normals and tangents as they are or as halves, colours in bytes, texture places as halves where these are fine enough.</summary>

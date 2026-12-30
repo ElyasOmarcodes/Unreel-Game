@@ -25,8 +25,8 @@ namespace UA
 
         // ------------------------------------------------------------------ writing
 
-        /// <summary>The meshes one after another, deflated; only the corners in use are kept, in the order the triangles need them.</summary>
-        public static byte[] Write(IList<Raw> meshes)
+        /// <summary>The meshes one after another, deflated; only the corners in use are kept, in the order the triangles need them. 'stronger': packs a stream as LZMA (see Lzma), or null.</summary>
+        public static byte[] Write(IList<Raw> meshes, Func<byte[], byte[]> stronger = null)
         {
             var all = new MemoryStream();
             var w = new BinaryWriter(all);
@@ -66,6 +66,14 @@ namespace UA
                     }
             }
             w.Flush();
+            var strong = stronger?.Invoke(all.ToArray());
+            if (strong != null)
+            {
+                var small = new byte[strong.Length + 4];
+                BitConverter.GetBytes((uint)all.Length | 0x80000000u).CopyTo(small, 0);   // (the highest bit: LZMA)
+                Buffer.BlockCopy(strong, 0, small, 4, strong.Length);
+                return small;
+            }
             var packed = new MemoryStream();
             using (var z = new System.IO.Compression.DeflateStream(packed, System.IO.Compression.CompressionLevel.Optimal, true)) z.Write(all.GetBuffer(), 0, (int)all.Length);
             var result = new byte[packed.Length + 4];
@@ -124,7 +132,8 @@ namespace UA
 
         public static List<Raw> Read(byte[] packed, int start, int length)
         {
-            var d = Inflate(packed, start + 4, start + length, BitConverter.ToInt32(packed, start));
+            int size = BitConverter.ToInt32(packed, start);
+            var d = size < 0 ? Lzma.Unpack(packed, start + 4, start + length, size & int.MaxValue) : Inflate(packed, start + 4, start + length, size);
             var meshes = new List<Raw>();
             int p = 0;
             while (p < d.Length)
