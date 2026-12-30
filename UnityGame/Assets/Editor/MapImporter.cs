@@ -300,6 +300,53 @@ public static class MapImporter
 
     private static readonly Dictionary<string, (float high, List<(int lod, string material, Mesh mesh)> parts)> plants = new Dictionary<string, (float, List<(int, string, Mesh)>)>();
 
+    private static readonly Dictionary<string, List<(int lod, string material, Mesh mesh)>> things = new Dictionary<string, List<(int, string, Mesh)>>();
+
+    /// <summary>One of the modelled things (Models/Maps/Props.bytes: pots, sacks, crates of fruit) for another map; 'solid': in the way.</summary>
+    public static GameObject Thing(string model, Transform parent, Vector3 at, float yaw, float scale = 1f, bool solid = false)
+    {
+        if (!things.TryGetValue(model, out var parts) || parts[0].mesh == null)
+        {
+            var data = Read("Props");
+            AssetSetup.Folder(Out);
+            things[model] = parts = new List<(int, string, Mesh)>();
+            foreach (var m in data.Info.meshes.Where(m => m.model == model))
+            {
+                var mesh = MakeMesh(data, m, Bumpy(m.material));
+                AssetDatabase.CreateAsset(mesh, $"{Out}/thing_{model}_{m.lod}_{m.material}.asset");
+                Close(mesh);
+                parts.Add((m.lod, m.material, mesh));
+            }
+            if (parts.Count == 0) throw new Exception("[Map] no such thing: " + model);
+        }
+        var go = new GameObject(model);
+        go.transform.SetParent(parent, false);
+        go.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
+        go.transform.localScale = Vector3.one * scale;
+        List<Renderer> near = new List<Renderer>(), far = new List<Renderer>();
+        foreach (var (lod, material, mesh) in parts)
+        {
+            var part = new GameObject(mesh.name);
+            part.transform.SetParent(go.transform, false);
+            part.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = part.AddComponent<MeshRenderer>();
+            r.sharedMaterial = MakeMaterial("Zahra", material);
+            r.lightProbeUsage = LightProbeUsage.Off;
+            r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            (lod == 0 ? near : far).Add(r);
+        }
+        var b = parts[0].mesh.bounds;
+        float size = Mathf.Max(b.size.x, b.size.y, b.size.z) * scale;
+        Levels(go, near, far, 9f + size * 4f, Mathf.Clamp(30f + size * 34f, 38f, 160f));
+        if (solid)
+        {
+            var box = go.AddComponent<BoxCollider>();
+            box.center = b.center;
+            box.size = b.size;
+        }
+        return go;
+    }
+
     /// <summary>One of Al-Zahra's trees (cypress, palm, orange) for another map, as tall as asked, its trunk in the way.</summary>
     public static GameObject Plant(string kind, Transform parent, Vector3 at, float height, System.Random random)
     {
@@ -543,9 +590,9 @@ public static class MapImporter
             else if (p.kind == "lamp") NightLights.Lamp(supply, at, new Vector3(0.17f, 0.25f, 0.17f), night, 2.4f);
         }
 
-        // the end of the land one can walk on
+        // the end of the land one can walk on (none: a country only seen from another map)
         float edge = info.size[1] + 1f;
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 4 && info.size[1] > 0f; i++)
         {
             var wall = new GameObject("Edge") { layer = World.FenceLayer };
             wall.transform.SetParent(root, false);
@@ -557,6 +604,17 @@ public static class MapImporter
         Debug.Log($"[Map] {map}: {info.meshes.Length} meshes, {corners / 1000} thousand corners, {triangles / 1000} thousand triangles near and far, {info.places.Length} trees and things, {weak} walls that break, {(new FileInfo(assets).Length + 0f) / 1e6f:0.0} MB of meshes");
         return root;
     }
+
+    /// <summary>The country round a map made another way: seen, never reached. Returns what is drawn, so that nothing merges it.</summary>
+    public static HashSet<Renderer> Country(string file, Transform parent)
+    {
+        var own = new HashSet<Renderer>();
+        Assemble(file, Read(file), new List<Renderer>(), own).SetParent(parent, true);
+        return own;
+    }
+
+    /// <summary>One of the maps' materials for another map (a striped cloth, a wall of brick).</summary>
+    public static Material Shared(string name) => MakeMaterial("Zahra", name);
 
     public static MapLayout Build(string map, string title, (float x, float z, Vector3 readers, string arabic, string english)[] boards, Func<Vector3, bool> spawn, float far = 1150f, string grain = "Weeds", bool gilt = false)
     {

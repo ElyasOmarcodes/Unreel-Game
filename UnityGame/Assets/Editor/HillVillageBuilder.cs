@@ -291,9 +291,28 @@ public static partial class HillVillageBuilder
     {
         if (sphereMesh == null)
         {
-            var tmp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            sphereMesh = tmp.GetComponent<MeshFilter>().sharedMesh;
-            Object.DestroyImmediate(tmp);
+            // (Unity's own ball has 768 triangles: far too many for a lamp's knob)
+            const int across = 12, down = 7;
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
+            for (int j = 0; j <= down; j++)
+                for (int i = 0; i <= across; i++)
+                {
+                    float a = i * Mathf.PI * 2f / across, e = j * Mathf.PI / down;
+                    v.Add(new Vector3(Mathf.Sin(e) * Mathf.Cos(a), Mathf.Cos(e), Mathf.Sin(e) * Mathf.Sin(a)) * 0.5f);
+                    uv.Add(new Vector2(i / (float)across, 1f - j / (float)down));
+                }
+            for (int j = 0; j < down; j++)
+                for (int i = 0; i < across; i++)
+                {
+                    int a = j * (across + 1) + i, b = a + across + 1;
+                    if (j > 0) { tri.Add(a); tri.Add(a + 1); tri.Add(b + 1); }
+                    if (j < down - 1) { tri.Add(a); tri.Add(b + 1); tri.Add(b); }
+                }
+            sphereMesh = new Mesh { name = "HV_Ball" };
+            sphereMesh.SetVertices(v); sphereMesh.SetUVs(0, uv); sphereMesh.SetTriangles(tri, 0);
+            sphereMesh.normals = v.Select(p => p.normalized).ToArray();
+            sphereMesh.RecalculateTangents(); sphereMesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(sphereMesh, $"{AssetSetup.Generated}/HV_Ball.asset");
         }
         var go = MeshGen.Object(name, sphereMesh, m, parent, centre);
         go.transform.localScale = Vector3.one * radius * 2f;
@@ -644,6 +663,16 @@ public static partial class HillVillageBuilder
         return go;
     }
 
+    /// <summary>A small green shrub (a young olive's picture) in a pot or a bed: nobody is stopped by it.</summary>
+    private static void Shrub(Vector3 p, float high, float yaw)
+    {
+        EnsureTrees();
+        var kind = olives[Mathf.Abs(Mathf.RoundToInt(yaw)) % olives.Length];
+        var go = MeshGen.Object("Shrub", kind.Mesh, kind.Mat, nature != null ? nature : root, p, yaw);
+        go.transform.localScale = Vector3.one * (high / Mathf.Max(0.1f, kind.Info.height));
+        go.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+    }
+
     /// <summary>Is there room for a tree here (no wall, house or other tree within 'radius')?</summary>
     private static bool Free(Vector3 p, float radius) =>
         !Physics.CheckCapsule(p + Vector3.up * (radius + 0.5f), p + Vector3.up * (radius + 3f), radius, World.EnvMask, QueryTriggerInteraction.Ignore);
@@ -938,13 +967,14 @@ public static partial class HillVillageBuilder
         foreach (var (x, z) in new[] { (-1.4f, -0.9f), (1.4f, -0.9f), (-1.4f, 0.9f), (1.4f, 0.9f) })
             Box("StallPost", t, new Vector3(x, 1.15f, z), new Vector3(0.09f, 2.3f, 0.09f), Wood, false, 1.5f);
         Box("StallCounter", t, new Vector3(0, 0.45f, 0.5f), new Vector3(2.9f, 0.9f, 0.9f), GreyWood, true, 1.5f);
-        var cloth = AssetSetup.Solid("K_Awning" + colour % 3, new[] { new Color(0.62f, 0.14f, 0.1f), new Color(0.14f, 0.36f, 0.22f), new Color(0.75f, 0.6f, 0.3f) }[colour % 3], 0.1f, 0f);
+        var cloth = colour % 3 == 1 ? AssetSetup.Solid("K_Awning1", new Color(0.14f, 0.36f, 0.22f), 0.1f, 0f) : MapImporter.Shared("Awning");
         Tilted("StallRoof", t, new Vector3(0, 2.3f, 0.1f), new Vector3(3.3f, 0.04f, 2.5f), 9f, cloth, false, 1f);
-        for (int i = 0; i < 3; i++)
-        {
-            Box("StallCrate", t, new Vector3(-0.95f + i * 0.95f, 0.99f, 0.5f), new Vector3(0.8f, 0.18f, 0.6f), Wood, false, 1f);
-            Box("StallFruit", t, new Vector3(-0.95f + i * 0.95f, 1.1f, 0.5f), new Vector3(0.7f, 0.1f, 0.5f), i == 1 ? Leaves : i == 0 ? Flowers : Terracotta, false, 1f);
-        }
+        // crates of fruit and melons on the counter, sacks and a basket beside it
+        for (int i = 0; i < 4; i++)
+            MapImporter.Thing(new[] { "fruit", "fruit_b", "melons" }[(i + colour) % 3], t, t.TransformPoint(new Vector3(-1.08f + i * 0.72f, 0.9f, 0.5f)), yaw + i * 7f - 10f, (i + colour) % 3 == 2 ? 0.72f : 1f);
+        MapImporter.Thing("sack", t, t.TransformPoint(new Vector3(-1.05f, 0f, -0.45f)), yaw + 20f);
+        MapImporter.Thing("sack_b", t, t.TransformPoint(new Vector3(-0.4f, 0f, -0.5f)), yaw - 35f);
+        MapImporter.Thing(colour == 1 ? "pot_a" : "basket", t, t.TransformPoint(new Vector3(1.0f, 0f, -0.4f)), yaw + 60f);
     }
 
     // ------------------------------------------------------------------ the square
@@ -1365,9 +1395,8 @@ public static partial class HillVillageBuilder
                 {
                     var q = h.ToWorld(px, h.D / 2f + 0.3f);
                     var p = new Vector3(q.x, Y(q.x, q.y), q.y);
-                    Cylinder("DoorPot", root, p, 0.2f, 0.42f, Terracotta, false, 10);
-                    var leaves = Sphere("DoorPlant", root, p + Vector3.up * 0.62f, 0.3f, Chance(0.4) ? Flowers : Leaves);
-                    leaves.transform.localScale = new Vector3(0.6f, 0.5f, 0.6f);
+                    MapImporter.Thing(px < 0f ? "pot_b" : "pot_d", root, p, h.Yaw + px * 50f, px < 0f ? 0.95f : 0.62f);
+                    Shrub(p + Vector3.up * 0.42f, Chance(0.4) ? 0.95f : 0.75f, h.Yaw + px * 80f);
                 }
             }
             else if (r < 0.52 && h.Kind != Kind.Shed)

@@ -693,7 +693,9 @@ public static partial class HillVillageBuilder
         }
         if (!balcony && Chance(0.6))
         {
-            var cloth = AssetSetup.Solid("K_Awning" + rng.Next(3), new[] { new Color(0.62f, 0.14f, 0.1f), new Color(0.14f, 0.36f, 0.22f), new Color(0.75f, 0.6f, 0.3f) }[rng.Next(3)], 0.1f, 0f);
+            int pick = rng.Next(3);
+            rng.Next(3);   // (a draw no longer used: the rest of the village stays as it was)
+            var cloth = pick == 1 ? AssetSetup.Solid("K_Awning1", new Color(0.14f, 0.36f, 0.22f), 0.1f, 0f) : MapImporter.Shared("Awning");
             Tilted("Awning", h, new Vector3(0, groundH - 0.2f, d / 2f + 0.65f), new Vector3(w - 0.6f, 0.03f, 1.3f), 16f, cloth, false, 1f);
         }
     }
@@ -1071,8 +1073,7 @@ public static partial class HillVillageBuilder
             MeshGen.TexBox("VegetableBed", new Vector3(bed.x, by + 0.1f, bed.z), new Vector3(Mathf.Min(2.2f, hw - side.x - 0.8f), 0.22f, Mathf.Min(4f, D - 2f)), Mats.Pbr("K_Soil", "Ground104", new Color(0.7f, 0.6f, 0.5f), 0.05f), 2f, root, a.Yaw, false);
             for (int k = 0; k < 4; k++)
             {
-                var leaf = Sphere("Greens", root, new Vector3(bed.x, by + 0.28f, bed.z) + Quaternion.Euler(0, a.Yaw, 0) * new Vector3(R(-0.5f, 0.5f), 0, R(-1.4f, 1.4f)), 0.22f, Leaves);
-                leaf.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                Shrub(new Vector3(bed.x, by + 0.16f, bed.z) + Quaternion.Euler(0, a.Yaw, 0) * new Vector3(R(-0.5f, 0.5f), 0, R(-1.4f, 1.4f)), 0.55f, a.Yaw + k * 67f);
             }
         }
     }

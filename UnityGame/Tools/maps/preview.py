@@ -34,7 +34,7 @@ def land_material():
     b.inputs['Roughness'].default_value = 0.95
     b.inputs['Specular IOR Level'].default_value = 0.15
     big = N.new('ShaderNodeTexImage')
-    big.image = bpy.data.images.load(os.path.join(T, name + '_ground.jpg'))
+    big.image = bpy.data.images.load(os.path.join(T, (name if os.path.exists(os.path.join(T, name + '_ground.jpg')) else 'Zahra') + '_ground.jpg'))
     geo = N.new('ShaderNodeNewGeometry')
     mp = N.new('ShaderNodeMapping')
     mp.inputs['Scale'].default_value = (1 / 3.0, 1 / 3.0, 1)

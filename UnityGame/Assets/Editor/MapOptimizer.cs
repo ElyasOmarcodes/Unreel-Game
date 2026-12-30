@@ -71,7 +71,9 @@ public static class MapOptimizer
             if (Mathf.Max(b.size.x, b.size.z) > cell) continue;   // ground and other big pieces gain nothing
             // scenery far out (forests, groves, hills) keeps its layer: the camera stops drawing it at a distance on weaker phones
             bool scenery = r.gameObject.layer == UA.Settings.SceneryLayer;
-            bool detail = !isNight && !scenery && Mathf.Max(b.size.x, b.size.y, b.size.z) < 1.6f && b.min.y < 2.5f;
+            // small things, and thin ones (frames, bars, bands) at any height, are not drawn from far away
+            float most = Mathf.Max(b.size.x, b.size.y, b.size.z), least = Mathf.Min(b.size.x, b.size.y, b.size.z), middle = b.size.x + b.size.y + b.size.z - most - least;
+            bool detail = !isNight && !scenery && ((most < 1.6f && b.min.y < 2.5f) || most < 0.9f || (most < 2.6f && middle < 0.22f));
             int cx = Mathf.FloorToInt(b.center.x / cell), cz = Mathf.FloorToInt(b.center.z / cell);
             for (int s = 0; s < mats.Length; s++)
             {

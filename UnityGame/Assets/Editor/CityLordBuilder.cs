@@ -219,8 +219,13 @@ public static partial class CityLordBuilder
             Radius = Mathf.Max(play.extents.x, play.extents.z),
         };
         BuildNavigation(layout, play, spawns);
+        // the bare plane that ran out to nothing gives way to a harbour, works, a power station and hills (Tools/maps/works.py)
+        foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
+            if (Mathf.Max(r.bounds.size.x, r.bounds.size.z) > 300f) { r.enabled = false; r.gameObject.SetActive(false); }
+        var country = MapImporter.Country("Works", root);
+        layout.Far = 1000f;
         var mapScene = root.gameObject.AddComponent<MapScene>();
-        mapScene.NightLights = MapOptimizer.Merge(root, "CityLord", null, night).ToArray();
+        mapScene.NightLights = MapOptimizer.Merge(root, "CityLord", country, night).ToArray();
         mapScene.Lamps = lamps.Where(l => l != null).ToArray();
         SaveMeshes();
         Debug.Log($"[Map] CityLord built: {renderers} renderers ({root.GetComponentsInChildren<Renderer>().Length} after merging), {meshColliders} mesh and {boxes} box colliders, " +
@@ -401,7 +406,7 @@ public static partial class CityLordBuilder
                 {
                     m.SetTexture("_BumpMap", relief);
                     m.SetTextureScale("_BumpMap", m.mainTextureScale);
-                    m.SetFloat("_BumpScale", 1f);
+                    m.SetFloat("_BumpScale", 0.38f);   // (made from a colour picture: more than this looks like melted wax)
                     m.EnableKeyword("_NORMALMAP");
                 }
             }
