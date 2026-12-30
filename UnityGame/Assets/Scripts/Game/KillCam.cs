@@ -68,6 +68,9 @@ namespace UA
         private int shot = -1;            // which shot of the film the camera is in (smoothing starts again at each)
         private Vector3 smoothEye, smoothLook;
 
+        /// <summary>Whose fall the film is showing (null: none): that body is moved by the film.</summary>
+        public static Agent Victim => I != null && I.playing ? I.victim : null;
+
         /// <summary>Called for every kill (Hud): plays the film for the first one of the match.</summary>
         public static void OnKill(KillEvent k)
         {
@@ -89,6 +92,7 @@ namespace UA
             bool gun = k.Weapon < Weapons.Count;
             // the victim stands still at the start of the fall until the bullet arrives (the pose taken now, so
             // the point the bullet goes into is on the body as the film shows it)
+            victim.Rise();
             if (victim.Anim != null)
             {
                 // animated whether the body is on the screen or not (the pose is read before it is)

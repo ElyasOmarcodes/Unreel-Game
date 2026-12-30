@@ -541,6 +541,7 @@ namespace UA
         private static void Blast(Vector3 pos, float scale, bool burns)
         {
             Ensure();
+            Agent.Blasted(pos, scale);
             var foot = pos;
             bool ground = Physics.Raycast(pos + Vector3.up * 0.4f, Vector3.down, out var under, 2.5f, World.EnvMask, QueryTriggerInteraction.Ignore);
             if (ground) foot = under.point;

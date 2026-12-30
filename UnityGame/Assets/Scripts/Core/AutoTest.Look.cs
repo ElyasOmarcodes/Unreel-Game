@@ -68,6 +68,11 @@ namespace UA
                     Settings.Quality = 2;
                 }
             }
+            if (wanted.Contains("bodies"))
+            {
+                int first = Array.FindIndex(LookNames, n => wanted.Contains(n) || wanted.Contains("all"));
+                yield return LookAtBodies(Mathf.Max(0, first));
+            }
             if (wanted.Contains("rules"))
             {
                 int first = Array.FindIndex(LookNames, n => wanted.Contains(n) || wanted.Contains("all"));

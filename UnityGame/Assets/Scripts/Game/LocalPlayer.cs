@@ -327,6 +327,7 @@ namespace UA
                 else if (hit.Kind == 1)
                 {
                     Effects.Blood(hit.Point, -d);
+                    Agent.Struck(hit.Point, d, def);
                     if (shot.Victim == Session.NoPlayer) { shot.Victim = hit.Victim; shot.Head = hit.Head; }
                     if (hit.Victim == shot.Victim && shot.Pellets < 255) shot.Pellets++;
                 }

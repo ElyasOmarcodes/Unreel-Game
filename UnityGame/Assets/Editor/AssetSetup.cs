@@ -1019,6 +1019,33 @@ public static class AssetSetup
         return suits;
     }
 
+    /// <summary>How every bone is turned when the body stands straight (its bind pose): the joints of a falling body start from it.</summary>
+    private static void Rest(Agent agent, SkinnedMeshRenderer body)
+    {
+        if (body == null || body.sharedMesh == null) return;
+        var bones = body.bones;
+        var bind = body.sharedMesh.bindposes;
+        var list = new List<Transform>();
+        var turns = new List<Quaternion>();
+        var places = new Dictionary<string, Vector3>();
+        for (int i = 0; i < bones.Length && i < bind.Length; i++)
+        {
+            if (bones[i] == null) continue;
+            var m = agent.transform.worldToLocalMatrix * body.transform.localToWorldMatrix * bind[i].inverse;
+            list.Add(bones[i]);
+            turns.Add(Quaternion.LookRotation(m.GetColumn(2), m.GetColumn(1)));
+            places[bones[i].name.ToLowerInvariant()] = m.GetColumn(3);
+        }
+        agent.RestBones = list.ToArray();
+        agent.RestTurns = turns.ToArray();
+        if (places.TryGetValue("foot_l", out var foot) && places.TryGetValue("ball_l", out var ball))
+        {
+            var toes = new Vector3(ball.x - foot.x, 0f, ball.z - foot.z);
+            if (toes.sqrMagnitude > 1e-6f) agent.RestFacing = toes.normalized;
+        }
+        Debug.Log($"[Setup] the body standing straight: {list.Count} bones, looking {agent.RestFacing}");
+    }
+
     private static void BuildAgent(AnimatorController controller, string modelPath, string prefabName)
     {
         var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
@@ -1200,6 +1227,7 @@ public static class AssetSetup
             ? (CharacterPack.Team1Skin != null ? new Renderer[] { bodyRenderer, CharacterPack.Team1Skin } : new Renderer[] { bodyRenderer })
             : new Renderer[0];
         agent.Parts = parts.ToArray();
+        Rest(agent, bodyRenderer);
 
         PrefabUtility.SaveAsPrefabAsset(root, $"Assets/Resources/{prefabName}.prefab");
         Object.DestroyImmediate(root);

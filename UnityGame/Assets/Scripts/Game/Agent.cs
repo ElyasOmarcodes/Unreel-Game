@@ -6,7 +6,7 @@ namespace UA
     /// One player in the match: the animated mannequin, its weapons and hitboxes. Driven by the local
     /// player controller, by a bot (on the host) or by the network snapshots (everyone else).
     /// </summary>
-    public class Agent : MonoBehaviour
+    public partial class Agent : MonoBehaviour
     {
         [Header("Set up by the editor")]
         public Animator Anim;
@@ -25,6 +25,10 @@ namespace UA
         public OutfitPart[] Parts = new OutfitPart[0];
         /// <summary>The body itself (skin, eyes, brows): hidden under a ready-made character of the pack.</summary>
         public GameObject[] BaseBody = new GameObject[0];
+        [Tooltip("The bones of the body standing straight, as it was modelled (turns from the root), and which way it looks: a falling body's joints are made so")]
+        public Transform[] RestBones = new Transform[0];
+        public Quaternion[] RestTurns = new Quaternion[0];
+        public Vector3 RestFacing = Vector3.forward;
 
         /// <summary>One wardrobe piece: shown when the look's value in Slot is one of Mask (and in Slot2 one of Mask2).</summary>
         [System.Serializable]
@@ -99,6 +103,7 @@ namespace UA
             }
             // the body standing (as the prefab was saved): the root's turn and the carry points in the chest's
             // and the thigh's own space, so a gun made carried while lying or crouching still sits on the back
+            FindLimbs();
             if (chestBone != null) { chestToRoot = Quaternion.Inverse(chestBone.rotation) * transform.rotation; backPoint = chestBone.InverseTransformPoint(chestBone.position - transform.forward * 0.24f - transform.up * 0.05f); }
             if (thighBone != null) { thighToRoot = Quaternion.Inverse(thighBone.rotation) * transform.rotation; hipPoint = thighBone.InverseTransformPoint(transform.position + transform.up * 0.92f + transform.right * 0.2f - transform.forward * 0.02f); }
         }
@@ -112,11 +117,23 @@ namespace UA
         /// </summary>
         private void LateUpdate()
         {
+            if (State != null && !Alive)
+            {
+                Fall();
+                HoldSyringe();
+                return;
+            }
+            TakeBack();
+            LeanOver();
             Upright();
+            Feet();
+            Jolt();
             CarryArms();
             AimArms();
+            HoldGun();
             SwapArm();
             ThrowArm();
+            Leave();
             HoldSyringe();
             FitBodyHitbox();
         }
@@ -234,15 +251,7 @@ namespace UA
             if (clipSwap && Time.time - swapStart < 0.45f) return;     // changing weapon: so does the swap's clip
             if (Ready < 0.5f) return;   // carried low
             var muzzle = Muzzles[weapon];
-            var forward = Quaternion.Euler(-State.Pitch, State.Yaw, 0) * Vector3.forward;
-            var target = Eye + forward * 60f;
-            // a point right in front of the face (a wall, an obstacle while running) would twist the
-            // arms: then aim along the view direction instead
-            if (AimPoint.HasValue)
-            {
-                var toPoint = AimPoint.Value - Eye;
-                if (toPoint.magnitude > 4f && Vector3.Dot(toPoint.normalized, forward) > 0.9f) target = AimPoint.Value;
-            }
+            var target = AimedAt();
             if (chestBone != null && !State.Prone)
             {
                 var turn = Quaternion.FromToRotation(muzzle.forward, (target - muzzle.position).normalized);
@@ -250,6 +259,20 @@ namespace UA
             }
             for (int i = 0; i < 2; i++)
                 handBone.rotation = Limit(Quaternion.FromToRotation(muzzle.forward, (target - muzzle.position).normalized), 20f) * handBone.rotation;
+        }
+
+        /// <summary>The point the gun is held on.</summary>
+        private Vector3 AimedAt()
+        {
+            var forward = Quaternion.Euler(-State.Pitch, State.Yaw, 0) * Vector3.forward;
+            // a point right in front of the face (a wall, an obstacle while running) would twist the
+            // arms: then aim along the view direction instead
+            if (AimPoint.HasValue)
+            {
+                var toPoint = AimPoint.Value - Eye;
+                if (toPoint.magnitude > 4f && Vector3.Dot(toPoint.normalized, forward) > 0.9f) return AimPoint.Value;
+            }
+            return Eye + forward * 60f;
         }
 
         private static Quaternion Limit(Quaternion q, float maxDegrees)
@@ -295,6 +318,7 @@ namespace UA
             if (state.SpawnSeq != spawnSeq)
             {
                 spawnSeq = state.SpawnSeq;
+                Rise();
                 Teleport(state.Pos, state.Yaw);
                 if (IsLocal) GetComponent<LocalPlayer>()?.OnRespawn();
                 if (driven && !IsLocal) GetComponent<Bot>()?.OnRespawn();
@@ -312,6 +336,7 @@ namespace UA
             if (state.Alive != Alive)
             {
                 Alive = state.Alive;
+                if (Alive) Rise();
                 foreach (var box in Hitboxes) box.gameObject.SetActive(Alive);
                 if (!Alive && Controller.enabled) Controller.enabled = false;
                 if (Alive && driven) Controller.enabled = true;
@@ -401,7 +426,7 @@ namespace UA
                 if (clipSwap) Anim.SetTrigger(SwapId);
             }
             weapon = id;
-            bool inHand = visible && Time.time - swapStart > 0.22f;
+            bool inHand = visible && Time.time - swapStart > 0.22f && ragdoll == null;
             for (int i = 0; i < WeaponModels.Length; i++)
                 if (WeaponModels[i] != null) WeaponModels[i].SetActive(i == weapon && inHand);
             CarryOther();
@@ -526,7 +551,7 @@ namespace UA
             Anim.SetBool(DeadId, !s.Alive);
             Anim.SetFloat(PitchId, Mathf.Clamp(s.Pitch / 70f, -1f, 1f));
             // how the arms hold the gun: a pistol, a rifle, or the PKM low at the hip
-            if (weapon >= 0) Anim.SetInteger(HoldId, Weapons.Get(weapon).Name == "PKM" ? 2 : Weapons.Get(weapon).Primary ? 1 : 0);
+            if (weapon >= 0) Anim.SetInteger(HoldId, Holding(weapon));
             if (Anim.layerCount > 1 && (!s.Alive || s.Prone)) Anim.SetLayerWeight(1, 0f);
         }
 
@@ -573,9 +598,14 @@ namespace UA
         public void PlayFire()
         {
             lastFire = Time.time;
+            kickSpeed = Mathf.Min(kickSpeed + 24f, 40f);
             if (Anim != null) Anim.SetTrigger(FireId);
         }
-        public void PlayReload() { if (Anim != null) Anim.SetTrigger(ReloadId); }
+        public void PlayReload()
+        {
+            reloadUntil = Time.time + 2.3f;   // the clip has both hands for that long
+            if (Anim != null) Anim.SetTrigger(ReloadId);
+        }
 
         private GameObject syringe;
         private float syringeUntil;

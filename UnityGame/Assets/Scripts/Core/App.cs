@@ -1011,7 +1011,7 @@ namespace UA
             Effects.Tracer(muzzle.position, fx.End);
             var dir = (fx.End - fx.Origin).normalized;
             if (fx.HitKind == 0) Effects.Impact(fx.End, -dir);
-            else if (fx.HitKind == 1) Effects.Blood(fx.End, -dir);
+            else if (fx.HitKind == 1) { Effects.Blood(fx.End, -dir); Agent.Struck(fx.End, dir, def); }
             Sfx.PlayAt(def.Sound, muzzle.position, 1f, def.SoundPitch);
             if (!agent.IsLocal) agent.PlayFire();
         }
