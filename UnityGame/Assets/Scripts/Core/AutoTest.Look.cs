@@ -43,6 +43,7 @@ namespace UA
                     yield return Shot($"look-{LookNames[layout]}-{n++:00}-{v.Name}");
                     Cost(cam.Cam, v.Name);
                 }
+                yield return LookAtBlast(layout, views, cam);
                 // from straight above, the whole map
                 World.I.ApplyLighting(layout * 3);
                 var c = map.Center;
@@ -66,6 +67,41 @@ namespace UA
                     yield return Shot($"look-{LookNames[layout]}-98-low-graphics");
                     Settings.Quality = 2;
                 }
+            }
+        }
+
+        /// <summary>An explosion as it goes on, by day and by night: photographed in slow motion.</summary>
+        private IEnumerator LookAtBlast(int layout, MapView[] views, CameraRig cam)
+        {
+            string[] places = { "square", "court", "bazaar", "street" };
+            if (views.Length == 0) yield break;
+            var v = views.OrderBy(x => places.Any(p => x.Name.Contains(p)) ? 0 : 1).First();
+            foreach (int preset in new[] { 0, 2 })
+            {
+                World.I.ApplyLighting(layout * 3 + preset);
+                cam.transform.SetPositionAndRotation(v.From, Quaternion.LookRotation(v.To - v.From));
+                yield return Wait(0.6f);
+                var way = v.To - v.From;
+                way.y = 0f;
+                var at = v.From + way.normalized * 11f;
+                if (Physics.Raycast(at + Vector3.up * 2f, Vector3.down, out var ground, 12f, World.EnvMask, QueryTriggerInteraction.Ignore)) at = ground.point;
+                cam.transform.rotation = Quaternion.LookRotation(at + Vector3.up * 2f - v.From);
+                float scale = Time.timeScale;
+                Time.timeScale = 0.05f;
+                Effects.BigExplosion(at + Vector3.up * 0.3f, preset == 0 ? 3 : 2);
+                float born = Time.time;
+                int n = 0;
+                foreach (float t in preset == 0 ? new[] { 0.04f, 0.14f, 0.32f, 0.65f, 1.2f, 2.2f } : new[] { 0.14f, 0.9f })
+                {
+                    Time.timeScale = 0.25f;
+                    float patience = Time.realtimeSinceStartup + 25f;
+                    while (Time.time - born < t && Time.realtimeSinceStartup < patience) yield return null;
+                    Time.timeScale = 0.01f;
+                    yield return Shot($"look-{LookNames[layout]}-9{(preset == 0 ? 0 : 6) + n}-blast-{(preset == 0 ? "day" : "night")}-{Mathf.RoundToInt(t * 100):000}");
+                    n++;
+                }
+                Time.timeScale = scale;
+                yield return Wait(0.3f);
             }
         }
 

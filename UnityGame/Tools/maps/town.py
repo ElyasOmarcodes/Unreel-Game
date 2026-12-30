@@ -8,7 +8,7 @@ from kit import Site, noise, smooth
 from houses import door, window, beams, niche, furnish, well, oven, corner_tower
 
 TOP = 3.40              # the roofs of a row of houses all lie at this height over their terrace: one can run from one to the next
-PLASTERS = ('WarPlaster', 'PlasterOchre', 'PlasterBlue', 'WarPlaster', 'PlasterRose', 'Kahgel')
+PLASTERS = ('Plaster', 'PlasterOchre', 'PlasterBlue', 'Kahgel', 'PlasterRose', 'WarPlaster', 'Plaster', 'MudBrick')
 
 
 def ring(s, x0, x1, z0, z1, h, t, mat, y=0.0, sides='nesw', r=0.05, ruin=0.0, top=None, wave=0.03):
@@ -70,7 +70,7 @@ def balcony(s, x0, x1, z, y, out=-1, deep=1.25, roof=True):
         s.beam(((x0 + x1) / 2, y + 2.38, z + out * (deep / 2 + 0.1)), (x1 - x0 + 0.4, 0.08, deep + 0.4), 0, tilt=-out * 5)
 
 
-def house(s, w, d, mat=None, front='shops', upper=False, ruin=0.0, balc=False, back=True, stair=1, dep=4.3, name=None):
+def house(s, w, d, mat=None, front='shops', upper=False, ruin=0.0, balc=False, back=True, stair=1, dep=4.3, gate=None, gaps=(), up=None):
     """
     A house of the old city: rooms to the street (south) and to the lane behind, a court between them, and round it all
     one level roof with a low parapet, reached by a stair in the court.
@@ -88,7 +88,7 @@ def house(s, w, d, mat=None, front='shops', upper=False, ruin=0.0, balc=False, b
     slab(s, -X, X, -Z, zf, TOP, 0.30, 'MudRoof')
     slab(s, -X, X, zb, Z, TOP, 0.30, 'MudRoof')
     # the way through from the street into the court
-    gx = X - 1.5 if stair < 0 else -X + 1.5
+    gx = (X - 1.5 if stair < 0 else -X + 1.5) if gate is None else gate
     arch(s, gx, -Z, 'x', 1.5, 2.45)
     arch(s, gx, zf, 'x', 1.5, 2.45)
     inner = gx + 1.25 * stair
@@ -101,7 +101,10 @@ def house(s, w, d, mat=None, front='shops', upper=False, ruin=0.0, balc=False, b
         c = (cuts[i] + cuts[i + 1]) / 2
         if i:
             s.wall((cuts[i], -Z), (cuts[i], zf), TOP - 0.15, t=0.36, top=0.36, mat='Kahgel', wave=0.0, r=0.04)
-        if front == 'shops':
+        if front == 'plain':
+            door(s, c, zf, 'x', w=1.15, leaf=0.9 if i % 2 else None, side=1, t=0.42)
+            furnish(s, cuts[i] + 0.3, cuts[i + 1] - 0.3, -Z + 0.4, zf - 0.3)
+        elif front == 'shops':
             shop_front(s, c, -Z, -1, min(2.6, cuts[1] - cuts[0] - 0.8), open_=s.rng.random() > ruin)
             wares(s, c, -Z + 0.6, 1.0)
             if i % 2 == s.seed % 2:
@@ -124,7 +127,10 @@ def house(s, w, d, mat=None, front='shops', upper=False, ruin=0.0, balc=False, b
             else:
                 window(s, c, zb, 'x', w=1.1, h=1.1)
             furnish(s, c2[i] + 0.3, c2[i + 1] - 0.3, zb + 0.3, Z - 0.35, rich=i % 2 == 0)
-        if back:
+        if back == 'windows':
+            for i in range(m):
+                window(s, (c2[i] + c2[i + 1]) / 2, Z, 'x', w=0.95, h=1.2)
+        elif back:
             c = (c2[0] + c2[1]) / 2 if stair > 0 else (c2[-1] + c2[-2]) / 2
             door(s, c, Z, 'x', w=1.25, leaf=0.9, side=1, t=0.5)
         # the stair, and a walk along both sides of the court at the roof's height
@@ -178,6 +184,13 @@ def house(s, w, d, mat=None, front='shops', upper=False, ruin=0.0, balc=False, b
     elif ruin > 0:
         s.blast((s.rng.uniform(-0.5, 0.5) * w, s.rng.uniform(2.6, 3.6), -Z), s.rng.uniform(0.8, 1.3), soot=0.6)
         s.blast((s.rng.uniform(-0.5, 0.5) * w, s.rng.uniform(1.4, 2.6), Z), s.rng.uniform(0.6, 1.0), soot=0.6)
+    # gaps in the parapets: to the neighbour's roof, to a plank, to the lane above (with a step up from it)
+    for side, at in gaps:
+        x, z = dict(e=(X, at), w=(-X, at), n=(at, Z), s=(at, -Z))[side]
+        s.hole((x, TOP + 0.42, z), (1.5, 0.78, 1.5), 0 if side in 'ns' else 90, k=0.03)
+    if up is not None:                  # brick steps on the roof up to the higher roof before the house
+        s.stairs((up, -Z + 1.0), (up + 4.4, -Z + 1.0), TOP, TOP + 2.35, w=1.25, mat='CityBrick', rise=0.24, low=TOP - 0.2)
+        s.box((up + 5.1, TOP + 1.05, -Z + 1.0), (1.5, 2.6, 1.3), mat='CityBrick', r=0.05)
     s.mark('roof', (0, TOP, -Z + 2))
     return top2
 
@@ -245,13 +258,24 @@ def skeleton(s, w, d, floors=2, stair=1, open_corner=True):
     s.mark('roof', (X * 0.4 * stair, top, 0))
 
 
-def bars(s, cx, cz, top, n=22):
-    """The iron in the concrete, bent out where it broke."""
+def bars(s, cx, cz, top, n=70):
+    """The iron in the concrete, bent out where it broke: it starts inside a broken edge and stands out into the hole."""
+    done = 0
     for _ in range(n):
         a = s.rng.uniform(0, 360)
         q = np.radians(a)
-        y = s.rng.choice([top - 0.15, top / 2 - 0.1, 1.2]) + s.rng.uniform(-0.1, 0.1)
-        s.beam((cx + np.sin(q) * 3.3, y, cz + np.cos(q) * 3.1), (0.025, 0.025, s.rng.uniform(0.6, 1.5)), a, 'Iron', tilt=s.rng.uniform(-35, 35))
+        y = float(s.rng.choice([top - 0.15, top / 2 - 0.12, 0.55 * top])) + s.rng.uniform(-0.07, 0.07)
+        out = np.array((np.sin(q), 0.0, np.cos(q)))
+        ray = np.array((cx, y, cz)) + out * np.arange(0.4, 6.0, 0.06)[:, None]
+        hit = np.where(s.at_points(ray) < -0.01)[0]
+        if not len(hit) or hit[0] == 0:
+            continue
+        l = s.rng.uniform(0.5, 1.2)
+        c = ray[hit[0]] - out * (l / 2 - 0.15)
+        s.beam(c, (0.025, 0.025, l), a, 'Iron', tilt=s.rng.uniform(-14, 14))
+        done += 1
+        if done > 22:
+            break
 
 
 def cinema(s, w=25.0, d=14.0):
@@ -301,7 +325,15 @@ def cinema(s, w=25.0, d=14.0):
     # the roof's iron, down on one side
     for i in range(5):
         x = -X + 5.0 + i * 2.6
-        s.beam((x, 4.0 - 0.3 * (i % 2), 0.5), (0.16, 0.30, d - 1.5), s.rng.uniform(-7, 7), 'Iron', tilt=s.rng.uniform(11, 21) * (1 if i % 2 else -1), collide=True)
+        q = 1 if i % 2 else -1                                     # the side whose wall holds it
+        z = np.linspace(q * Z, q * (Z - 0.1), 2)
+        col = np.stack([np.full(80, x), np.linspace(0.5, 7, 80), np.full(80, q * (Z - 0.05))], 1)
+        inside = np.where(s.at_points(col) < 0)[0]
+        high = float(col[inside[-1], 1]) if len(inside) else 2.0
+        low = -q * s.rng.uniform(2.0, 5.0)                         # where its foot stands on the floor
+        run = abs(q * Z - low)
+        L_ = float(np.hypot(run, high)) + 0.5
+        s.beam((x, high / 2 + 0.12, (q * Z + low) / 2), (0.16, 0.30, L_), 0, 'Iron', tilt=-q * np.degrees(np.arctan2(high, run)), collide=True)
     for i in range(3):                                             # the bill board's frame
         s.beam((X + 0.5, H + 1.5, -2.6 + 2.6 * i), (0.09, 2.0, 0.09), 0, 'Iron')
     s.beam((X + 0.5, H + 2.4, 0), (0.08, 0.08, 5.6), 0, 'Iron')
@@ -309,7 +341,7 @@ def cinema(s, w=25.0, d=14.0):
     s.mark('roof', (fx + 2, 3.45, 0))
 
 
-def bazaar(s, L, w=8.6, crossing=None, holes_n=(), holes_s=(), broken=None):
+def bazaar(s, L, w=8.0, crossing=None, holes_n=(), holes_s=(), broken=None, steps=()):
     """The covered bazaar: a long vault of brick with niches for the sellers, light falling through its crown; where a lane crosses it, a dome."""
     X, Z = L / 2, w / 2
     H = 5.35
@@ -334,14 +366,18 @@ def bazaar(s, L, w=8.6, crossing=None, holes_n=(), holes_s=(), broken=None):
         for q, thru in ((-1, holes_s), (1, holes_n)):
             if crossing is not None and abs(x - crossing) < 4.6:
                 continue
-            go = any(abs(x - h) < 1.8 for h in thru)
-            s.hole((x, 1.2 if go else 1.35, q * (2.9 + (0.9 if go else 0.0))), (1.7 if go else 2.4, 2.5 if go else 2.15, 3.2 if go else 1.5), arch=0.7, k=0.03)
-            if not go and s.rng.random() < 0.85:
+            if any(abs(x - h) < 2.35 for h in thru):
+                continue
+            s.hole((x, 1.35, q * 2.9), (2.4, 2.15, 1.5), arch=0.7, k=0.03)
+            if s.rng.random() < 0.85:
                 z = q * 3.05
                 s.prop(s.rng.choice(['fruit', 'fruit_b', 'melons', 'sack', 'sack_b', 'basket', 'pot_a', 'pot_b', 'crate']), (x - 0.5, 0.30, z), s.rng.uniform(0, 360), 0.9)
                 s.prop(s.rng.choice(['fruit', 'pot_c', 'jug', 'brass', 'sack', 'basket', 'crate_b']), (x + 0.5, 0.30, z), s.rng.uniform(0, 360), 0.9)
                 if s.rng.random() < 0.4:
                     s.beam((x, 1.55, q * 2.52), (1.5, 1.7, 0.03), 0, 'Carpet' if s.rng.random() < 0.6 else 'Cloth', uv='full')
+    for q, thru in ((-1, holes_s), (1, holes_n)):
+        for x in thru:
+            s.hole((x, 1.2, q * 3.8), (1.7, 2.5, 3.2), arch=0.7, k=0.03)
     for i in range(n):                                              # the lights in the crown
         x = -X + (X * 2 - n * 3.6) / 2 + (i + 0.5) * 3.6
         if i % 2 == 0 and abs(x) < X - 1 and (crossing is None or abs(x - crossing) > 4.5):
@@ -360,10 +396,12 @@ def bazaar(s, L, w=8.6, crossing=None, holes_n=(), holes_s=(), broken=None):
         s.fallen(broken - 2.2, broken + 2.0, -1.8, Z + 1.0, 2.2, H + 2, 2.7)
         s.heap((broken, 0.8), 3.4, 2.6, 1.9)
         s.heap((broken + 0.3, 2.9), 2.4, 1.7, 2.9, y=0.0)
+    for q, x in steps:                                              # gaps in the parapet where the steps from the houses' roofs arrive
+        s.hole((x, H + 0.42, q * (Z - 0.18)), (1.5, 0.85, 1.6), k=0.03)
     s.mark('roof', (0, H, 0))
 
 
-def serai(s, w=44.0, d=36.0):
+def serai(s, w=44.0, d=32.0):
     """
     The caravanserai: a wide court, round it a ring of vaulted rooms with an open gallery on their roof, a gatehouse in
     the west, stairs in the corners; its north east corner lies in ruins, a ramp of brick up to the gallery.
@@ -434,6 +472,8 @@ def serai(s, w=44.0, d=36.0):
     # the south gate, small, to the stair down to the lower street
     s.hole((6.0, 1.2, -Z), (1.8, 2.6, 2.0), arch=0.7, k=0.03)
     s.hole((6.0, 1.2, -iz), (1.8, 2.6, 2.0), arch=0.7, k=0.03)
+    # from the lane behind onto the gallery
+    s.hole((0.0, up + 0.72, Z), (1.7, 1.05, 1.6), k=0.03)
     # the court: a well, a trough, troops' things, a wall for cover
     s.box((0, 0.15, 0), (8.6, 0.55, 8.6), mat='Paving', r=0.05)
     well(s, 0, 0)
@@ -468,6 +508,7 @@ def bath(s, w=13.0, d=13.0):
     s.hole((-X / 2 - 0.3, 0.55, Z / 2 + 0.6), (2.7, 0.7, 2.5), k=0.03)
     for q in (-1, 1):
         s.box((q * (X - 1.0), 0.15, -Z / 2), (1.1, 0.75, 3.8), mat='Paving', r=0.05)
+    s.hole((X / 2 + 1.6, -0.3, 3.55), (1.6, 1.2, 4.3), k=0.02)             # the way down into the drain
     s.stairs((X + 0.75, -Z + 0.8), (X + 0.75, Z - 2.4), 0, 3.0, w=1.2, mat='RiverStone')
     s.box((X + 0.75, 1.4, Z - 1.6), (1.4, 3.2, 1.7), mat='RiverStone', r=0.05)
     s.mark('roof', (0, 3.0, 0))
@@ -484,9 +525,9 @@ def clock(s):
         s.hole((0, 9.2, 0), (1.0, 1.4, 4.0), yaw, arch=1.0, k=0.03)
     for yaw in (0, 90, 180, 270):
         q = np.radians(yaw)
-        s.beam((np.sin(q) * 1.27, 6.9, np.cos(q) * 1.27), (1.3, 1.3, 0.08), yaw, 'WarPlaster' if False else 'Iron')
+        s.beam((np.sin(q) * 1.27, 6.9, np.cos(q) * 1.27), (1.3, 1.3, 0.08), yaw, 'Plaster')
         for a, l in ((35, 0.5), (150, 0.36)):
-            s.beam((np.sin(q) * 1.33, 6.9, np.cos(q) * 1.33), (0.06, l * 2, 0.03), yaw, 'Cloth', roll=a)
+            s.beam((np.sin(q) * 1.33, 6.9, np.cos(q) * 1.33), (0.07, l * 2, 0.03), yaw, 'Iron', roll=a)
         s.beam((np.sin(q) * 2.3, 0.62, np.cos(q) * 2.3), (4.0, 0.16, 0.5), yaw, 'Wood')
     s.blast((1.2, 5.2, 0.7), 1.05, soot=0.7)
     s.blast((-1.2, 7.6, -0.9), 0.8, soot=0.6)
@@ -585,3 +626,149 @@ def pavilion(s, w=17.0, d=9.0):
     s.hole((X + 0.3, top + 0.4, Z + 0.1), (1.4, 0.9, 1.4), k=0.03)
     s.blast((-X + 1.0, top - 0.6, -Z), 1.4, soot=0.7)
     s.mark('roof', (0, top, 0))
+
+
+# ---------------------------------------------------------------- what holds the terraces, and the ways between them
+def retain(s, L, h, t=3.4, face='stone', every=4.0, depth=2.7):
+    """The wall that holds a terrace: its front along x at z = 0, the terrace behind; plain stone with buttresses, or shops vaulted into it."""
+    X = L / 2
+    s.box((0, h / 2 - 0.3, t / 2), (L, h + 0.6, t), mat='RiverStone', r=0.05)
+    s.box((0, h - 0.10, t / 2 + 0.02), (L, 0.24, t + 0.04), mat='Paving', r=0.03, k=0.02)
+    if face == 'shops':
+        n = max(1, int((L - 1.0) / every))
+        for i in range(n):
+            x = (i - (n - 1) / 2) * every
+            if s.rng.random() < 0.10:
+                continue
+            s.hole((x, 1.15, depth / 2), (2.7, 2.5, depth), arch=0.35, k=0.03)
+            open_ = s.rng.random() < 0.72
+            if open_:
+                wares(s, x, 0.75, 0.95)
+                for q in (-1, 1):
+                    s.beam((x + q * 1.62, 1.2, -0.05), (0.42, 2.3, 0.05), 0, s_paint(s), uv='full')
+                if s.rng.random() < 0.75:
+                    aw = 'Awning' if s.rng.random() < 0.6 else 'Reed'
+                    s.beam((x, 2.62, -0.85), (3.0, 0.05, 1.9), 0, aw, tilt=-9, uv='full' if aw == 'Awning' else None)
+                    for q in (-1, 1):
+                        s.beam((x + q * 1.38, 1.2, -1.7), (0.08, 2.5, 0.08), 0)
+            else:                                              # shut: planks over it
+                for j in range(6):
+                    s.beam((x - 1.15 + 0.46 * j, 1.15, 0.10 + s.rng.uniform(0, 0.04)), (0.43, 2.45, 0.05), 0, 'Wood', roll=s.rng.normal(0, 1.2))
+    elif face == 'stone':
+        for i in range(int(L / 7)):
+            x = -X + 3.5 + i * 7
+            s.box((x, h * 0.42, 0.05), (1.0, h * 0.95, 0.9), mat='RiverStone', r=0.10, tilt=5)
+        for i in range(int(L / 9)):                            # drains with the marks of water under them
+            x = -X + 6.5 + i * 9
+            s.hole((x, h * 0.45, 0.2), (0.35, 0.4, 1.0), arch=1.0, k=0.03)
+
+
+def steps(s, w, run, h, ramp=False, wall=0.55):
+    """A street of steps going up to the north between two cheeks of stone; ramp: the ground itself climbs, for cars."""
+    if not ramp:
+        n = max(2, int(round(h / 0.19)))
+        for i in range(n):
+            top = h * (i + 1) / n
+            z = run * (i + 0.5) / n
+            s.box((0, top / 2 - 0.3, z), (w, top + 0.6, run / n + 0.12), mat='Paving', r=0.03, k=0.02)
+    for q in (-1, 1):
+        s.wall((q * w / 2, -0.1), (q * w / 2, run + 0.2), h + wall, t=0.95, top=0.85, mat='RiverStone', wave=0.02, r=0.06)
+
+
+def side_stair(s, h, run=6.0, w=1.5, landing=1.6):
+    """A stair of stone along a wall, going up to the east."""
+    s.stairs((-run / 2, 0), (run / 2, 0), 0, h, w=w, mat='RiverStone', rise=0.22)
+    s.box((run / 2 + landing / 2, h / 2 - 0.3, 0), (landing, h + 0.6, w), mat='RiverStone', r=0.05)
+
+
+def road_bridge(s, L=14.0, w=6.5, deep=3.5):
+    """The road over the dry canal: a slab of concrete on two piers, its rails half gone."""
+    s.box((0, -0.16, 0), (w, 0.44, L), mat='WarConcrete', r=0.04)
+    for z in (-2.3, 2.3):
+        s.box((0, -deep / 2 - 0.3, z), (w - 0.8, deep, 0.8), mat='WarConcrete', r=0.06)
+    for q in (-1, 1):
+        s.wall((q * (w / 2 - 0.15), -L / 2), (q * (w / 2 - 0.15), L / 2), 0.95, t=0.24, top=0.24, y0=-0.1, mat='WarConcrete', ruin=0.35, wave=0.0, r=0.03)
+    s.blast((w / 2 - 0.4, 0.1, 1.0), 1.1, soot=0.6)
+
+
+def broken_bridge(s, L=13.0, w=4.6, deep=3.5):
+    """The old stone bridge, blown up in the middle; one climbs down over it, or goes over on two planks."""
+    s.box((0, -0.10, 0), (w, 0.6, L), mat='Paving', r=0.05)
+    s.box((0, -deep / 2 - 0.2, 0), (w, deep + 0.6, L - 0.4), mat='RiverStone', r=0.1)
+    s.hole((0, -deep / 2 - 0.55, 0), (6.6, deep + 0.5, w + 3), 90, arch=0.9, k=0.05)
+    for q in (-1, 1):
+        s.wall((q * (w / 2 - 0.2), -L / 2), (q * (w / 2 - 0.2), L / 2), 0.95, t=0.4, top=0.34, y0=0.0, mat='RiverStone', ruin=0.45)
+    s.fallen(-w, w, -2.2, 2.0, -1.4, 3, -3.2)
+    s.heap((0.4, 0.2), 3.4, 3.2, 1.7, y=-deep)
+    for x in (-0.65, -0.2):
+        s.beam((x, 0.27, -0.1), (0.40, 0.07, 6.4), 0, 'Wood', collide=True, tilt=float(s.rng.normal(0, 0.6)))
+
+
+def closed_house(s, w, d, h=6.6, mat=None):
+    """A house nobody enters, at the edge of the map: a full front with windows, shutters and a door."""
+    mat = mat or PLASTERS[s.seed % len(PLASTERS)]
+    s.box((0, h / 2 - 0.3, 0), (w, h + 0.6, d), mat=mat, r=0.06)
+    s.hole((0, h + 0.12, 0), (w - 0.8, 0.75, d - 0.8), k=0.03)
+    X, Z = w / 2, d / 2
+    for f in range(int(h // 3.1)):
+        for q in (-1, 1):
+            n = int(w / 3.0)
+            for i in range(n):
+                x = (i - (n - 1) / 2) * 3.0
+                s.hole((x, 1.65 + 3.1 * f, q * Z), (1.0, 1.35, 0.7), k=0.03)
+                if s.rng.random() < 0.6:
+                    s.beam((x + s.rng.choice([-1, 1]) * 0.72, 1.65 + 3.1 * f, q * (Z + 0.03)), (0.5, 1.4, 0.05), 0, s_paint(s), uv='full')
+            n = int(d / 3.4)
+            for i in range(n):
+                s.hole((q * X, 1.65 + 3.1 * f, (i - (n - 1) / 2) * 3.4), (1.0, 1.35, 0.7), 90, k=0.03)
+    if s.seed % 3 == 0:
+        s.box((X * 0.4, h + 1.0, Z * 0.3), (3.2, 2.4, 3.0), mat=mat, r=0.05)
+    if s.seed % 4 == 1:
+        s.blast((s.rng.uniform(-X, X), h * 0.7, -Z), 1.4, soot=0.8)
+
+
+def collapsed(s, w=17.0, d=13.0):
+    """A block that came down altogether: slabs lying on one another, stumps of walls, ways through and under."""
+    X, Z = w / 2, d / 2
+    ring(s, -X, X, -Z, Z, 3.2, 0.45, 'WarPlaster', ruin=0.62, sides='nwse')
+    s.heap((-2.5, 1.0), 6.2, 4.6, 2.1)
+    s.heap((4.6, -2.4), 4.2, 3.6, 1.5)
+    for i, (x, y, z, yaw, tilt, a, b) in enumerate(((-3.4, 1.9, 0.6, 24, 17, 6.4, 5.0), (3.6, 1.5, -1.6, -31, -15, 5.6, 4.6), (0.6, 2.7, 1.4, 70, 9, 5.0, 4.2), (6.0, 0.9, 3.4, 12, 22, 4.2, 3.4), (-6.0, 1.1, -3.6, -14, -19, 4.0, 3.6))):
+        s.box((x, y, z), (a, 0.28, b), yaw, mat='WarConcrete', r=0.03, k=0.03, tilt=tilt)
+        for j in range(5):
+            q = np.radians(yaw)
+            u = s.rng.uniform(-a / 2, a / 2)
+            s.beam((x + u * np.cos(q) + np.sin(q) * b / 2, y - np.sin(np.radians(tilt)) * b / 2, z - u * np.sin(q) + np.cos(q) * b / 2), (0.025, 0.025, s.rng.uniform(0.5, 1.1)), yaw + s.rng.uniform(-20, 20), 'Iron', tilt=tilt + s.rng.uniform(-20, 20))
+    for x, z in ((-X + 0.4, 3.0), (2.2, Z - 0.4), (X - 0.4, -1.0)):
+        s.box((x, 1.7, z), (0.46, 4.4, 0.46), mat='WarConcrete', r=0.03)
+
+
+def garden(s, w=22.0, d=38.0):
+    """The walled garden: water channels in a cross, a basin, broken walls round it with gates south, west and east."""
+    X, Z = w / 2, d / 2
+    s.wall((-X, -Z), (X, -Z), 2.4, t=0.6, top=0.45, mat='MudBrick', ruin=0.18)
+    s.wall((X, -Z), (X, Z), 2.4, t=0.6, top=0.45, mat='MudBrick', ruin=0.40)
+    s.wall((X, Z), (-X, Z), 2.6, t=0.6, top=0.45, mat='MudBrick', ruin=0.10)
+    s.wall((-X, Z), (-X, -Z), 2.4, t=0.6, top=0.45, mat='MudBrick', ruin=0.32)
+    s.box((0, 1.5, -Z), (4.6, 3.8, 1.3), mat='CityBrick', r=0.07)
+    s.hole((0, 1.3, -Z), (2.2, 2.8, 2.4), arch=0.75, k=0.03)
+    for q in (-1, 1):
+        s.hole((q * X, 1.2, -4.0 + 3 * q), (1.9, 3.6, 1.6), 90, k=0.05)
+    zb = -5.0
+    for a, b in (((0, -Z + 1.2), (0, zb - 3.0)), ((0, zb + 3.0), (0, 8.2)), ((-X + 1.2, zb), (-3.0, zb)), ((3.0, zb), (X - 1.2, zb))):
+        a, b = np.array(a), np.array(b)
+        m, l = (a + b) / 2, np.hypot(*(b - a))
+        size = (1.5, 0.42, l) if a[0] == b[0] else (l, 0.42, 1.5)
+        s.box((m[0], 0.0, m[1]), size, mat='Paving', r=0.04)
+        s.hole((m[0], 0.24, m[1]), (0.7, 0.4, l + 0.1) if a[0] == b[0] else (l + 0.1, 0.4, 0.7), k=0.02)
+    s.box((0, 0.15, zb), (6.4, 0.85, 6.4), mat='Paving', r=0.06)
+    s.hole((0, 0.45, zb), (5.2, 0.75, 5.2), k=0.03)
+    s.mark('court', (4, 0, zb))
+
+
+def barricade(s, w=7.0):
+    """What was dragged across a street at the edge of the fighting: rubble, slabs, bags of earth."""
+    s.heap((0, 0), w * 0.62, 1.9, 1.9)
+    s.heap((w * 0.28, 0.4), w * 0.3, 1.6, 2.5)
+    s.box((-w * 0.2, 1.0, -0.4), (3.0, 0.26, 2.2), 18, mat='WarConcrete', r=0.03, tilt=38)
+    s.box((w * 0.25, 0.9, -0.9), (2.4, 0.26, 1.9), -25, mat='WarConcrete', r=0.03, tilt=48)

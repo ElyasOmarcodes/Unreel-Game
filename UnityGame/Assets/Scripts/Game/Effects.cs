@@ -12,7 +12,7 @@ namespace UA
         private static readonly List<(GameObject go, float until)> flashes = new List<(GameObject, float)>();
         private static ParticleSystem sparks, dust, blood, fire, smoke, debris;
         // the explosions: a fireball and smoke from frames rendered in Blender (a real volume), hot embers in streaks
-        private static ParticleSystem fireball, smokeCloud, embers, flames;
+        private static ParticleSystem fireball, smokeCloud, embers, flames, stones;
         private static readonly List<(Vector3 pos, float until, float next)> burning = new List<(Vector3, float, float)>();
         private static readonly List<(Transform t, Renderer r, float born)> scorches = new List<(Transform, Renderer, float)>();
         private static Material scorchMaterial;
@@ -34,6 +34,8 @@ namespace UA
             runner = root.gameObject.AddComponent<Runner>();
             tracers.Clear();
             holes.Clear();
+            throws.Clear();
+            Bursts.Reset();
             flashes.Clear();
             tracerMaterial = Resources.Load<Material>("Materials/Tracer");
             flashMaterial = Resources.Load<Material>("Materials/Flash");
@@ -59,6 +61,152 @@ namespace UA
             er.renderMode = ParticleSystemRenderMode.Stretch;
             er.velocityScale = 0.06f;
             er.lengthScale = 1f;
+            stones = MakeParticles("Stones", new Material(Shader.Find("UA/Surface")) { name = "Stones", color = Color.white }, 5f, 0.2f, 9f, 0f, Color.white, 1.7f);
+            var sr = stones.GetComponent<ParticleSystemRenderer>();
+            sr.renderMode = ParticleSystemRenderMode.Mesh;
+            sr.mesh = StoneMesh();
+            sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            sr.receiveShadows = true;
+            var sm = stones.main;
+            sm.maxParticles = 90;
+            sm.startRotation3D = true;
+            sm.startRotationX = sm.startRotationY = sm.startRotationZ = new ParticleSystem.MinMaxCurve(0f, 6.28f);
+            sm.startLifetime = new ParticleSystem.MinMaxCurve(4f, 7f);
+            var ss = stones.sizeOverLifetime;
+            ss.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0, 1), new Keyframe(0.85f, 1f), new Keyframe(1, 0)));
+            var sc = stones.colorOverLifetime;
+            sc.enabled = false;
+            var hit = stones.collision;
+            hit.enabled = true;
+            hit.type = ParticleSystemCollisionType.World;
+            hit.mode = ParticleSystemCollisionMode.Collision3D;
+            hit.quality = ParticleSystemCollisionQuality.High;
+            hit.collidesWith = World.EnvMask;
+            hit.bounce = 0.28f;
+            hit.dampen = 0.35f;
+            hit.radiusScale = 0.5f;
+            var turn = stones.rotationOverLifetime;
+            turn.enabled = true;
+            turn.separateAxes = true;
+            turn.x = turn.y = turn.z = new ParticleSystem.MinMaxCurve(3f, new AnimationCurve(new Keyframe(0, 1), new Keyframe(0.35f, 0f), new Keyframe(1, 0)), new AnimationCurve(new Keyframe(0, -1), new Keyframe(0.35f, 0f), new Keyframe(1, 0)));
+        }
+
+        /// <summary>A broken lump: a cube with its corners pushed about.</summary>
+        private static Mesh StoneMesh()
+        {
+            var rng = new System.Random(5);
+            var c = new Vector3[8];
+            for (int i = 0; i < 8; i++)
+                c[i] = new Vector3((i & 1) - 0.5f, ((i >> 1) & 1) - 0.5f, (i >> 2) - 0.5f) * (0.62f + 0.5f * (float)rng.NextDouble());
+            int[] quads = { 0, 2, 3, 1, 4, 5, 7, 6, 0, 1, 5, 4, 2, 6, 7, 3, 0, 4, 6, 2, 1, 3, 7, 5 };
+            var v = new List<Vector3>();
+            var t = new List<int>();
+            for (int f = 0; f < 24; f += 4)
+            {
+                int b = v.Count;
+                for (int k = 0; k < 4; k++) v.Add(c[quads[f + k]]);
+                t.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3 });
+            }
+            var m = new Mesh { name = "Stone" };
+            m.SetVertices(v);
+            m.SetTriangles(t, 0);
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        // ---------------------------------------------------------------- light of the place
+
+        /// <summary>The light (linear) that falls on something standing in the air there: the sun's where it is seen, and the sky's.</summary>
+        public static Color LightAt(Vector3 pos)
+        {
+            bool shade = Physics.Raycast(pos, Skies.ToSun, 60f, World.EnvMask, QueryTriggerInteraction.Ignore);
+            return Skies.SunLight * (shade ? 0.12f : 0.85f) + Skies.SkyLight;
+        }
+
+        /// <summary>How a thing of that colour (linear) looks on the screen in that light: for the materials without the film curve of the maps.</summary>
+        public static Color Seen(Color albedo, Color light, float alpha)
+        {
+            float Film(float x)
+            {
+                x *= Skies.Exposure;
+                return Mathf.Clamp01(x * (2.51f * x + 0.32f) / (x * (2.43f * x + 0.92f) + 0.23f));
+            }
+            // (the particle shaders give back 0.43 of the colour they are handed)
+            var c = new Color(Film(albedo.r * light.r), Film(albedo.g * light.g), Film(albedo.b * light.b)) * 2.3f;
+            c = new Color(Mathf.Clamp01(c.r), Mathf.Clamp01(c.g), Mathf.Clamp01(c.b)).gamma;
+            c.a = alpha;
+            return c;
+        }
+
+        private static Color lastLight;
+        private static Vector3 lastLightAt;
+        private static float lastLightTime = -9f;
+
+        /// <summary>The colour of this map's dust there (the light is looked up only when the place has changed).</summary>
+        private static Color DustColour(Vector3 pos, float alpha)
+        {
+            if (Time.time - lastLightTime > 2f || (pos - lastLightAt).sqrMagnitude > 4f)
+            {
+                lastLight = LightAt(pos);
+                lastLightAt = pos;
+                lastLightTime = Time.time;
+            }
+            return Seen(Color.Lerp(Skies.Earth, new Color(0.5f, 0.47f, 0.43f), 0.35f), lastLight, alpha);
+        }
+
+        // ---------------------------------------------------------------- things thrown out, each with its tail of dust
+
+        private static readonly List<(Vector3 pos, Vector3 vel, float born, float next, Color c)> throws = new List<(Vector3, Vector3, float, float, Color)>();
+
+        private static void Throw(Vector3 pos, int count, float speed, Color colour)
+        {
+            for (int i = 0; i < count && throws.Count < 24; i++)
+            {
+                float a = (i + Random.value) / count * Mathf.PI * 2f, up = Random.Range(0.55f, 1.25f);
+                var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * Mathf.Cos(up) + Vector3.up * Mathf.Sin(up);
+                throws.Add((pos + dir * 0.4f, dir * (speed * Random.Range(0.6f, 1.15f)), Time.time, 0f, colour));
+            }
+        }
+
+        private static void TickThrows(float now)
+        {
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            for (int i = throws.Count - 1; i >= 0; i--)
+            {
+                var (pos, vel, born, next, c) = throws[i];
+                float age = now - born;
+                var to = pos + vel * dt;
+                if (age > 1.3f || (age > 0.1f && Physics.Linecast(pos, to, World.EnvMask, QueryTriggerInteraction.Ignore))) { throws.RemoveAt(i); continue; }
+                vel += Vector3.down * (11f * dt);
+                vel *= 1f - 0.7f * dt;
+                if (now >= next)
+                {
+                    var p = new ParticleSystem.EmitParams { applyShapeToPosition = false, position = to, velocity = vel * 0.08f + Random.insideUnitSphere * 0.25f };
+                    p.startSize = Mathf.Lerp(0.34f, 0.12f, age / 1.3f);
+                    p.startLifetime = Random.Range(0.8f, 1.5f);
+                    p.startColor = new Color(c.r, c.g, c.b, c.a * Mathf.Lerp(0.75f, 0.25f, age / 1.3f));
+                    dust.Emit(p, 1);
+                    next = now + 0.022f;
+                }
+                throws[i] = (to, vel, born, next, c);
+            }
+        }
+
+        /// <summary>Stones and clods thrown out of the ground or a wall; they bounce and lie a while.</summary>
+        public static void Stones(Vector3 pos, Vector3 way, int count, float speed, float size, Color earth)
+        {
+            Ensure();
+            var p = new ParticleSystem.EmitParams { applyShapeToPosition = false };
+            for (int i = 0; i < count; i++)
+            {
+                var dir = Vector3.Slerp(way, Random.onUnitSphere, 0.55f).normalized;
+                p.position = pos + Random.insideUnitSphere * 0.3f;
+                p.velocity = dir * (speed * Random.Range(0.35f, 1.1f));
+                p.startSize = size * Random.Range(0.35f, 1.15f);
+                p.startColor = (earth * Random.Range(0.7f, 1.1f)).gamma;
+                stones.Emit(p, 1);
+            }
         }
 
         private static ParticleSystem MakeParticles(string name, Material material, float life, float size, float speed, float sizeGrow, Color color, float gravity)
@@ -130,9 +278,10 @@ namespace UA
             return ps;
         }
 
-        private static void Emit(ParticleSystem ps, Vector3 pos, Vector3 normal, int count, float spreadAngle)
+        private static void Emit(ParticleSystem ps, Vector3 pos, Vector3 normal, int count, float spreadAngle, Color? colour = null)
         {
             var p = new ParticleSystem.EmitParams { position = pos, applyShapeToPosition = false };
+            if (colour.HasValue) p.startColor = colour.Value;
             var main = ps.main;
             for (int i = 0; i < count; i++)
             {
@@ -212,13 +361,15 @@ namespace UA
         public static void Puff(Vector3 pos, Vector3 dir)
         {
             Ensure();
-            Emit(dust, pos, dir, 5, 0.5f);
+            Emit(dust, pos, dir, 5, 0.5f, DustColour(pos, 0.55f));
         }
 
         /// <summary>A heavy thing landing (the supply drop): a ring of dust thrown out along the ground, and some up.</summary>
         public static void LandingDust(Vector3 pos)
         {
             Ensure();
+            var colour = DustColour(pos + Vector3.up, 0.6f);
+            Bursts.Show(root, pos, true, 5.5f, 2.6f, Skies.Earth * 1.7f);
             var p = new ParticleSystem.EmitParams { applyShapeToPosition = false };
             for (int i = 0; i < 28; i++)
             {
@@ -227,17 +378,29 @@ namespace UA
                 p.velocity = dir * Random.Range(2.6f, 5.2f) + Vector3.up * Random.Range(0.2f, 1f);
                 p.startSize = Random.Range(0.7f, 1.3f);
                 p.startLifetime = Random.Range(1.3f, 2.2f);
-                p.startColor = new Color(0.64f, 0.6f, 0.52f, 0.65f);
+                p.startColor = colour;
                 dust.Emit(p, 1);
             }
-            Emit(dust, pos + Vector3.up * 0.5f, Vector3.up, 8, 0.8f);
+            Emit(dust, pos + Vector3.up * 0.5f, Vector3.up, 8, 0.8f, colour);
         }
 
         public static void Impact(Vector3 pos, Vector3 normal)
         {
             Ensure();
             Emit(sparks, pos + normal * 0.02f, normal, 6, 0.6f);
-            Emit(dust, pos + normal * 0.05f, normal, 3, 0.4f);
+            var colour = DustColour(pos + normal * 0.1f, 0.7f);
+            Emit(dust, pos + normal * 0.05f, normal, 3, 0.4f, colour);
+            // a jet of dust straight out of the wall, and crumbs that fall
+            var p = new ParticleSystem.EmitParams { applyShapeToPosition = false, startColor = new Color(colour.r, colour.g, colour.b, 0.5f) };
+            for (int i = 0; i < 4; i++)
+            {
+                p.position = pos + normal * (0.04f + 0.06f * i);
+                p.velocity = normal * (1.1f + 0.9f * i) + Random.insideUnitSphere * 0.3f;
+                p.startSize = 0.07f + 0.05f * i;
+                p.startLifetime = 0.35f + 0.13f * i;
+                dust.Emit(p, 1);
+            }
+            Stones(pos + normal * 0.05f, normal, 2, 3.2f, 0.035f, Skies.Earth);
             BulletHole(pos, normal);
         }
 
@@ -345,48 +508,47 @@ namespace UA
         /// <summary>Grenade blast: fireball, hot embers, smoke, dust along the ground, a flash, a scorch mark, the boom and a shake.</summary>
         public static void Explosion(Vector3 pos) => Blast(pos, 1f, false);
 
-        /// <summary>A fuel drum (kind 2: bigger, and it burns on a while) or a C4 charge (kind 3).</summary>
-        public static void BigExplosion(Vector3 pos, int kind) => Blast(pos, kind == 2 ? 1.7f : 1.5f, kind == 2);
+        /// <summary>A fuel drum (kind 2: bigger, and it burns on a while), a C4 charge (kind 3) or a bomb from the air (kind 4).</summary>
+        public static void BigExplosion(Vector3 pos, int kind) => Blast(pos, kind == 4 ? 2.1f : kind == 2 ? 1.6f : 1.45f, kind == 2 || kind == 4);
 
         private static void Blast(Vector3 pos, float scale, bool burns)
         {
             Ensure();
-            if (fireball != null)
-            {
-                // several balls of fire at once, a little apart, each turned its own way: no two blasts alike
-                int balls = Mathf.RoundToInt(4 * scale);
-                var p = new ParticleSystem.EmitParams { applyShapeToPosition = false };
-                for (int i = 0; i < balls; i++)
-                {
-                    p.position = pos + Vector3.up * (0.6f * scale) + Random.insideUnitSphere * 0.7f * scale;
-                    p.velocity = (Vector3.up * Random.Range(0.6f, 1.6f) + Random.insideUnitSphere * 1.2f) * scale;
-                    p.startSize = Random.Range(2.4f, 3.6f) * scale;
-                    fireball.Emit(p, 1);
-                }
-            }
-            else Emit(fire, pos + Vector3.up * 0.3f, Vector3.up, 26, 1f);
+            var foot = pos;
+            bool ground = Physics.Raycast(pos + Vector3.up * 0.4f, Vector3.down, out var under, 2.5f, World.EnvMask, QueryTriggerInteraction.Ignore);
+            if (ground) foot = under.point;
+            var earth = Skies.Earth;
+            // the simulated burst: the fire with its smoke, and round it the earth thrown up
+            bool simulated = Bursts.Show(root, foot, false, 5.4f * scale, 2.7f * Mathf.Sqrt(scale), Color.white);
+            if (simulated && ground) Bursts.Show(root, foot + new Vector3(0.05f, 0f, 0.05f), true, 6.4f * scale, 2.5f * Mathf.Sqrt(scale), earth * 1.55f);
+            if (!simulated) Emit(fire, pos + Vector3.up * 0.3f, Vector3.up, 26, 1f);
+            var light0 = LightAt(foot + Vector3.up * 2f);
             if (smokeCloud != null)
             {
-                var p = new ParticleSystem.EmitParams { applyShapeToPosition = false };
-                for (int i = 0; i < Mathf.RoundToInt(7 * scale); i++)
+                // what hangs in the air after it
+                var p = new ParticleSystem.EmitParams { applyShapeToPosition = false, startColor = Seen(new Color(0.16f, 0.15f, 0.14f), light0, 0.42f) };
+                for (int i = 0; i < Mathf.RoundToInt(3 * scale); i++)
                 {
-                    p.position = pos + Vector3.up * (0.9f * scale) + Random.insideUnitSphere * 1.1f * scale;
-                    p.velocity = Vector3.up * Random.Range(0.8f, 1.8f) + Random.insideUnitSphere * 0.6f;
-                    p.startSize = Random.Range(2.8f, 4.2f) * scale;
+                    p.position = foot + Vector3.up * (1.9f * scale) + Random.insideUnitSphere * 1.0f * scale;
+                    p.velocity = Vector3.up * Random.Range(0.5f, 1.1f) + Random.insideUnitSphere * 0.5f;
+                    p.startSize = Random.Range(2.6f, 3.8f) * scale;
+                    p.startLifetime = Random.Range(5f, 8f);
                     smokeCloud.Emit(p, 1);
                 }
             }
-            else Emit(smoke, pos + Vector3.up * 0.6f, Vector3.up, 14, 0.7f);
-            Emit(embers, pos + Vector3.up * 0.3f, Vector3.up, Mathf.RoundToInt(45 * scale), 0.9f);
-            Emit(debris, pos + Vector3.up * 0.2f, Vector3.up, Mathf.RoundToInt(30 * scale), 0.85f);
+            Emit(embers, pos + Vector3.up * 0.3f, Vector3.up, Mathf.RoundToInt(34 * scale), 0.9f);
+            Emit(debris, pos + Vector3.up * 0.2f, Vector3.up, Mathf.RoundToInt(16 * scale), 0.85f);
+            var tail = Seen(earth, light0, 0.8f);
+            Throw(foot + Vector3.up * 0.2f, Mathf.RoundToInt(7 * scale), 11f * Mathf.Sqrt(scale), tail);
+            if (ground) Stones(foot + Vector3.up * 0.25f, Vector3.up, Mathf.RoundToInt(14 * scale), 10f * Mathf.Sqrt(scale), 0.17f, earth);
             // the blast throws the dust of the ground outwards along it
-            var dp = new ParticleSystem.EmitParams { applyShapeToPosition = false };
-            for (int i = 0; i < Mathf.RoundToInt(22 * scale); i++)
+            var dp = new ParticleSystem.EmitParams { applyShapeToPosition = false, startColor = new Color(tail.r, tail.g, tail.b, 0.45f) };
+            for (int i = 0; ground && i < Mathf.RoundToInt(18 * scale); i++)
             {
                 var dir = Quaternion.Euler(0, Random.Range(0f, 360f), 0) * Vector3.forward;
-                dp.position = pos + Vector3.up * 0.15f + dir * 0.4f;
-                dp.velocity = (dir * Random.Range(4f, 9f) + Vector3.up * Random.Range(0.2f, 1.2f)) * scale;
-                dp.startSize = Random.Range(0.8f, 1.6f) * scale;
+                dp.position = foot + Vector3.up * 0.15f + dir * 0.4f;
+                dp.velocity = (dir * Random.Range(4f, 9f) + Vector3.up * Random.Range(0.2f, 1.0f)) * scale;
+                dp.startSize = Random.Range(0.8f, 1.5f) * scale;
                 dust.Emit(dp, 1);
             }
             Scorch(pos, 2.6f * scale);
@@ -398,7 +560,7 @@ namespace UA
             light.type = LightType.Point;
             light.color = new Color(1f, 0.66f, 0.35f);
             light.range = 16f * scale;
-            light.intensity = 9f;
+            light.intensity = 7f;
             light.shadows = LightShadows.None;
             blasts.Add((light, Time.time, Time.time + 0.45f * scale));
             Sfx.PlayAt(Sfx.Has("explosion_b5") ? "explosion_b5" : "explosion", pos, 1f, scale > 1f ? Random.Range(0.8f, 0.88f) : Random.Range(0.94f, 1.04f));
@@ -453,6 +615,8 @@ namespace UA
         {
             float now = Time.time;
             FadeHoles(now);
+            Bursts.Tick();
+            TickThrows(now);
             // a drum burns on for a while: small flames licking up and a thin column of smoke
             for (int i = burning.Count - 1; i >= 0; i--)
             {
@@ -486,7 +650,7 @@ namespace UA
                 if (b.light == null) { blasts.RemoveAt(i); continue; }
                 if (now >= b.until) { Object.Destroy(b.light.gameObject); blasts.RemoveAt(i); continue; }
                 float k = (now - b.start) / (b.until - b.start);
-                b.light.intensity = 9f * (1f - k) * (1f - k) * (0.85f + 0.15f * Mathf.PerlinNoise(now * 30f, 0f));
+                b.light.intensity = 7f * (1f - k) * (1f - k) * (0.85f + 0.15f * Mathf.PerlinNoise(now * 30f, 0f));
             }
             foreach (var t in tracers)
                 if (t.Line.enabled && now > t.Until) t.Line.enabled = false;

@@ -643,6 +643,27 @@ def pieces(m, cell, extra=None):
         yield (u // 10000 - 50, u // 100 % 100 - 50), int(u % 100), {**{n: m[n] for n in ('p', 'n', 'uv', 'c')}, 'f': m['f'][q]}
 
 
+def plant(f, trees, height, play):
+    """Trees: a few of each kind, stood many times."""
+    kinds = {}
+    for kind, x, z, yaw, s in trees:
+        v = int(abs(x * 13 + z * 7)) % (1 if kind in ('chinar', 'dead') else 3)
+        name = f'{kind}_{v}'
+        if name not in kinds:
+            info = None
+            for lod in (0, 1):
+                ms, Ht, Rd = plants.tree(kind, v + 1, lod)
+                for mat, m in ms:
+                    f.mesh(f'{name}_{lod}_{mat}', m, mat, lod=lod, group=name, collide=False, model=name)
+            kinds[name] = (Ht, Rd)
+            f.info['models'].append(dict(name=name, size=[2 * Rd, Ht, 2 * Rd]))
+        Ht, Rd = kinds[name]
+        y = height(x, z)
+        thick = dict(poplar=0.75, dead=0.0).get(kind, 0.8)
+        crown = [Ht * 0.55 * s, min(Rd * 0.95, Ht * 0.42) * s, thick] if kind != 'poplar' else [Ht * 0.6 * s, Rd * 1.3 * s, thick]
+        f.info['places'].append(dict(model=name, at=[x, y - 0.05, z], yaw=yaw, scale=s, tree=True, crown=crown, trunk=[dict(chinar=0.75, poplar=0.22, mulberry=0.26).get(kind, 0.18) * s, (Ht * 0.3 if kind != 'poplar' else Ht * 0.8) * s], far=max(abs(x), abs(z)) > play + 6))
+
+
 def write(R):
     f = MapFile()
     CELL = 24.0
@@ -668,24 +689,7 @@ def write(R):
                          f=np.concatenate([np.stack([i, i + n, i + n + 1], 1), np.stack([i, i + n + 1, i + 1], 1)])), 'Water', lod=-1, collide=False, cast=False)
     for (a, b), m in R['grass'].items():
         f.mesh(f'Grass_{a}_{b}', m.out(), 'Leaves', lod=2, group=f'g{a}_{b}', collide=False, cast=False)
-    # trees: a few of each kind, stood many times
-    kinds = {}
-    for kind, x, z, yaw, s in R['trees']:
-        v = int(abs(x * 13 + z * 7)) % (1 if kind in ('chinar', 'dead') else 3)
-        name = f'{kind}_{v}'
-        if name not in kinds:
-            info = None
-            for lod in (0, 1):
-                ms, Ht, Rd = plants.tree(kind, v + 1, lod)
-                for mat, m in ms:
-                    f.mesh(f'{name}_{lod}_{mat}', m, mat, lod=lod, group=name, collide=False, model=name)
-            kinds[name] = (Ht, Rd)
-            f.info['models'].append(dict(name=name, size=[2 * Rd, Ht, 2 * Rd]))
-        Ht, Rd = kinds[name]
-        y = float(lie(x, z)) if max(abs(x), abs(z)) > HALF else float(ground(x, z))
-        thick = dict(poplar=0.75, dead=0.0).get(kind, 0.8)
-        crown = [Ht * 0.55 * s, min(Rd * 0.95, Ht * 0.42) * s, thick] if kind != 'poplar' else [Ht * 0.6 * s, Rd * 1.3 * s, thick]
-        f.info['places'].append(dict(model=name, at=[x, y - 0.05, z], yaw=yaw, scale=s, tree=True, crown=crown, trunk=[dict(chinar=0.75, poplar=0.22, mulberry=0.26).get(kind, 0.18) * s, (Ht * 0.3 if kind != 'poplar' else Ht * 0.8) * s], far=max(abs(x), abs(z)) > PLAY + 6))
+    plant(f, R['trees'], lambda x, z: float(lie(x, z)) if max(abs(x), abs(z)) > HALF else float(ground(x, z)), PLAY)
     # things
     rng = np.random.default_rng(5)
     for b in R['built']:

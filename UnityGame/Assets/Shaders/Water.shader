@@ -1,6 +1,5 @@
 // Water for phones: opaque (no sorting, no refraction), small moving waves made from a few sine waves in
-// world space (no texture), the sky mirrored at grazing angles (a small panorama of a lakeside sky, darkened
-// with the ambient light so the night water stays dark), a bright glint of the sun, fog.
+// world space (no texture), the map's own sky mirrored at grazing angles, a bright glint of the sun, fog.
 Shader "UA/Water"
 {
     Properties
@@ -11,8 +10,6 @@ Shader "UA/Water"
         _Speed ("Wave speed", Float) = 1
         _Strength ("Wave height", Float) = 0.3
         _Flow ("Flow (x, z direction, speed)", Vector) = (0, 0, 0, 0)
-        _Sky ("Sky panorama (equirectangular)", 2D) = "white" {}
-        _SkyAmount ("Sky panorama amount", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -32,8 +29,6 @@ Shader "UA/Water"
             fixed4 _Deep, _Shallow;
             float _Scale, _Speed, _Strength;
             float4 _Flow;
-            sampler2D _Sky;
-            float _SkyAmount;
 
             struct v2f
             {
@@ -66,11 +61,18 @@ Shader "UA/Water"
                 // running water (channels, cascades): the whole wave pattern drifts downstream
                 float2 p = (i.world.xz - _Flow.xy * _Flow.z * _Time.y) * _Scale;
                 float t = _Time.y * _Speed;
-                float2 g = Wave(p, float2(0.8, 0.6), 0.9, 0.05, t)
-                         + Wave(p, float2(-0.45, 0.89), 1.7, 0.03, t)
-                         + Wave(p, float2(0.97, -0.24), 3.1, 0.016, t)
-                         + Wave(p, float2(-0.7, -0.71), 5.3, 0.009, t)
-                         + Wave(p, float2(0.2, 0.98), 8.9, 0.005, t);
+                // the waves run into each other: bent by slower ones, they never line up as stripes
+                float2 q = p + 0.55 * float2(sin(p.y * 0.83 + t * 0.55) + 0.6 * sin(p.x * 0.41 + p.y * 1.7 - t * 0.4),
+                                             sin(p.x * 0.71 - t * 0.47) + 0.6 * sin(p.y * 0.37 - p.x * 1.9 + t * 0.5));
+                float2 r2 = q + 0.16 * float2(sin(q.y * 3.7 + t), sin(q.x * 4.3 - t * 1.2));
+                // far away the small ones are too fine to see one by one
+                float far = distance(_WorldSpaceCameraPos, i.world) * _Scale;
+                float2 g = Wave(q, float2(0.8, 0.6), 0.9, 0.040, t)
+                         + Wave(q, float2(-0.45, 0.89), 1.7, 0.026, t)
+                         + Wave(r2, float2(0.97, -0.24), 3.1, 0.015, t) / (1 + far * 0.03)
+                         + Wave(r2, float2(-0.7, -0.71), 5.3, 0.009, t) / (1 + far * 0.06)
+                         + Wave(r2, float2(0.2, 0.98), 8.9, 0.005, t) / (1 + far * 0.12);
+                g /= 1 + far * 0.012;
                 float3 n = normalize(float3(-g.x * _Strength * 10, 1, -g.y * _Strength * 10));
                 float3 view = normalize(_WorldSpaceCameraPos - i.world);
                 float3 light = normalize(_WorldSpaceLightPos0.xyz);
@@ -84,11 +86,11 @@ Shader "UA/Water"
                 half3 skyLight = ShadeSH9(half4(0, 1, 0, 1)) * lit.sky;
                 body *= skyLight * 1.1 + _LightColor0.rgb * (saturate(dot(n, light)) * 0.35 * sun);
                 fixed3 sky = lerp(skyLight, _UAFogColor.rgb, 0.5) * 1.1;
-                // the panorama in the reflected direction (upper half), lit like the scene's sky
+                // the sky of this map, mirrored (the same picture the surfaces reflect)
                 float3 r = reflect(-view, n);
-                float2 uv = float2(atan2(r.x, r.z) * 0.15915 + 0.5, asin(clamp(r.y, 0.0, 1.0)) * 0.31831 + 0.5);
-                fixed3 pano = tex2D(_Sky, uv).rgb * (skyLight * 1.7 + 0.02);
-                sky = lerp(sky, pano, _SkyAmount);
+                r.y = abs(r.y) + 0.02;
+                half4 mirror = UNITY_SAMPLE_TEXCUBE_LOD(unity_SpecCube0, r, 0.5);
+                sky = lerp(sky, DecodeHDR(mirror, unity_SpecCube0_HDR) * lerp(0.35, 1.0, lit.sky), 0.85);
                 float glint = pow(saturate(dot(reflect(-light, n), view)), 180) * 2.5;
                 half3 c = lerp(body, sky, saturate(fresnel)) + _LightColor0.rgb * (glint * sun);
                 return fixed4(UAFinish(c, i.world), 1);

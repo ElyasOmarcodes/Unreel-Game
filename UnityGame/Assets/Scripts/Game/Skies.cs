@@ -67,8 +67,17 @@ namespace UA
         /// <summary>The direction towards the sun of a look.</summary>
         public static Vector3 SunDirection(Look look) => Quaternion.Euler(-look.Height, look.Azimuth, 0f) * Vector3.forward;
 
+        /// <summary>The light of the look that is on: the sun's, the sky's on a level surface (linear), the exposure, the colour of the earth here.</summary>
+        public static Color SunLight = new Color(2.7f, 2.5f, 2.2f), SkyLight = new Color(0.6f, 0.7f, 0.9f), Earth = new Color(0.45f, 0.38f, 0.29f);
+        public static Vector3 ToSun = Vector3.up;
+        public static float Exposure = 0.5f;
+
         public static void Apply(Look look, Light sun, Material skybox, int preset)
         {
+            SunLight = look.Sun * look.Power;
+            Earth = look.Ground;
+            ToSun = SunDirection(look);
+            Exposure = look.Exposure;
             var info = Info(look.Sky);
             var toSun = SunDirection(look);
             if (sun != null)
@@ -134,6 +143,7 @@ namespace UA
             RenderSettings.ambientMode = AmbientMode.Custom;
             RenderSettings.ambientProbe = probe;
             RenderSettings.ambientLight = Radiance(new Vector3(0.3f, 0.9f, 0.3f).normalized);   // for the old materials
+            SkyLight = RenderSettings.ambientLight;
             RenderSettings.ambientSkyColor = RenderSettings.ambientLight;
             RenderSettings.ambientEquatorColor = RenderSettings.ambientLight * 0.8f;
 

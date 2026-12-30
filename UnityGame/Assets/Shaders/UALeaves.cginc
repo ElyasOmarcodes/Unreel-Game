@@ -21,7 +21,7 @@ inline half4 LightingUALeaf(SurfaceOutputStandard s, half3 viewDir, UnityGI gi)
     half ndl = dot(s.Normal, gi.light.dir);
     half diff = saturate((ndl + _Wrap) / (1.0h + _Wrap));
     half behind = saturate(dot(viewDir, -gi.light.dir));
-    half3 through = s.Albedo * half3(1.25h, 1.15h, 0.45h) * (_Through * (0.35h + behind * behind * 1.4h));
+    half3 through = s.Albedo * half3(1.10h, 1.10h, 0.60h) * (_Through * (0.35h + behind * behind * 1.4h));
     half4 c;
     c.rgb = s.Albedo * (gi.light.color * diff + gi.indirect.diffuse) + through * gi.light.color * s.Occlusion;
     c.a = s.Alpha;

@@ -193,7 +193,7 @@ public static class MapImporter
         ["Kahgel"] = ("Kahgel", 3f, "MudBrick", 2f), ["Pakhsa"] = ("Pakhsa", 4.5f, "Pakhsa", 2.8f), ["MudBrick"] = ("MudBrick", 2f, "Kahgel", 3f), ["RiverStone"] = ("RiverStone", 3f, "Pakhsa", 4f),
         ["MudRoof"] = ("MudRoof", 4f, "Dust", 3f), ["Rubble"] = ("Pakhsa", 2.6f, "Dust", 3f), ["WarPlaster"] = ("WarPlaster", 3.5f, "MudBrick", 2f), ["WarConcrete"] = ("WarConcrete", 4f, "Dust", 3f),
         ["Paving"] = ("Paving", 3f, "Dust", 3f), ["Peaks"] = ("Hillside", 1f, "Snow", 1f),
-        ["PlasterBlue"] = ("WarPlaster", 3.5f, "MudBrick", 2f), ["PlasterOchre"] = ("WarPlaster", 3.5f, "MudBrick", 2f), ["PlasterRose"] = ("WarPlaster", 3.5f, "MudBrick", 2f), ["CityBrick"] = ("MudBrick", 1.7f, "WarPlaster", 3f),
+        ["Plaster"] = ("Plaster", 3f, "WarPlaster", 3.5f), ["PlasterBlue"] = ("Plaster", 3f, "WarPlaster", 3.5f), ["PlasterOchre"] = ("Plaster", 3f, "WarPlaster", 3.5f), ["PlasterRose"] = ("Plaster", 3f, "WarPlaster", 3.5f), ["CityBrick"] = ("MudBrick", 1.7f, "WarPlaster", 3f),
     };
     // the washes of colour on the city's plaster (linear)
     private static readonly Dictionary<string, Color> Tints = new Dictionary<string, Color>
@@ -206,6 +206,9 @@ public static class MapImporter
         ["Wood"] = ("OldWood", 2.6f, 0.18f), ["Reed"] = ("OldWood", 1.3f, 0.05f), ["Door"] = ("Door", 1f, 0.22f), ["DoorBlue"] = ("DoorBlue", 1f, 0.28f), ["DoorGreen"] = ("DoorGreen", 1f, 0.28f), ["Carpet"] = ("Carpet", 1f, 0.05f),
         ["Floor"] = ("Dust", 3f, 0.05f), ["Cloth"] = ("Cloth", 1f, 0.06f), ["Awning"] = ("Awning", 1f, 0.06f), ["Hills"] = ("Hillside", 1f, 0.05f), ["Bark"] = ("Bark", 1.6f, 0.08f), ["Props"] = ("Props", 1f, 0.3f),
     };
+
+    /// <summary>What the ground is made of where its picture's alpha says so: weeds, or a city's paving.</summary>
+    private static string secondGrain = "Weeds";
 
     private static Material MakeMaterial(string map, string name)
     {
@@ -224,11 +227,11 @@ public static class MapImporter
             m.mainTexture = Pic(map + "_ground", map + "_ground_a");
             m.SetTexture("_GrainA", Pic("Dust"));
             m.SetTexture("_GrainAN", Pic("Dust_n"));
-            m.SetTexture("_GrainB", Pic("Weeds"));
-            m.SetTexture("_GrainBN", Pic("Weeds_n"));
-            m.SetVector("_Tiles", new Vector4(3f, 2.5f, 0.9f, 1.1f));
+            m.SetTexture("_GrainB", Pic(secondGrain));
+            m.SetTexture("_GrainBN", Pic(secondGrain + "_n"));
+            m.SetVector("_Tiles", new Vector4(3f, secondGrain == "Paving" ? 3f : 2.5f, 0.9f, 1.1f));
             m.SetVector("_MeanA", OverMean("Dust"));
-            m.SetVector("_MeanB", OverMean("Weeds"));
+            m.SetVector("_MeanB", OverMean(secondGrain));
             m.SetFloat("_Smooth", 0.06f);
         }
         else if (name == "Leaves")
@@ -426,7 +429,30 @@ public static class MapImporter
             var at = V(p.at);
             if (p.kind != "lamp" && Physics.Raycast(at + Vector3.up * 1.6f, Vector3.down, out var hit, 5f, World.EnvMask, QueryTriggerInteraction.Ignore)) at = hit.point;
             if (p.kind == "ammo") Obstacles.AmmoCrate(supply, at, p.yaw);
-            else if (p.kind == "bags") Obstacles.SandbagBunker(supply, at, p.yaw);
+            else if (p.kind == "bags")
+            {
+                // laid on the ground as it runs: turned to its slope, and a little into it, so nothing hangs in the air
+                Vector3 normal = Vector3.zero, foot = at;
+                float gap = 0f;
+                var around = new List<Vector3>();
+                for (int i = 0; i < 12; i++)
+                    if (Physics.Raycast(at + Quaternion.Euler(0f, i * 30f, 0f) * new Vector3(0f, 1.6f, 1.7f), Vector3.down, out var side, 4f, World.EnvMask, QueryTriggerInteraction.Ignore))
+                    {
+                        normal += side.normal;
+                        around.Add(side.point);
+                    }
+                int before = supply.childCount;
+                Obstacles.SandbagBunker(supply, at, p.yaw);
+                if (around.Count > 5 && normal.normalized.y > 0.8f && supply.childCount > before)
+                {
+                    normal.Normalize();
+                    foreach (var q in around) gap = Mathf.Max(gap, Vector3.Dot(at - q, normal));
+                    var made = supply.GetChild(supply.childCount - 1);
+                    made.rotation = Quaternion.FromToRotation(Vector3.up, normal) * made.rotation;
+                    made.position = foot - normal * Mathf.Min(gap * 0.7f + 0.03f, 0.35f);
+                    Physics.SyncTransforms();
+                }
+            }
             else if (p.kind == "lamp") NightLights.Lamp(supply, at, new Vector3(0.17f, 0.25f, 0.17f), night, 2.4f);
         }
 
@@ -448,8 +474,9 @@ public static class MapImporter
     /// <summary>Al-Zahra's boards, near a spot, read from a side.</summary>
     public delegate bool Spawnable(Vector3 at);
 
-    public static MapLayout Build(string map, string title, (float x, float z, Vector3 readers, string arabic, string english)[] boards, Func<Vector3, bool> spawn, float far = 1150f)
+    public static MapLayout Build(string map, string title, (float x, float z, Vector3 readers, string arabic, string english)[] boards, Func<Vector3, bool> spawn, float far = 1150f, string grain = "Weeds")
     {
+        secondGrain = grain;
         var night = new List<Renderer>();
         var own = new HashSet<Renderer>();
         var data = Read(map);

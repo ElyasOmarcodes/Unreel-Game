@@ -28,6 +28,7 @@ class Land:
         self.H = np.zeros_like(self.X)
         self.holes = []           # f(x, z) -> metres inside a hole (> 0: no ground)
         self.dense = []           # places that need close points (x, z, r)
+        self.sheer = None         # height of a step (m) that is an edge, not a slope: points along both its sides
 
     def set(self, f):
         self.H = f(self.X, self.Z).astype(float)
@@ -57,6 +58,16 @@ class Land:
         pick[::coarse, ::coarse] = True
         pick[0, ::4] = pick[-1, ::4] = pick[::4, 0] = pick[::4, -1] = True
         pick[0, -1] = pick[-1, 0] = pick[-1, -1] = True
+        if self.sheer:
+            for ax in (0, 1):
+                H = self.H if ax == 1 else self.H.T
+                e = np.abs(np.diff(H, axis=1)) > self.sheer                       # [along, across]
+                ends = e & ~(np.roll(e, 1, 0) & np.roll(e, -1, 0))
+                e &= (np.arange(n) % 3 == 0)[:, None] | ends
+                both = np.zeros((n, n), bool)
+                both[:, :-1] |= e
+                both[:, 1:] |= e
+                pick |= both if ax == 1 else both.T
         inner = np.zeros((n, n))
         for f in self.holes:
             inner = np.maximum(inner, 0) if False else np.maximum(inner, f(self.X, self.Z))
@@ -111,14 +122,14 @@ class Land:
         return dict(p=p.astype(np.float32), n=nn.astype(np.float32), uv=uv.astype(np.float32), c=np.tile(np.array([[0, 0, 1, 0]], np.float32), (len(p), 1)), f=f)
 
 
-def far_land(height, inner, outer, fine=(), tile=60.0, sink=0.12):
+def far_land(height, inner, outer, fine=(), tile=60.0, sink=0.12, grow=1.16):
     """The country round the map: a wide net, closer near the map and along 'fine' stretches (axis, from, to, step)."""
     def axis(k):
         a = [inner - 2.0]
         s = 5.0
         while a[-1] < outer:
             a.append(a[-1] + s)
-            s *= 1.16
+            s *= grow
         side = np.array(a)
         mid = np.arange(-inner + 2.0, inner - 1.99, 12.0)
         v = np.concatenate([-side[::-1], mid, side])

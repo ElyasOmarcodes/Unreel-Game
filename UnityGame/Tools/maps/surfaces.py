@@ -21,8 +21,9 @@ S = dict(
     Weeds=(1024, 2.5, 0.32, None, 1.0),
     MudRoof=(1024, 4.0, 0.16, (0.650, 0.560, 0.440), 1.0),
     WarPlaster=(1024, 3.5, 0.3, None, 0.25),
+    Plaster=(1024, 3.0, 0.15, (0.800, 0.775, 0.720), 1.0),
     WarConcrete=(1024, 4.0, 0.17, None, 1.0),
-    Paving=(1024, 3.0, 0.26, None, 0.3),
+    Paving=(1024, 3.0, 0.26, (0.605, 0.560, 0.485), 0.3),
     Bark=(512, 1.6, 0.45, None, 1.0),
     OldWood=(1024, 2.6, 0.26, (0.415, 0.345, 0.275), 1.0),
     Hillside=(1024, 60.0, 0.42, (0.60, 0.515, 0.41), 1.0),
@@ -116,6 +117,10 @@ if not ONLY or 'Leaves' in ONLY:
         x, y = (i % 2) * 512, (i // 2) * 512
         put(cut_out('Tufts', (x, y, x + 512, y + 512)), 1024 + x, 1024 + (i // 2) * 340, 512, 340)
     put(cut_out('Wheat'), 1024, 1024 + 680, 1024, 344, 2)
+    # what grows on the ground is dry country grass: never a brighter green than the trees over it
+    g = sheet[1024:1024 + 680, 1024:, :3]
+    grey = (g @ np.array([0.114, 0.587, 0.299], np.float32))[..., None]
+    sheet[1024:1024 + 680, 1024:, :3] = (g * 0.62 + grey * 0.38 * np.array([0.86, 0.98, 1.03], np.float32)) * 0.86
     c, a = sheet[..., :3], sheet[..., 3]
     # dust on the leaves: less green, a little warmer and lighter; the colour runs on under the holes (no dark rims)
     solid = a > 0.35

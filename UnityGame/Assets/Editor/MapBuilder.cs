@@ -51,7 +51,7 @@ public static class MapBuilder
         // out (LightVolume). For a quick look only the maps asked for are built (UA_LOOK, see CiBuild).
         var makers = new (string name, System.Func<MapLayout> build)[]   // the order of MatchConfig.MapNames
         {
-            ("steelcity", CityLordBuilder.Build), ("zahra", ZahraBuilder.Build), ("village", Kalay), ("oldtown", TownBuilder.Build), ("hill", HillVillageBuilder.Build),
+            ("steelcity", CityLordBuilder.Build), ("zahra", ZahraBuilder.Build), ("village", Kalay), ("oldtown", Shahr), ("hill", HillVillageBuilder.Build),
         };
         var layouts = new MapLayout[makers.Length];
         for (int i = 0; i < makers.Length; i++)
@@ -109,6 +109,18 @@ public static class MapBuilder
             (-19f, -11.5f, new Vector3(-12f, 0, -9f), "الكاريز", "THE KAREZ"), (45f, 42f, new Vector3(36f, 0, 37f), "تل برج المراقبة", "THE WATCHTOWER HILL"),
             (-22f, 60f, new Vector3(-20f, 0, 50f), "البستان", "THE ORCHARD"),
         }, p => Mathf.Abs(p.z - Stream(p.x)) > 7f);
+    }
+
+    /// <summary>Shahr-e Kohna, the old city on its four terraces (Tools/maps/city.py).</summary>
+    private static MapLayout Shahr()
+    {
+        return MapImporter.Build("City", "OLD CITY", new[]
+        {
+            (-4.2f, 2.2f, new Vector3(8f, 0, 0f), "السوق المسقوف", "THE COVERED BAZAAR"), (38.4f, 3.4f, new Vector3(30f, 0, 0f), "الخان", "THE CARAVANSERAI"),
+            (-12f, 60.5f, new Vector3(-4f, 0, 55f), "القلعة", "THE CITADEL"), (13.6f, 44.2f, new Vector3(10f, 0, 36f), "الحديقة", "THE GARDEN"),
+            (30f, -46.6f, new Vector3(33f, 0, -38f), "القناة الجافة", "THE DRY CANAL"), (-60.4f, -42.6f, new Vector3(-52f, 0, -46f), "السينما", "THE CINEMA"),
+            (-43.4f, 37.6f, new Vector3(-40f, 0, 33f), "الصهريج", "THE CISTERN"),
+        }, p => p.z > -48.5f || p.z < -61.5f, grain: "Paving");
     }
 
     /// <summary>A bare floor in place of a map that is left out of a quick look.</summary>

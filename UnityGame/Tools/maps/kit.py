@@ -76,7 +76,7 @@ def turn(yaw):
 
 
 # materials of a mesh, by number (the names go out with the map)
-MATERIALS = ['Kahgel', 'Pakhsa', 'MudBrick', 'RiverStone', 'MudRoof', 'Rubble', 'WarPlaster', 'WarConcrete', 'Paving', 'Wood', 'Door', 'Carpet', 'Floor', 'Cloth', 'Reed', 'Iron', 'DoorBlue', 'DoorGreen', 'Awning', 'PlasterBlue', 'PlasterOchre', 'PlasterRose', 'CityBrick']
+MATERIALS = ['Kahgel', 'Pakhsa', 'MudBrick', 'RiverStone', 'MudRoof', 'Rubble', 'WarPlaster', 'WarConcrete', 'Paving', 'Wood', 'Door', 'Carpet', 'Floor', 'Cloth', 'Reed', 'Iron', 'DoorBlue', 'DoorGreen', 'Awning', 'PlasterBlue', 'PlasterOchre', 'PlasterRose', 'CityBrick', 'Plaster']
 M = {n: i for i, n in enumerate(MATERIALS)}
 
 
@@ -251,7 +251,7 @@ class Site:
         if hollow:
             self.cut(lambda X, Y, Z: ell(X, Y, Z, r - thick, h - thick), (c[0] - r, c[1] - r, c[2] - r), (c[0] + r, c[1] + h, c[2] + r), k=0.03)
 
-    def stairs(self, a, b, y0, y1, w=1.2, mat='Kahgel', solid=True, rise=0.24):
+    def stairs(self, a, b, y0, y1, w=1.2, mat='Kahgel', solid=True, rise=0.24, low=-0.5):
         """Mud steps from a (x, z) at y0 up to b at y1; solid down to the ground."""
         a, b = np.array(a, float), np.array(b, float)
         L = np.hypot(*(b - a))
@@ -262,9 +262,9 @@ class Site:
         for i in range(n):
             top = y0 + (y1 - y0) * (i + 1) / n
             m = a + (b - a) * ((i + 0.5) / n)
-            low = -0.5 if solid else top - 0.45
+            under = low if solid else top - 0.45
             # each step goes on under the next, so there is no crack between them
-            self.box((m[0], (top + low) / 2, m[1]), (w, top - low, run + 0.10), yaw, mat, r=0.04, k=0.03)
+            self.box((m[0], (top + under) / 2, m[1]), (w, top - under, run + 0.10), yaw, mat, r=0.04, k=0.03)
 
     def heap(self, c, rx, rz, h, mat='Rubble', yaw=0.0, rough=1.0, y=0.0, clods=1.0):
         """What fell down: a heap one can walk over."""
@@ -349,6 +349,7 @@ class Site:
             w = self.wear * np.where(soft, 1.0, 0.35)
             d = d.copy()
             d[near] += w * (0.035 * big + 0.010 * small + 0.05 * foot * np.clip(0.5 + big, 0, 1.5))
+        d = self._grounded(d)
         self._d = d
         v, f, _, _ = marching_cubes(d, 0.0, spacing=(self.res,) * 3)
         v = (v + self.o).astype(np.float32)
@@ -367,8 +368,31 @@ class Site:
                 break
         return self._dress(v2.astype(np.float32), f2.astype(np.int64))
 
+    def _grounded(self, d):
+        """Nothing hangs in the air: pieces that lost all hold on what stands on the ground are gone."""
+        from scipy.ndimage import label, binary_dilation, find_objects
+        lab, n = label(d < 0)
+        if n < 2:
+            return d
+        size = np.bincount(lab.ravel())
+        foot = int(np.clip(np.ceil((0.35 - self.o[1]) / self.res), 1, self.n[1]))
+        held = set(np.unique(lab[:, :foot, :])) | {int(size[1:].argmax()) + 1}
+        if d is self.d:
+            d = d.copy()
+        for i, box in enumerate(find_objects(lab), 1):
+            if box is None or i in held:
+                continue
+            b = tuple(slice(max(0, q.start - 2), q.stop + 2) for q in box)
+            here = binary_dilation(lab[b] == i, iterations=2) & ((lab[b] == 0) | (lab[b] == i))
+            d[b][here] = np.maximum(np.abs(d[b][here]), 0.05)
+        return d
+
     def _field(self, p):
         return map_coordinates(self._d, ((p - self.o) / self.res).T, order=1, mode='nearest')
+
+    def at_points(self, p):
+        """Metres to the nearest surface at points of the site (below 0: inside), while it is being built."""
+        return map_coordinates(self.d, ((np.asarray(p, float) - self.o) / self.res).T, order=1, mode='nearest')
 
     def _pick(self, a, p):
         return map_coordinates(a, ((p - self.o) / self.res).T, order=0, mode='nearest')

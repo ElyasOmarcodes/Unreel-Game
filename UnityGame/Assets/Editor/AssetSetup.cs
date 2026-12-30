@@ -154,9 +154,6 @@ public static class AssetSetup
         m.SetFloat("_Scale", scale);
         m.SetFloat("_Strength", strength);
         m.SetVector("_Flow", new Vector4(flow.x, flow.z, flow.y, 0f));   // direction on the ground, speed in y
-        // the lakeside sky mirrored in the water
-        var sky = ExtraTex("LakesideSky.jpg");
-        if (sky != null && m.HasProperty("_Sky")) { m.SetTexture("_Sky", sky); m.SetFloat("_SkyAmount", 1f); }
         EditorUtility.SetDirty(m);
         return materialCache[name] = m;
     }

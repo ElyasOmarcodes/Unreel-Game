@@ -74,6 +74,23 @@ public class ImportRules : AssetPostprocessor
             sky.SetPlatformTextureSettings(phoneSky);
             return;
         }
+        if (assetPath.Contains("Resources/Effects/"))
+        {
+            // sheets of an explosion's pictures: colour premultiplied, so the alpha is left as it is
+            var sheet = (TextureImporter)assetImporter;
+            bool big = assetPath.Contains("Blast") || assetPath.Contains("DustBurst");
+            sheet.maxTextureSize = big ? 2048 : 1024;
+            sheet.mipmapEnabled = true;
+            sheet.wrapMode = TextureWrapMode.Clamp;
+            sheet.alphaIsTransparency = !big;
+            var phoneSheet = sheet.GetPlatformTextureSettings("Android");
+            phoneSheet.overridden = true;
+            phoneSheet.maxTextureSize = sheet.maxTextureSize;
+            phoneSheet.format = TextureImporterFormat.ASTC_6x6;
+            phoneSheet.compressionQuality = 80;
+            sheet.SetPlatformTextureSettings(phoneSheet);
+            return;
+        }
         if (assetPath.Contains("Resources/Icons/"))
         {
             var icon = (TextureImporter)assetImporter;
