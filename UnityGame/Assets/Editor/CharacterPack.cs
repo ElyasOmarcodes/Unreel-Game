@@ -606,8 +606,8 @@ public static class CharacterPack
         {
             string path = $"{Textures}/{key}/Body_{kind}.png";
             var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-            // a Library imported with the older rules: the colour texture again with the finest blocks (ImportRules)
-            if (texture != null && kind == "Albedo" && texture.format != TextureFormat.ASTC_4x4
+            // a Library imported with the older rules: the colour texture again with the blocks of today's (ImportRules)
+            if (texture != null && kind == "Albedo" && texture.format != (TextureFormat)(int)ImportRules.SkinBlocks(path)
                 && EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android)
             {
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);

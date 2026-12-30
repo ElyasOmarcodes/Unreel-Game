@@ -109,7 +109,9 @@ public static class MeshPacker
                     }
                     else if (a == VertexAttribute.Normal || a == VertexAttribute.Tangent || f.All(x => Mathf.Abs(x) <= 8f))
                     {
-                        v = Wide(f, n, many, 0f, x => System.BitConverter.GetBytes(Mathf.FloatToHalf(x)));
+                        // directions to a sixteenth of a degree: nothing one could see, and a quarter less to store
+                        float fine = a == VertexAttribute.Normal ? 512f : a == VertexAttribute.Tangent ? 128f : 0f;
+                        v = Wide(f, n, many, 0f, x => System.BitConverter.GetBytes(Mathf.FloatToHalf(fine > 0f ? Mathf.Round(x * fine) / fine : x)));
                         (format, many) = (VertexAttributeFormat.Float16, many <= 2 ? 2 : 4);
                     }
                     else   // far from nought: a half would be too coarse there; rounded a little, it packs well

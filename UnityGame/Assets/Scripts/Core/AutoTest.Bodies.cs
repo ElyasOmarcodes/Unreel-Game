@@ -140,6 +140,7 @@ namespace UA
                 else if (n == 2 && body.Head != null) body.Hurt(body.Head.position, way, 1.5f);
                 else Effects.Explosion(there - way.normalized * 1.6f + Vector3.up * 0.2f);
                 s.TestKill(s.LocalId, prey.Id);
+                prey.RespawnAt = Time.unscaledTime + 600f;            // (it lies there until all the pictures are taken: the match's clock does not slow down)
                 float born = Time.time;
                 foreach (float t in new[] { 0.18f, 0.42f, 0.8f, 2.4f })
                 {
@@ -147,11 +148,12 @@ namespace UA
                     float patience = Time.realtimeSinceStartup + 20f;
                     while (Time.time - born < t && Time.realtimeSinceStartup < patience) yield return null;
                     var now = body != null && body.Head != null ? body.Head.position : there;
-                    if (n == 3) From(Vector3.Lerp(there, now, 0.6f) + Vector3.up * 0.4f, side, 4.6f, 1f);
+                    From(Vector3.Lerp(there, now, 0.6f) + Vector3.up * 0.4f, side, n == 3 ? 4.6f : 3.6f, n == 3 ? 1f : 0.8f);
                     if (t < 2f) Time.timeScale = 0.02f;
                     yield return Body($"fall-{n + 1}-{Mathf.RoundToInt(t * 100):000}");
                 }
                 Time.timeScale = scale;
+                prey.RespawnAt = Time.unscaledTime;
                 App.Log($"bodies: fall {n + 1}: head {(body != null && body.Head != null ? body.Head.position.y - there.y : 0f):0.00} m over the ground, {(body != null && body.Head != null ? Vector3.Distance(body.Head.position, there) : 0f):0.00} m from where it stood");
             }
             Hud.I?.gameObject.SetActive(true);

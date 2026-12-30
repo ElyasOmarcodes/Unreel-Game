@@ -5,7 +5,14 @@ using UnityEngine;
 public class ImportRules : AssetPostprocessor
 {
     // bump to re-import everything with changed rules (Library caches keep old imports otherwise)
-    public override uint GetVersion() => 7;
+    public override uint GetVersion() => 8;
+
+    // the pictures of the maps that lose nothing one could see in the coarser 8x8 blocks (measured against the originals:
+    // 38 dB and better); every other one keeps the 6x6 blocks
+    private static readonly System.Collections.Generic.HashSet<string> Smooth = new() { "City_ground", "Village_ground", "Zahra_ground", "Village_country", "Marble", "Lime", "Snow", "Awning", "Props" };
+
+    /// <summary>The blocks of a character's colours: the camouflages with a fine print need the smaller ones (40 dB and better for all).</summary>
+    public static TextureImporterFormat SkinBlocks(string path) => path.Contains("/Army/") || path.Contains("/Rifleman/") ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6;
 
     private void OnPreprocessModel()
     {
@@ -122,7 +129,7 @@ public class ImportRules : AssetPostprocessor
             var phone = map.GetPlatformTextureSettings("Android");
             phone.overridden = true;
             phone.maxTextureSize = name.StartsWith("Props_n") ? 1024 : relief ? 512 : 2048;
-            phone.format = grey || relief && !sheet && !name.StartsWith("Props") ? TextureImporterFormat.ASTC_8x8 : TextureImporterFormat.ASTC_6x6;
+            phone.format = grey || Smooth.Contains(name) || relief && !sheet && !name.StartsWith("Props") ? TextureImporterFormat.ASTC_8x8 : TextureImporterFormat.ASTC_6x6;
             phone.compressionQuality = 60;
             map.SetPlatformTextureSettings(phone);
             return;
@@ -220,12 +227,12 @@ public class ImportRules : AssetPostprocessor
         android.compressionQuality = 50;
         if (assetPath.Contains("Assets/Characters/") && !file.EndsWith("_Normal"))
         {
-            // the characters' faces are small on their 1024 texture: the finest blocks, sharper mip maps, and
+            // the characters' faces are small on their 1024 texture: the best search, sharper mip maps, and
             // never halved by the low quality setting
             importer.anisoLevel = 4;
             importer.mipMapBias = -0.3f;
             importer.ignoreMipmapLimit = true;
-            android.format = TextureImporterFormat.ASTC_4x4;
+            android.format = SkinBlocks(assetPath);
             android.compressionQuality = 100;
         }
         importer.SetPlatformTextureSettings(android);
