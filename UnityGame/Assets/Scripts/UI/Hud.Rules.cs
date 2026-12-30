@@ -297,7 +297,11 @@ namespace UA
                 var z = s.Zones[0];
                 if (strongAt == null || (strongAt.Value - z.Pos).sqrMagnitude > 1f)
                 {
-                    if (strongAt != null) Announce("my_location", "THE STRONGHOLD HAS MOVED", "GO TO THE NEW PLACE", Gold, 2.8f, "drop_alarm");
+                    if (strongAt != null)
+                    {
+                        Voice.Say("strong_moved");
+                        Announce("my_location", "THE STRONGHOLD HAS MOVED", "GO TO THE NEW PLACE", Gold, 2.8f);
+                    }
                     strongAt = z.Pos;
                     zoneOwner[0] = 0;
                 }
@@ -312,13 +316,13 @@ namespace UA
                 string name = strong ? Loc.T("THE STRONGHOLD") : Loc.F("ZONE {0}", Rules.ZoneNames[i]);
                 if (owner == mine)
                 {
-                    Voice.Say("zone_won");
+                    Voice.Say(strong ? "strong_won" : "zone_won");
                     var d = me.Pos - s.Zones[i].Pos;
                     d.y = 0;
                     if (me.Alive && d.magnitude <= Rules.ZoneRadius + 1.5f) Career.ZoneTaken(name);
                     else Announce("flag", Loc.After(name, "IS OURS"), "", s.SideColor(owner), 2.2f);
                 }
-                else if (was == mine) { Voice.Say("zone_lost"); Announce("flag", Loc.After(name, "IS LOST"), s.SideName(owner), new Color(1f, 0.4f, 0.3f), 2.6f); }
+                else if (was == mine) { Voice.Say(strong ? "strong_lost" : "zone_lost"); Announce("flag", Loc.After(name, "IS LOST"), s.SideName(owner), new Color(1f, 0.4f, 0.3f), 2.6f); }
             }
 
             if (s.Ring.On && !s.BetweenRounds)
