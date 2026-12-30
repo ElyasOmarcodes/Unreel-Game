@@ -274,8 +274,8 @@ namespace UA
                 case World.HillVillageLayout: // an Aegean summer morning: a clean sun, bright whitewash, blue shade
                     return new Look
                     {
-                        Sky = "Clear", Azimuth = day, Height = 46f, Sun = new Color(1f, 0.94f, 0.83f), Power = 2.7f, Ground = new Color(0.42f, 0.37f, 0.29f), Fog = new Color(0.60f, 0.69f, 0.80f),
-                        FogSun = new Color(1.05f, 0.95f, 0.78f), FogDensity = 0.0024f, Exposure = 0.44f, Contrast = 1.05f, Saturation = 1.05f,
+                        Sky = "Cumulus", Azimuth = day, Height = 46f, Sun = new Color(1f, 0.94f, 0.83f), Power = 2.65f, Ambient = 1.08f, Ground = new Color(0.42f, 0.38f, 0.29f), Fog = new Color(0.58f, 0.70f, 0.84f),
+                        FogSun = new Color(1.02f, 0.94f, 0.78f), FogDensity = 0.0012f, Exposure = 0.46f, Contrast = 1.06f, Saturation = 1.10f, Haze = 0.45f, HazeUp = 0.07f, Darkest = 0.30f,
                     };
                 case 2:                       // the Afghan village: dry, dusty high-country light, warm haze in the valley
                     return new Look

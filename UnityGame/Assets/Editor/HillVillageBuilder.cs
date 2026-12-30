@@ -120,6 +120,21 @@ public static partial class HillVillageBuilder
         return mat;
     }
 
+    /// <summary>The same ground going over, towards its edge, into the great picture of the country beyond.</summary>
+    private static Material CountryGround(Material ground)
+    {
+        var picture = MapImporter.CountryPicture("Hill");
+        if (picture == null) return ground;
+        string path = $"{AssetSetup.Generated}/Materials/HillVillage_GroundEdge.mat";
+        AssetDatabase.DeleteAsset(path);
+        var mat = new Material(ground) { name = "HillVillage_GroundEdge" };
+        mat.SetTexture("_Country", picture);
+        mat.SetVector("_CountryEdge", new Vector4(Half + 13f, Size / 2f - 3f, 0f, 0f));
+        mat.EnableKeyword("_COUNTRY");
+        AssetDatabase.CreateAsset(mat, path);
+        return mat;
+    }
+
     /// <summary>Where the ground is cobbled: the lanes, with a ragged edge where the stones end.</summary>
     private static Texture2D CobbleMask(Rect area, int size)
     {
@@ -179,9 +194,10 @@ public static partial class HillVillageBuilder
             for (int i = 0; i < nx; i++)
                 heights[i, j] = GroundHeight(xs[i], zs[j]);
         var mat = GroundMaterial();
+        var outer = CountryGround(mat);
         var parent = new GameObject("Ground").transform;
         parent.SetParent(root, false);
-        const int chunk = 96;
+        const int chunk = 57;      // (three by three: only the outer ones go over into the country's picture)
         int made = 0;
         for (int cj = 0; cj < nz - 1; cj += chunk)
             for (int ci = 0; ci < nx - 1; ci += chunk)
@@ -225,7 +241,7 @@ public static partial class HillVillageBuilder
                 go.transform.SetParent(parent, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var r = go.AddComponent<MeshRenderer>();
-                r.sharedMaterial = mat;
+                r.sharedMaterial = v.Any(p => Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.z)) > Half + 13f) ? outer : mat;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 go.AddComponent<MeshCollider>().sharedMesh = mesh;
                 made++;
@@ -1298,7 +1314,7 @@ public static partial class HillVillageBuilder
             if (tr.gameObject.layer != World.FenceLayer)
                 GameObjectUtility.SetStaticEditorFlags(tr.gameObject, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.OccluderStatic);
 
-        var layout = new MapLayout { Name = "HILL VILLAGE", Root = root.gameObject, Center = Vector3.zero, Radius = Half };
+        var layout = new MapLayout { Name = "HILL VILLAGE", Root = root.gameObject, Center = Vector3.zero, Radius = Half, Far = 1150f };
         var boards = new GameObject("Boards").transform;
         boards.SetParent(root, false);
         Vector3 Beside(string lane, float frac, int side)
@@ -1323,7 +1339,7 @@ public static partial class HillVillageBuilder
         })
             Signboards.Stand(boards, new Vector3(near.x, 0, near.z), readers, ar, en);
         Navigation(layout);
-        root.gameObject.AddComponent<MapScene>().NightLights = MapOptimizer.Merge(root, "HillVillage", null, night, 60f).ToArray();
+        root.gameObject.AddComponent<MapScene>().NightLights = MapOptimizer.Merge(root, "HillVillage", MapImporter.Country("Hill", root), night, 60f).ToArray();
         Debug.Log($"[HillVillage] built: {houses.Count} houses ({string.Join(", ", houses.GroupBy(h => h.Kind).Select(g => g.Key + " " + g.Count()))}), {compounds.Count} compounds, {gardens.Count} gardens, {plots.Count} plots, {ladderLinks.Count} ladders, {root.GetComponentsInChildren<Renderer>().Length} renderers, {layout.Waypoints.Length} waypoints, {layout.Spawns.Length} spawns");
         return layout;
     }
@@ -1428,6 +1444,8 @@ public static partial class HillVillageBuilder
             float x = R(-Edge + 4f, Edge - 4f), z = R(-Edge + 4f, Edge - 4f);
             float edge = Mathf.Max(Mathf.Abs(x), Mathf.Abs(z));
             float want = z > 66f ? Mathf.InverseLerp(66f, 96f, z) * 0.9f : edge > Half - 12f ? Mathf.InverseLerp(Half - 12f, Half + 10f, edge) * 0.85f : 0f;
+            // open towards the bay
+            if (z < -75f && Mathf.Abs(x - 5f) < 115f) want *= 0.1f;
             if (!Chance(want) || Built(x, z) > 0.25f || LineDistance(tracks, x, z) < 2.5f || LaneDistance(new Vector2(x, z)) < 3f) continue;
             var p = new Vector3(x, Y(x, z), z);
             if (!Free(p, 2.2f)) continue;

@@ -32,6 +32,9 @@ LOOKS = dict(
     # Steel City's harbour: a plain of fields and thickets, green hills and grey crags behind the works
     Works=dict(seed=41, plain=330.0, high=230.0, face=0, low=.62, hills=.12, steep=.90, bare=.84, snow=(400, 500), tree=170, round=.7,
                open='alp', wood='forest', rock='crag', grove='maquis', field='farmland', woods=.90, groves=.5, fields=.75, tint=dict(alp=(.94, .92, .84, .85))),
+    # the Aegean in summer: maquis and thyme, pine woods, olive groves at the foot, limestone crags; low islands across the water
+    Hill=dict(seed=59, plain=215.0, high=240.0, face=-8, low=.24, hills=.16, steep=.85, bare=.94, snow=(400, 500), tree=165, round=.9,
+              open='maquis', wood='pines', rock='limestone', grove='olives', field='vega', woods=.52, groves=.95, fields=.35, tint=dict(maquis=(1.02, .98, .84, .80), limestone=(.82, .77, .68, 1), olives=(1.0, 1.0, .95, .85), pines=(1.0, 1.0, .95, .9))),
     # the Hindu Kush: bare dry slopes, dark ribs of rock, snow far up
     Village=dict(seed=11, plain=170.0, high=300.0, face=15, low=.55, hills=.14, steep=.95, bare=.62, snow=(150, 215), tree=0, round=.35,
                  open='desert', wood='desert', rock='ridge', grove='desert', field='desert', woods=0, groves=0, fields=0, tint={}),

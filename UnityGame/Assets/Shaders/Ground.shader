@@ -16,6 +16,8 @@ Shader "UA/Ground"
         _PathMask ("Path mask (r)", 2D) = "black" {}
         _PathArea ("Path mask area: x0, z0, size; stone tile (m)", Vector) = (0,0,1,2.5)
         _PathTint ("Path stone tint", Color) = (1,1,1,1)
+        [NoScaleOffset] _Country ("Great picture of the country", 2D) = "white" {}
+        _CountryEdge ("It begins and it is all, from the middle (m)", Vector) = (138,167,0,0)
     }
     SubShader
     {
@@ -25,12 +27,17 @@ Shader "UA/Ground"
         CGPROGRAM
         #pragma surface surf UA fullforwardshadows nofog nolightmap nometa nodynlightmap nodirlightmap finalcolor:fin
         #pragma multi_compile __ UA_LOW
+        #pragma shader_feature_local _COUNTRY
         #pragma target 3.0
         #include "UACore.cginc"
 
         sampler2D _Grass, _Dirt, _Gravel, _Rock, _Path, _PathMask;
         fixed4 _GrassTint, _PathTint;
         float4 _Tiles, _PathArea;
+    #ifdef _COUNTRY
+        sampler2D _Country;
+        float4 _CountryEdge;
+    #endif
 
         struct Input
         {
@@ -62,6 +69,13 @@ Shader "UA/Ground"
             float mask = tex2D(_PathMask, (p - _PathArea.xy) / _PathArea.z).r;
             fixed3 stone = tex2D(_Path, p / _PathArea.w).rgb * _PathTint.rgb;
             float paved = saturate((mask - 0.5) * 3.0 + (Lum(stone) - 0.45) * 2.0 + 0.5);
+        #ifdef _COUNTRY
+            // where it ends the country goes on (its picture is finer in the middle: Tools/maps/country.py, uv)
+            float away = max(length(p), 1.0);
+            fixed3 beyond = tex2D(_Country, 0.5 + 0.5 * p * pow(away / 1150.0, 0.62) / away).rgb;
+            float edge = max(abs(p.x), abs(p.y)) + 5.0 * (Lum(gravel) - 0.4);
+            ground = lerp(ground, beyond, saturate((edge - _CountryEdge.x) / (_CountryEdge.y - _CountryEdge.x)));
+        #endif
             o.Albedo = lerp(ground, stone, paved * step(0.01, mask));
             o.Smoothness = 0.05;
             o.Alpha = 1;

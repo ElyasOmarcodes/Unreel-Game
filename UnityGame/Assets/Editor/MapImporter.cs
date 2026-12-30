@@ -674,6 +674,9 @@ public static class MapImporter
         return own;
     }
 
+    /// <summary>The great picture of a country (its alpha: the grain), for ground that goes over into it.</summary>
+    public static Texture2D CountryPicture(string file) => Pic(file + "_country", file + "_country_a");
+
     /// <summary>One of the maps' materials for another map (a striped cloth, a wall of brick).</summary>
     public static Material Shared(string name) => MakeMaterial("Zahra", name);
 

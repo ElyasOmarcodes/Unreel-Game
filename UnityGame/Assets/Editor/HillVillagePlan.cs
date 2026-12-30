@@ -16,7 +16,7 @@ public static partial class HillVillageBuilder
 {
     public const float Half = 125f;            // the village, its groves and the near hill (bots, spawns)
     private const float Edge = Half + 40f;     // players can climb the slopes around it up to here
-    private const float Size = 520f;           // the ground reaches this far (the view to the hills)
+    private const float Size = 340f;           // the ground reaches this far; beyond it the country (Tools/maps/aegean.py)
 
     private static System.Random rng;
     private static float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
@@ -79,7 +79,10 @@ public static partial class HillVillageBuilder
 
     private static float Gauss(float x, float z, float cx, float cz, float sigma) => Mathf.Exp(-((x - cx) * (x - cx) + (z - cz) * (z - cz)) / (2f * sigma * sigma));
 
-    /// <summary>The land before the village was cut into it: rising to the pine hill in the north.</summary>
+    /// <summary>
+    /// The land before the village was cut into it: rising to the pine hill in the north, open to the bay in the south
+    /// (raw() in Tools/maps/aegean.py is the same sum: the country round the village is joined to it).
+    /// </summary>
     private static float RawHeight(float x, float z)
     {
         float h = 0.07f * z;
@@ -90,7 +93,8 @@ public static partial class HillVillageBuilder
         h -= 3.5f * Gauss(x, z, 30f, -136f, 44f);     // the hollow below the olive groves
         // round the edges the land rises gently to the hills (no wall of earth)
         float edge = Mathf.Max(Mathf.Abs(x), Mathf.Abs(z));
-        h += Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(Half - 5f, Half + 85f, edge)) * (14f + 5f * Mathf.Sin(x / 21f + z / 27f));
+        float south = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-70f, -130f, z)) * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(135f, 85f, Mathf.Abs(x - 5f)));
+        h += Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(Half - 5f, Half + 85f, edge)) * (14f + 5f * Mathf.Sin(x / 21f + z / 27f)) * (1f - south);
         return h;
     }
 
