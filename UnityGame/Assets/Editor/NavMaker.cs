@@ -42,9 +42,11 @@ public static class NavMaker
                     // (one collider gives only its first hit: the ray goes on from just under it)
                     if (!Physics.Raycast(new Vector3(x, y, z), Vector3.down, out var hit, y - c.y + 14f, World.EnvMask, QueryTriggerInteraction.Ignore)) break;
                     y = hit.point.y - 0.05f;
-                    if (hit.normal.y < 0.66f || !Stands(hit.point)) continue;
+                    if (hit.normal.y < 0.02f) continue;
+                    var place = hit.point;
+                    if ((hit.normal.y < 0.66f || !Stands(place)) && !Beside(ref place)) continue;
                     list.Add(spots.Count);
-                    spots.Add(new Spot { P = hit.point });
+                    spots.Add(new Spot { P = place });
                 }
             }
         // who can step to whom
@@ -56,16 +58,13 @@ public static class NavMaker
                     {
                         int qx = gx + dx, qz = gz + dz;
                         if (qx >= side || qz < 0 || qz >= side) continue;
-                        int best = -1;
-                        float near = 1.0f;
+                        // (every level near enough, not the nearest alone: under a stair's first step there is ground too)
                         foreach (int j in columns[qx, qz])
                         {
-                            float d = Mathf.Abs(spots[j].P.y - spots[i].P.y);
-                            if (d < near) { near = d; best = j; }
+                            if (Mathf.Abs(spots[j].P.y - spots[i].P.y) >= 1.0f || !Walk(spots[i].P, spots[j].P)) continue;
+                            spots[i].Next.Add(j);
+                            spots[j].Next.Add(i);
                         }
-                        if (best < 0 || !Walk(spots[i].P, spots[best].P)) continue;
-                        spots[i].Next.Add(best);
-                        spots[best].Next.Add(i);
                     }
         // the largest whole: what stands apart (a wall's top, a closed space) is left out
         var group = new int[spots.Count];
@@ -210,6 +209,21 @@ public static class NavMaker
             }
         }
     }
+
+    /// <summary>The edge of a step, a place too near a wall: whether there is room a little to the side, and where.</summary>
+    private static bool Beside(ref Vector3 p)
+    {
+        foreach (var (dx, dz) in Sides)
+        {
+            if (!Physics.Raycast(new Vector3(p.x + dx, p.y + 0.6f, p.z + dz), Vector3.down, out var hit, 1.2f, World.EnvMask, QueryTriggerInteraction.Ignore)) continue;
+            if (hit.normal.y < 0.66f || !Stands(hit.point)) continue;
+            p = hit.point;
+            return true;
+        }
+        return false;
+    }
+
+    private static readonly (float, float)[] Sides = { (0.25f, 0f), (-0.25f, 0f), (0f, 0.25f), (0f, -0.25f), (0.25f, 0.25f), (-0.25f, 0.25f), (0.25f, -0.25f), (-0.25f, -0.25f) };
 
     private static bool Stands(Vector3 p) => !Physics.CheckCapsule(p + Vector3.up * 0.78f, p + Vector3.up * 1.52f, Body, Mask, QueryTriggerInteraction.Ignore);
 

@@ -8,7 +8,7 @@ numbers.
 import numpy as np
 from kit import Site, noise, smooth
 
-DOOR_W, DOOR_H = 1.25, 2.15
+DOOR_W, DOOR_H = 1.35, 2.20
 CLOTHS = 16          # pictures on the sheet of cloths
 
 
@@ -155,10 +155,11 @@ def house_flat(s, w, d, gate='s', upper=False, ruin=0.0, porch=False, wallh=2.5,
     furnish(s, x0 + 0.3, split - 0.25, zr + 0.3, Z - 0.3)
     furnish(s, split + 0.25, x1 - 0.3, zr + 0.3, Z - 0.3, rich=s.rng.random() < 0.5)
     niche(s, a + 1.4 if a + 2 < split else a - 1.2, 1.1, Z - 0.28, 'x')
+    s.weak((b, 0.0, Z), axis='x')                      # an old back door, walled up
     # the stair along the house's end, up to the roof
     xm = xs + (1.15 if side > 0 else -1.15)
     s.stairs((xm, zr - 1.3), (xm, Z - 1.6), 0, top, w=1.35)
-    s.box((xm, top / 2 - 0.1, Z - 0.9), (1.5, top + 0.2, 1.5), r=0.05)
+    s.box((xm - 0.2 * side, top / 2 - 0.1, Z - 0.9), (1.9, top + 0.2, 1.5), r=0.05)
     s.hole(((xs), top + 0.55, Z - 0.95), (1.3, 1.3, 1.3), 90)
     if upper:
         ux0, ux1 = (x0, split) if side > 0 else (split, x1)
@@ -215,7 +216,10 @@ def house_domed(s, w, d, domes=3, gate='s', ruin=0.0, stone=0.5):
         if i:
             door(s, x0, c[2], 'z', frame=False, arch=0.8)
         furnish(s, x0 + 0.35, x1 - 0.35, zr + 0.35, Z - 0.35, rich=i != 1)
+        if i == 0:
+            s.weak((c[0], 0.0, Z), axis='x')
     s.stairs((X - 0.95, zr - 4.0), (X - 0.95, zr - 0.3), 0, 2.75, w=1.3)
+    s.hole((X - 0.95, 3.35, zr), (1.3, 1.2, 1.4), k=0.03)
     door(s, -X * 0.3, -Z, 'x', w=1.6, h=2.2, leaf=0.9, side=1)
     oven(s, X - 2.4, -Z + 1.8)
     s.prop('basket', (-X + 1.2, 0, 0), 30)
@@ -244,6 +248,7 @@ def house_tower(s, w, d, ruin=0.0):
         window(s, (x0 + x1) / 2, z0, 'x', y=yy + 1.1, w=0.6, h=0.8)
         window(s, (x0 + x1) / 2 + 0.6, z1, 'x', y=yy + 1.1, w=0.5, h=0.7, frame=False)
     window(s, x1, (z0 + z1) / 2, 'z', y=top + 1.1, w=0.8)
+    s.weak((x0 + 1.35, 0.0, z1 + 0.1), w=1.25, axis='x', deep=2.0)
     # stairs inside, floor to floor, along the far wall and back
     s.stairs((x1 - 0.95, z0 + 0.75), (x1 - 0.95, z1 - 1.5), 0, top, w=1.05, solid=False)
     s.hole((x1 - 0.95, top + 0.05, z0 + 2.7), (1.25, 0.9, 3.0))
@@ -277,7 +282,9 @@ def house_ruin(s, w, d):
     s.heap((X * 0.1, Z - 1.0), 1.6, 1.3, 0.8)
     for i in range(6):
         s.beam((X * (0.1 + 0.13 * i), s.rng.uniform(0.7, 1.7), zr + s.rng.uniform(0.6, 3.5)), (0.15, 0.15, s.rng.uniform(2.6, 4.2)), s.rng.uniform(-30, 30), tilt=s.rng.uniform(18, 42) * s.rng.choice([-1, 1]))
-    s.prop('pot_a', (-X + 1.0, 0, zr + 1.2), 0)
+    s.stairs((-X + 1.0, zr - 4.7), (-X + 1.0, zr - 0.2), 0, 3.08, w=1.25)
+    s.hole((-X + 1.0, 3.62, zr), (1.25, 1.1, 1.4), k=0.03)
+    s.prop('pot_a', (-X + 2.6, 0, zr + 1.2), 0)
     s.mark('roof', (-X * 0.6, 3.1, Z - 2.2))
 
 
@@ -300,7 +307,7 @@ def raisin_house(s, w=11, d=7, h=5.0, ruin=0.0):
             for x in (-X, X):
                 s.hole((x, y, z), (0.24, 0.42, 1.3), 90, k=0.0)
     door(s, 0, -Z, 'x', w=1.5, h=2.2, leaf=None)
-    door(s, X * 0.4, Z, 'x', w=1.3, h=2.1, leaf=None, frame=False)
+    s.weak((X * 0.4, 0.0, Z), w=1.3, axis='x', kind='boards')
     # poles the grapes hang from, and a gallery to stand on under the upper holes
     for i in range(5):
         for y in (2.9, 4.0):
@@ -316,7 +323,7 @@ def raisin_house(s, w=11, d=7, h=5.0, ruin=0.0):
     s.mark('roof', (0, h + 0.3, 0))
 
 
-def shops(s, n, w=3.4, d=4.2, seed=1, gone=()):
+def shops(s, n, w=3.4, d=4.2, seed=1, gone=(), weak=()):
     """A row of the bazaar: small vaulted-looking shops open to the street (the south, -z), a common mud roof, awnings."""
     L = n * w
     X = L / 2
@@ -330,18 +337,25 @@ def shops(s, n, w=3.4, d=4.2, seed=1, gone=()):
     for i in range(n):
         x = -X + (i + 0.5) * w
         if i in gone:
+            s.weak((x, 0.43, -d / 2 + 0.12), w=w - 0.55, h=2.25, kind='boards', deep=0.7)      # given up, nailed shut
             continue
         s.beam((x, 2.72, -d / 2 + 0.12), (w - 0.3, 0.16, 0.26), 0)
         # an awning of reed mats on poles
         s.beam((x, 2.62, -d / 2 - 1.05), (w - 0.35, 0.05, 2.1), 0, 'Reed' if (i + s.seed) % 3 else 'Awning', tilt=-9, uv=None if (i + s.seed) % 3 else 'flat')
         for q in (-1, 1):
             s.beam((x + q * (w / 2 - 0.35), 1.28, -d / 2 - 1.95), (0.09, 2.56, 0.09), 0)
-        s.beam((x, 0.75, d / 2 - 0.75), (w - 1.0, 0.07, 0.6), 0)
-        s.beam((x, 1.45, d / 2 - 0.65), (w - 1.0, 0.06, 0.45), 0)
-        for j in range(5):
+        if i in weak:                                  # a back way out into the lane, walled up
+            s.weak((x, 0.43, d / 2), w=1.3, h=2.0)
+        else:
+            s.beam((x, 0.75, d / 2 - 0.75), (w - 1.0, 0.07, 0.6), 0)
+            s.beam((x, 1.45, d / 2 - 0.65), (w - 1.0, 0.06, 0.45), 0)
+        for j in range(3 if i in weak else 5):
             what = s.rng.choice(['pot_a', 'pot_b', 'pot_c', 'basket', 'sack', 'crate', 'jug', 'melons', 'fruit', 'fruit_b', 'brass'])
             s.prop(what, (x + s.rng.uniform(-1.0, 1.0), 0.44 if j < 3 else 0.80, d / 2 - (s.rng.uniform(1.1, 1.9) if j < 3 else 0.75)), s.rng.uniform(0, 360), 0.9 if j < 3 else 0.5)
         s.prop(s.rng.choice(['fruit', 'melons', 'fruit_b', 'sack']), (x + s.rng.uniform(-0.9, 0.9), 0.44, -d / 2 + 0.55), s.rng.uniform(0, 360))
+    s.stairs((-X + 4.3, d / 2 + 0.92), (-X + 1.2, d / 2 + 0.92), 0, 3.2, w=1.25, rise=0.27)
+    s.box((-X + 0.65, 1.5, d / 2 + 0.75), (1.5, 3.4, 1.65), r=0.05)
+    s.hole((-X + 0.75, 3.72, d / 2), (1.35, 1.05, 1.5), k=0.03)
     s.mark('roof', (0, 3.25, 0))
 
 
@@ -451,13 +465,15 @@ def great_fort(s, w=44.0, d=40.0):
                 s.prop(s.rng.choice(['sack', 'crate', 'basket', 'pot_c']), (scuts[i] + 0.9 + j * 0.8, 0, sz0 + 0.9 + 0.3 * (j % 2)), s.rng.uniform(0, 360))
     for x in (scuts[1], scuts[3]):
         door(s, x, sz0 + 3.6, 'z', frame=False, arch=0.6)
+    for x in (scuts[2], scuts[4]):
+        s.weak((x, 0.0, sz0 + 3.5), axis='z')
     # the way down to the karez in the fourth store
     kx = (scuts[3] + scuts[4]) / 2
     s.mark('karez', (kx, 0, (sz0 + sz1) / 2))
     s.stairs((sx1 + 1.0, sz1 + 3.2), (sx1 + 1.0, sz1 - 1.2), 0, stop, w=1.5)
     s.box((sx1 + 1.0, stop / 2 - 0.1, sz1 - 1.9), (1.7, stop + 0.2, 1.7), r=0.05)
     s.hole((sx1, stop + 0.7, sz1 - 1.8), (1.4, 1.5, 1.4), 90)
-    s.stairs((sx1 - 1.4, sz0 + 3.6), (sx1 - 1.4, sz0 + 0.75), stop, walk, w=1.4)
+    s.stairs((sx1 - 1.4, sz0 + 3.7), (sx1 - 1.4, sz0 + 0.05), stop, walk, w=1.4)
     # ---- the guest house in the west, shot open through the outer wall
     gx0, gx1 = -X + 1.75, -X + 7.4
     gz0, gz1 = -7.5, 5.5
@@ -468,6 +484,9 @@ def great_fort(s, w=44.0, d=40.0):
     door(s, gx1, -4.0, 'z', leaf=None, side=1)
     door(s, gx0 + 3.6, -1.2, 'x', frame=False, arch=0.7)
     furnish(s, gx0 + 0.4, gx1 - 0.4, -0.9, gz1 - 0.4)
+    s.stairs((gx1 - 0.1, gz1 + 0.95), (gx0 + 1.5, gz1 + 0.95), 0, gtop, w=1.3, rise=0.27)          # outside, up to its roof
+    s.box((gx0 + 0.85, gtop / 2 - 0.1, gz1 + 0.80), (1.6, gtop + 0.2, 1.7), r=0.05)
+    s.hole((gx0 + 0.95, gtop + 0.55, gz1), (1.35, 1.1, 1.5), k=0.03)
     s.blast((-X + 0.6, 1.7, -5.0), 2.5, squash=1.05, soot=0.75)
     s.blast((-X + 3.0, 4.1, -5.6), 2.0, soot=0.5)
     s.fallen(-X + 0.8, -X + 5.0, -7.6, -3.0, 2.0, 5.0, 2.4)
@@ -521,7 +540,7 @@ def ruined_fort(s, w=36.0, d=34.0):
     s.wall((X, Z), (-X, Z), H, t=1.5, top=0.6, mat='Pakhsa', profile=prof(.3, .5, .85, 1, 1, 1, .95, 1, .9, .9), ruin=0.10)
     s.wall((-X, Z), (-X, -Z), H, t=1.5, top=0.6, mat='Pakhsa', profile=prof(.9, .8, .4, .22, .25, .6, .8, .9, 1, 1), ruin=0.18)
     walk = 4.9
-    s.box((4.0, (walk - 0.5) / 2, Z - 0.95), (19.0, walk + 0.5, 1.9), mat='Pakhsa', r=0.12)
+    s.box((1.75, (walk - 0.5) / 2, Z - 0.95), (23.5, walk + 0.5, 1.9), mat='Pakhsa', r=0.12)
     s.box((X - 0.95, (walk - 0.5) / 2, -2.0), (1.9, walk + 0.5, 22.0), mat='Pakhsa', r=0.12)
     corner_tower(s, X, -Z, h=walk, r=2.9)
     s.hole((X - 2.2, walk + 1.0, -Z + 2.2), (2.6, 2.0, 2.0), -45)
@@ -542,6 +561,7 @@ def ruined_fort(s, w=36.0, d=34.0):
         door(s, x, z0 + 2.4, 'z', frame=False, arch=0.8)
     for x in (-5.5, 1.5, 8.5):
         s.hole((x, 1.25, z0), (1.9, 2.5, 1.8), arch=0.8)
+    s.weak((x0, 0.0, z0 + 3.2), axis='z', w=1.45)
     for a, b in (((x0, z0), (x1, z0)), ((x1, z0), (x1, z1)), ((x0, z1), (x0, z0))):
         s.wall(a, b, top + 2.6, t=0.6, top=0.45, y0=top - 0.3, ruin=0.45)
     for x in (-6.5, -3.5, 0.5, 3.5, 7.0, 10.0):
@@ -552,7 +572,7 @@ def ruined_fort(s, w=36.0, d=34.0):
     s.stairs((x1 + 1.1, z0 - 0.6), (x1 + 1.1, z1 - 1.4), 0, top, w=1.5)
     s.box((x1 + 1.0, top / 2 - 0.1, z1 - 0.6), (1.8, top + 0.2, 1.7), r=0.05)
     s.hole((x1, top + 1.0, z1 - 0.7), (1.3, 2.0, 1.4), 90)
-    s.stairs((x0 + 1.4, z1 - 5.0), (x0 + 1.4, z1 - 1.0), top, walk, w=1.3)
+    s.stairs((x0 + 1.4, z1 - 4.0), (x0 + 1.4, z1 + 0.10), top, walk, w=1.3)
     # the eastern rooms under the walk
     ex0, ex1 = X - 7.2, X - 1.7
     e = rooms(s, ex0, ex1, -11.0, 6.0, h=2.9, t=0.55, parapet=0.4, beam='w')

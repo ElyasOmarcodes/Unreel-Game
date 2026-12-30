@@ -70,7 +70,7 @@ def balcony(s, x0, x1, z, y, out=-1, deep=1.25, roof=True):
         s.beam(((x0 + x1) / 2, y + 2.38, z + out * (deep / 2 + 0.1)), (x1 - x0 + 0.4, 0.08, deep + 0.4), 0, tilt=-out * 5)
 
 
-def house(s, w, d, mat=None, front='shops', upper=False, ruin=0.0, balc=False, back=True, stair=1, dep=4.3, gate=None, gaps=(), up=None):
+def house(s, w, d, mat=None, front='shops', upper=False, ruin=0.0, balc=False, back=True, stair=1, dep=4.3, gate=None, gaps=(), up=None, weak='', share=''):
     """
     A house of the old city: rooms to the street (south) and to the lane behind, a court between them, and round it all
     one level roof with a low parapet, reached by a stair in the court.
@@ -78,7 +78,7 @@ def house(s, w, d, mat=None, front='shops', upper=False, ruin=0.0, balc=False, b
     X, Z = w / 2, d / 2
     mat = mat or PLASTERS[s.seed % len(PLASTERS)]
     H = TOP + 0.45
-    ring(s, -X, X, -Z, Z, H, 0.5, mat, ruin=ruin * 0.25)
+    ring(s, -X, X, -Z, Z, H, 0.5, mat, ruin=ruin * 0.25, sides=''.join(q for q in 'nesw' if q not in share))     # (share: the neighbour's wall is this side's wall)
     zf, zb = -Z + dep, Z - dep
     court = zb - zf > 3.2
     if not court:                       # a small house: rooms only
@@ -160,6 +160,10 @@ def house(s, w, d, mat=None, front='shops', upper=False, ruin=0.0, balc=False, b
                 window(s, x, zb, 'x', y=TOP + 0.8, w=1.0, h=1.3)
             window(s, x, Z, 'x', y=TOP + 0.85, w=0.9, h=1.2)
         door(s, ux1 if stair > 0 else ux0, zb + 1.9, 'z', y=TOP, w=1.1, leaf=None, t=0.44)
+        s.hole((side + 0.85 * stair, TOP + 1.08, zb), (1.05, 2.15, 1.1), k=0.03)              # from the walk over the court into its first room
+        e = ux1 if stair > 0 else ux0                                                      # and a steep stair on to its own roof
+        s.stairs((e + 3.35 * stair, Z - 0.92), (e - 0.22 * stair, Z - 0.92), TOP, top2, w=1.1, mat='CityBrick', rise=0.25, low=TOP - 0.2)
+        s.hole((e, top2 + 0.62, Z - 0.92), (1.05, 1.20, 1.2), 90, k=0.03)
         if balc:
             balcony(s, ux0 + 1.0, ux1 - 1.0, Z + 0.2, TOP + 0.05, 1)
             mid = ux0 + (ux1 - ux0) * (0.5 / k)
@@ -188,9 +192,12 @@ def house(s, w, d, mat=None, front='shops', upper=False, ruin=0.0, balc=False, b
     for side, at in gaps:
         x, z = dict(e=(X, at), w=(-X, at), n=(at, Z), s=(at, -Z))[side]
         s.hole((x, TOP + 0.42, z), (1.5, 0.78, 1.5), 0 if side in 'ns' else 90, k=0.03)
+    # walled-up doors to the neighbour's front room: both houses are cut, one of them (capital letter) holds the bricks
+    for q in weak:
+        s.weak((X if q in 'eE' else -X, 0.0, (-Z + zf) / 2 + 0.2), axis='z', only_hole=q in 'ew')
     if up is not None:                  # brick steps on the roof up to the higher roof before the house
         s.stairs((up, -Z + 1.0), (up + 4.4, -Z + 1.0), TOP, TOP + 2.35, w=1.25, mat='CityBrick', rise=0.24, low=TOP - 0.2)
-        s.box((up + 5.1, TOP + 1.05, -Z + 1.0), (1.5, 2.6, 1.3), mat='CityBrick', r=0.05)
+        s.box((up + 5.1, TOP + 1.05, -Z + 0.55), (1.5, 2.6, 2.2), mat='CityBrick', r=0.05)
     s.mark('roof', (0, TOP, -Z + 2))
     return top2
 
@@ -199,6 +206,7 @@ def skeleton(s, w, d, floors=2, stair=1, open_corner=True):
     """A modern block shot to its bones: columns, floors of concrete, some walls, the bars sticking out."""
     X, Z = w / 2, d / 2
     fh = 3.35
+    boards = np.random.default_rng(s.seed + 900)       # which openings someone has nailed shut
     nx, nz = max(2, int(round(w / 4.4))), max(2, int(round(d / 4.6)))
     xs, zs = np.linspace(-X + 0.25, X - 0.25, nx + 1), np.linspace(-Z + 0.25, Z - 0.25, nz + 1)
     top = floors * fh
@@ -223,6 +231,8 @@ def skeleton(s, w, d, floors=2, stair=1, open_corner=True):
                 s.wall((a, z), (b, z), y + h, t=0.28, top=0.28, y0=y - 0.05, mat='WarPlaster' if s.rng.random() < 0.6 else 'CityBrick', ruin=0.0 if q > 0.5 else 0.3, r=0.03, wave=0.0, k=0.02)
                 if h > 2:
                     s.hole(((a + b) / 2, y + (1.55 if f or q < 0.8 else 1.15), z), (min(2.0, b - a - 1.2), 1.25 if f or q < 0.8 else 2.3, 1.0), k=0.02)
+                    if boards.random() < 0.42:
+                        s.breaks.append(('boards', ((a + b) / 2, y + 0.94 if f or q < 0.8 else y + 0.03, z + 0.11 * np.sign(z)), (min(2.0, b - a - 1.2) + 0.2, 1.15 if f or q < 0.8 else 2.1, 0.05), 0))
         for k in range(nz):
             for x in (xs[0], xs[-1]):
                 q = s.rng.random()
@@ -242,7 +252,7 @@ def skeleton(s, w, d, floors=2, stair=1, open_corner=True):
     for f in range(floors):
         x = (X - 1.35 - 1.6 * (f % 2)) * stair
         a, b = (-Z + 1.6, -Z + 6.2) if f % 2 == 0 else (-Z + 6.4, -Z + 1.8)
-        s.hole((x, (f + 1) * fh, (a + b) / 2 - 0.2 * np.sign(b - a)), (1.45, 0.9, abs(b - a) - 0.2), k=0.02)
+        s.hole((x, (f + 1) * fh - 0.40, (a + b) / 2 - 0.2 * np.sign(b - a)), (1.45, 1.7, abs(b - a) - 0.2), k=0.02)
         s.stairs((x, a), (x, b), f * fh, (f + 1) * fh, w=1.3, mat='WarConcrete', solid=False, rise=0.26)
     # what the shells did
     if open_corner:
@@ -427,7 +437,10 @@ def serai(s, w=44.0, d=32.0):
             elif (k + (q > 0)) % 3 == 1:
                 for j in range(4):
                     s.prop(s.rng.choice(['sack', 'sack_b', 'crate', 'wood_barrel', 'basket']), (x + s.rng.uniform(-1.3, 1.3), 0, q * (iz + s.rng.uniform(2.6, 4.2))), s.rng.uniform(0, 360))
-            s.hole((x, 1.75, q * Z), (0.35, 0.9, 1.5), k=0.03)
+            if (k, q) in ((2, 1), (6, 1), (1, -1)):       # old doors to the lanes, walled up
+                s.weak((x, 0.0, q * Z), w=1.45, axis='x', deep=1.9)
+            else:
+                s.hole((x, 1.75, q * Z), (0.35, 0.9, 1.5), k=0.03)
     for k in range(nz):
         z = -iz + 2 * iz * (k + 0.5) / nz
         for q in (-1, 1):
@@ -509,6 +522,7 @@ def bath(s, w=13.0, d=13.0):
     for q in (-1, 1):
         s.box((q * (X - 1.0), 0.15, -Z / 2), (1.1, 0.75, 3.8), mat='Paving', r=0.05)
     s.hole((X / 2 + 1.6, -0.3, 3.55), (1.6, 1.2, 4.3), k=0.02)             # the way down into the drain
+    s.hole((X / 2 + 1.6, -0.55, 0.6), (1.6, 1.2, 2.0), k=0.02)
     s.stairs((X + 0.75, -Z + 0.8), (X + 0.75, Z - 2.4), 0, 3.0, w=1.2, mat='RiverStone')
     s.box((X + 0.75, 1.4, Z - 1.6), (1.4, 3.2, 1.7), mat='RiverStone', r=0.05)
     s.mark('roof', (0, 3.0, 0))
@@ -525,9 +539,18 @@ def clock(s):
         s.hole((0, 9.2, 0), (1.0, 1.4, 4.0), yaw, arch=1.0, k=0.03)
     for yaw in (0, 90, 180, 270):
         q = np.radians(yaw)
-        s.beam((np.sin(q) * 1.27, 6.9, np.cos(q) * 1.27), (1.3, 1.3, 0.08), yaw, 'Plaster')
-        for a, l in ((35, 0.5), (150, 0.36)):
-            s.beam((np.sin(q) * 1.33, 6.9, np.cos(q) * 1.33), (0.07, l * 2, 0.03), yaw, 'Iron', roll=a)
+        at = lambda r, u, v: (np.sin(q) * r + np.cos(q) * u, 6.9 + v, np.cos(q) * r - np.sin(q) * u)
+        for a in (0, 22.5, 45, 67.5):                           # four squares turned in one another: the round of the dial
+            s.beam(at(1.27 + a * 0.0001, 0, 0), (1.32, 1.32, 0.08), yaw, 'Iron', roll=a)
+            s.beam(at(1.30 + a * 0.0001, 0, 0), (1.20, 1.20, 0.08), yaw, 'WarPlaster', roll=a)
+        for k in range(12):                                     # the hours
+            a = np.radians(k * 30)
+            l = 0.20 if k % 3 == 0 else 0.11
+            s.beam(at(1.355, np.sin(a) * (0.60 - l / 2), np.cos(a) * (0.60 - l / 2)), (0.075 if k % 3 == 0 else 0.045, l, 0.02), yaw, 'Iron', roll=-k * 30)
+        for a, l, w_ in ((-52, 0.33, 0.075), (118, 0.50, 0.05)):   # twenty past ten
+            b = np.radians(a)
+            s.beam(at(1.37, np.sin(b) * l * 0.42, np.cos(b) * l * 0.42), (w_, l, 0.02), yaw, 'Iron', roll=-a)
+        s.beam(at(1.375, 0, 0), (0.10, 0.10, 0.03), yaw, 'Iron', roll=45)
         s.beam((np.sin(q) * 2.3, 0.62, np.cos(q) * 2.3), (4.0, 0.16, 0.5), yaw, 'Wood')
     s.blast((1.2, 5.2, 0.7), 1.05, soot=0.7)
     s.blast((-1.2, 7.6, -0.9), 0.8, soot=0.6)
@@ -592,7 +615,7 @@ def citadel(s, w=46.0, d=38.0):
     s.wall((6.0, -8.0), (14.0, -8.0), 2.1, t=0.7, top=0.5, mat='CityBrick', ruin=0.55)
     s.wall((6.0, -8.0), (6.0, -1.0), 2.2, t=0.7, top=0.5, mat='CityBrick', ruin=0.6)
     s.wall((-16.0, -9.0), (-5.0, -9.0), 1.8, t=0.7, top=0.5, mat='Pakhsa', ruin=0.55)
-    s.heap((10.0, -3.0), 2.8, 2.2, 1.0)
+    s.heap((17.5, -12.5), 2.6, 2.0, 1.0)
     s.heap((-3.0, -4.0), 2.2, 1.8, 0.8)
     s.mark('court', (0, 0, 0))
     s.mark('roof', (kx, 3.6, kz))
@@ -629,7 +652,7 @@ def pavilion(s, w=17.0, d=9.0):
 
 
 # ---------------------------------------------------------------- what holds the terraces, and the ways between them
-def retain(s, L, h, t=3.4, face='stone', every=4.0, depth=2.7):
+def retain(s, L, h, t=3.4, face='stone', every=4.0, depth=2.7, doors=()):
     """The wall that holds a terrace: its front along x at z = 0, the terrace behind; plain stone with buttresses, or shops vaulted into it."""
     X = L / 2
     s.box((0, h / 2 - 0.3, t / 2), (L, h + 0.6, t), mat='RiverStone', r=0.05)
@@ -661,6 +684,9 @@ def retain(s, L, h, t=3.4, face='stone', every=4.0, depth=2.7):
         for i in range(int(L / 9)):                            # drains with the marks of water under them
             x = -X + 6.5 + i * 9
             s.hole((x, h * 0.45, 0.2), (0.35, 0.4, 1.0), arch=1.0, k=0.03)
+    for x in doors:                                            # the mouth of a tunnel
+        s.box((x, 1.5, -0.05), (3.2, 3.2, 0.7), mat='CityBrick', r=0.06)
+        s.hole((x, 1.2, t / 2), (2.05, 2.6, t + 2.0), arch=0.8, k=0.03)
 
 
 def steps(s, w, run, h, ramp=False, wall=0.55):
@@ -731,6 +757,8 @@ def collapsed(s, w=17.0, d=13.0):
     """A block that came down altogether: slabs lying on one another, stumps of walls, ways through and under."""
     X, Z = w / 2, d / 2
     ring(s, -X, X, -Z, Z, 3.2, 0.45, 'WarPlaster', ruin=0.62, sides='nwse')
+    for x, z, yaw, w_ in ((X * 0.72, -Z, 0, 2.6), (-X * 0.35, -Z, 0, 1.7), (-X * 0.62, Z, 0, 2.2), (X * 0.30, Z, 0, 2.8), (-X, -Z * 0.35, 90, 2.0), (X, Z * 0.5, 90, 2.2)):
+        s.hole((x, 1.9, z), (w_, 4.0, 1.4), yaw, k=0.06, gone=0.7)         # where the walls gave way: in and out
     s.heap((-2.5, 1.0), 6.2, 4.6, 2.1)
     s.heap((4.6, -2.4), 4.2, 3.6, 1.5)
     for i, (x, y, z, yaw, tilt, a, b) in enumerate(((-3.4, 1.9, 0.6, 24, 17, 6.4, 5.0), (3.6, 1.5, -1.6, -31, -15, 5.6, 4.6), (0.6, 2.7, 1.4, 70, 9, 5.0, 4.2), (6.0, 0.9, 3.4, 12, 22, 4.2, 3.4), (-6.0, 1.1, -3.6, -14, -19, 4.0, 3.6))):

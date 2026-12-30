@@ -25,7 +25,7 @@ public static class MapImporter
     [Serializable] private class ModelInfo { public string name; public float[] size; }
     [Serializable] private class PlaceInfo { public string model; public float[] at, crown, trunk; public float yaw, scale; public bool tree, far; }
     [Serializable] private class ViewInfo { public string name; public int time; public float[] eye, to; }
-    [Serializable] private class PointInfo { public string kind; public float[] at; public float yaw; }
+    [Serializable] private class PointInfo { public string kind; public float[] at, size; public float yaw; }
     [Serializable] private class Info { public MeshInfo[] meshes; public ModelInfo[] models; public PlaceInfo[] places; public ViewInfo[] views; public PointInfo[] points; public float[] size; }
 
     private class MapData { public Info Info; public byte[] Raw; public int Blob; }
@@ -198,7 +198,7 @@ public static class MapImporter
     // the washes of colour on the city's plaster (linear)
     private static readonly Dictionary<string, Color> Tints = new Dictionary<string, Color>
     {
-        ["PlasterBlue"] = new Color(0.50f, 0.80f, 0.86f), ["PlasterOchre"] = new Color(1f, 0.76f, 0.42f), ["PlasterRose"] = new Color(0.98f, 0.66f, 0.54f), ["CityBrick"] = new Color(0.95f, 0.80f, 0.68f),
+        ["Plaster"] = new Color(0.90f, 0.86f, 0.78f), ["PlasterBlue"] = new Color(0.52f, 0.74f, 0.78f), ["PlasterOchre"] = new Color(0.94f, 0.72f, 0.42f), ["PlasterRose"] = new Color(0.90f, 0.63f, 0.52f), ["CityBrick"] = new Color(0.95f, 0.80f, 0.68f),
     };
     // plain things: the picture, its metres, how smooth
     private static readonly Dictionary<string, (string face, float metres, float smooth)> Plain = new Dictionary<string, (string, float, float)>
@@ -424,11 +424,27 @@ public static class MapImporter
         // lamps, ammunition, sandbags
         var supply = new GameObject("Supply").transform;
         supply.SetParent(root, false);
+        int weak = 0;
         foreach (var p in info.points)
         {
             var at = V(p.at);
+            if (p.kind == "break" || p.kind == "boards")
+            {
+                // walled up or boarded up: a blast opens it (Breakable)
+                var size = V(p.size);
+                byte what = p.kind == "boards" ? Breakable.Boards : Breakable.Wall;
+                int seed = 100 + weak++;
+                var r = Show(supply, "Breakable", Keep(Breakable.Whole(size, seed, what)), MakeMaterial(map, what == Breakable.Boards ? "Wood" : "MudBrick"), true);
+                r.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, p.yaw, 0f));
+                var box = r.gameObject.AddComponent<BoxCollider>();
+                box.center = Vector3.up * size.y * 0.5f;
+                box.size = size;
+                var b = r.gameObject.AddComponent<Breakable>();
+                b.Size = size; b.Seed = seed; b.Kind = what;
+                continue;
+            }
             if (p.kind != "lamp" && Physics.Raycast(at + Vector3.up * 1.6f, Vector3.down, out var hit, 5f, World.EnvMask, QueryTriggerInteraction.Ignore)) at = hit.point;
-            if (p.kind == "ammo") Obstacles.AmmoCrate(supply, at, p.yaw);
+            if (p.kind == "ammo") Obstacles.AmmoChest(supply, at, p.yaw);
             else if (p.kind == "bags")
             {
                 // laid on the ground as it runs: turned to its slope, and a little into it, so nothing hangs in the air
@@ -467,7 +483,7 @@ public static class MapImporter
             wall.AddComponent<BoxCollider>().size = i % 2 == 0 ? new Vector3(edge * 2f, 90f, 1f) : new Vector3(1f, 90f, edge * 2f);
         }
         AssetDatabase.SaveAssets();
-        Debug.Log($"[Map] {map}: {info.meshes.Length} meshes, {corners / 1000} thousand corners, {triangles / 1000} thousand triangles near and far, {info.places.Length} trees and things, {(new FileInfo(assets).Length + 0f) / 1e6f:0.0} MB of meshes");
+        Debug.Log($"[Map] {map}: {info.meshes.Length} meshes, {corners / 1000} thousand corners, {triangles / 1000} thousand triangles near and far, {info.places.Length} trees and things, {weak} walls that break, {(new FileInfo(assets).Length + 0f) / 1e6f:0.0} MB of meshes");
         return root;
     }
 

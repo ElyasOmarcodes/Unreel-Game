@@ -110,7 +110,7 @@ namespace UA
         public float OpenedAt = -1f;
     }
 
-    /// <summary>A player's request to the host: pick up or open (1), plant a charge (2), set off one's charges (3).</summary>
+    /// <summary>A player's request to the host: pick up or open (1), plant a charge (2), set off one's charges (3), use a reward (4).</summary>
     public struct ActionRequest { public int Seq; public byte Type; public ushort Id; public Vector3 A, B; }
 
     /// <summary>
@@ -152,7 +152,7 @@ namespace UA
         /// <summary>A supply drop was announced (on every machine): the banner, the alarm.</summary>
         public event System.Action<AirDrop> DropAnnounced;
 
-        public bool Advanced => Config.Kind == 1;
+        public bool Advanced => Config.Kind == 1 && Config.Rule != Rules.GunGame;
 
         private enum SpotKind : byte { Weapon, Extra, Supply, Military }
         private class Spot { public Vector3 Pos; public SpotKind Kind; public float FreeAt; }
@@ -636,6 +636,7 @@ namespace UA
                 case 1: HostPickup(p, a.Id); break;
                 case 2: HostPlant(p, a.A, a.B); break;
                 case 3: HostDetonate(p); break;
+                case 4: HostReward(p, (byte)a.Id, a.A, a.B); break;
             }
         }
 
@@ -702,6 +703,7 @@ namespace UA
                     if (by != null) b.Hitter = by.Id;
                 }
             if (Phase != Phase.Playing) return;
+            HostBreak(pos, lethal + 0.8f);
             foreach (var victim in Players.Values.ToList())
             {
                 if (!victim.Alive) continue;

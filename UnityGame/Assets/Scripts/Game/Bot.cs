@@ -85,6 +85,11 @@ namespace UA
             if (def.Id != st.Weapon) { mag = def.MagSize; reloadEnd = 0; }
             st.Weapon = def.Id;
             if (playing && s.Advanced && target == null && Time.time >= nextLoot) TakeLoot(s);
+            if (playing && st.Rewards != 0 && Time.time >= nextReward)
+            {
+                nextReward = Time.time + Random.Range(2f, 5f);
+                s.BotReward(st, lastKnown, Time.time - lastKnownTime < 3f && Random.value < 0.35f + 0.2f * Skill);
+            }
             // nobody in the sights and a badly wounded team mate next to it: blood for the team mate
             if (playing && target == null && Time.time >= nextHeal && st.Team > 0)
             {
@@ -142,9 +147,17 @@ namespace UA
 
             Vector3 move = Vector3.zero;   // where it walks (world, length 0.5 walking, 1 running)
             st.Crouch = false;
+            // the ring comes: running from it goes before the fight (it still shoots at who stands in the way)
+            bool flee = playing && Duty(s, world);
             if (!playing)
             {
                 path.Clear();
+            }
+            else if (flee && target == null)
+            {
+                move = Follow(world, 1f);
+                if (move != Vector3.zero) Face(move, dt, 260f);
+                pitch = Mathf.MoveTowards(pitch, 0, 60f * dt);
             }
             else if (mode == Mode.Cover)
             {
@@ -358,6 +371,7 @@ namespace UA
             return clear >= 0 ? clear : nearest;
         }
 
+        private float nextReward, nextDuty;
         private float nextLoot, openingUntil;
         private ushort openingId;
 
@@ -438,6 +452,8 @@ namespace UA
         private int PatrolGoal(Session s, World world, int from)
         {
             var w = world.Waypoints;
+            int task = RuleGoal(s, world);
+            if (task >= 0) return task;
             if (Random.value < 0.45f + 0.15f * Skill)
             {
                 var enemies = world.Agents.Values.Where(a => a != null && a != agent && a.State != null && a.State.Alive && world.IsEnemy(agent.State, a.State, s)).ToList();
@@ -456,6 +472,71 @@ namespace UA
                 if (d > 20f && d < 80f) return i;
             }
             return rng.Next(w.Length);
+        }
+
+        /// <summary>
+        /// What the rules ask for: DOMINATION, most of the time a zone that is not theirs (the nearer ones rather, each
+        /// bot its own liking so they do not all run to one) or a held one to guard; LAST STAND, inside the next ring.
+        /// </summary>
+        private int RuleGoal(Session s, World world)
+        {
+            var w = world.Waypoints;
+            if (s.Zones.Count > 0 && Random.value < 0.8f)
+            {
+                short mine = Session.SideOf(agent.State);
+                ZoneState best = null;
+                float bestScore = float.MaxValue;
+                for (int i = 0; i < s.Zones.Count; i++)
+                {
+                    var z = s.Zones[i];
+                    float score = Vector3.Distance(z.Pos, transform.position) * Random.Range(0.6f, 1.5f) + (z.Owner == mine ? 70f : 0f) + ((agent.Id + i) % s.Zones.Count) * 14f;
+                    if (score < bestScore) { bestScore = score; best = z; }
+                }
+                var at = best.Pos + Quaternion.Euler(0, Random.Range(0f, 360f), 0) * Vector3.forward * Random.Range(0f, Rules.ZoneRadius * 0.6f);
+                return Nearest(world, at);
+            }
+            if (s.Ring.On)
+            {
+                float room = Mathf.Max(3f, s.Ring.ToRadius * 0.75f);
+                for (int tries = 0; tries < 60; tries++)
+                {
+                    int i = rng.Next(w.Length);
+                    if (new Vector2(w[i].x - s.Ring.To.x, w[i].z - s.Ring.To.z).magnitude < room) return i;
+                }
+                return Nearest(world, s.Ring.To);
+            }
+            return -1;
+        }
+
+        /// <summary>In a zone that is still to be taken: it stays there. Outside the ring: into it, whatever else.</summary>
+        private bool Duty(Session s, World world)
+        {
+            if (s.Ring.On)
+            {
+                float now = Time.unscaledTime;
+                bool late = s.Ring.Outside(transform.position, now) > -3f && now >= s.Ring.ShrinkAt - 2f;
+                if (late && Time.time >= nextDuty && (goal < 0 || path.Count == 0 || mode != Mode.Patrol))
+                {
+                    nextDuty = Time.time + 0.6f;
+                    int from = Nearest(world, transform.position);
+                    goal = RuleGoal(s, world);
+                    path.Clear();
+                    if (from >= 0 && goal >= 0) FindPath(world, from, goal);
+                    mode = Mode.Patrol;
+                    run = true;
+                    pauseUntil = 0f;
+                }
+                return late;
+            }
+            foreach (var z in s.Zones)
+            {
+                if (z.Owner == Session.SideOf(agent.State) && z.Progress <= 0f) continue;
+                if (new Vector2(z.Pos.x - transform.position.x, z.Pos.z - transform.position.z).magnitude > Rules.ZoneRadius * 0.8f || Mathf.Abs(z.Pos.y - transform.position.y) > Rules.ZoneHeight) continue;
+                pauseUntil = Mathf.Max(pauseUntil, Time.time + 0.4f);
+                path.Clear();
+                break;
+            }
+            return false;
         }
 
         /// <summary>Cover: a waypoint close by that the enemy last known cannot see, reached by the way.</summary>

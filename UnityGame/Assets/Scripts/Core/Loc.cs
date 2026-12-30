@@ -422,6 +422,98 @@ GREEN STRIPE|راه راه سبز|مقلم أخضر|RAYAS VERDES
 GREY STRIPE|راه راه خاکستری|مقلم رمادي|RAYAS GRISES
 PURPLE STRIPE|راه راه بنفش|مقلم بنفسجي|RAYAS MORADAS
 RED STRIPE|راه راه قرمز|مقلم أحمر|RAYAS ROJAS
+GAME RULE|قانون بازی|قاعدة اللعبة|REGLA DEL JUEGO
+BATTLE|نبرد|المعركة|BATALLA
+DOMINATION|تصرف مناطق|السيطرة|DOMINIO
+GUN GAME|نردبان سلاح|سلم الأسلحة|CARRERA DE ARMAS
+LAST STAND|آخرین بازمانده|الصمود الأخير|ÚLTIMO EN PIE
+THE MOST KILLS WINS|بیشترین کشتن می برد|الأكثر قتلا يفوز|GANA QUIEN MÁS ELIMINE
+TAKE AND HOLD THE THREE ZONES|سه منطقه را بگیر و نگه دار|استول على المناطق الثلاث واحتفظ بها|TOMA Y DEFIENDE LAS TRES ZONAS
+EVERY KILL GIVES THE NEXT WEAPON|هر کشتن سلاح بعدی را می دهد|كل قتلة تعطيك السلاح التالي|CADA BAJA DA LA SIGUIENTE ARMA
+ONE LIFE A ROUND - THE RING CLOSES|هر دور یک جان - حلقه بسته می شود|حياة واحدة في كل جولة - الحلقة تضيق|UNA VIDA POR RONDA - EL ANILLO SE CIERRA
+FIGHT!|بجنگ!|قاتل!|¡A LUCHAR!
+ME|من|أنا|YO
+BEST|برترین|الأفضل|MEJOR
+STREAK|پیاپی|متتالية|RACHA
+RADAR|رادار|رادار|RADAR
+AIR STRIKE|حمله هوایی|غارة جوية|ATAQUE AÉREO
+REWARD|پاداش|مكافأة|PREMIO
+RADAR ONLINE|رادار روشن شد|الرادار يعمل|RADAR ACTIVO
+RADAR READY|رادار آماده است|الرادار جاهز|RADAR LISTO
+EVERY ENEMY IS ON THE RADAR|همه دشمنان روی رادار اند|كل الأعداء على الرادار|TODOS LOS ENEMIGOS EN EL RADAR
+PRESS THE BUTTON TO SEE EVERY ENEMY|دکمه را بزن تا همه دشمنان را ببینی|اضغط الزر لترى كل الأعداء|PULSA EL BOTÓN PARA VER A TODOS
+AIR STRIKE READY|حمله هوایی آماده است|الغارة الجوية جاهزة|ATAQUE AÉREO LISTO
+AIM AT A PLACE AND PRESS THE BUTTON|جایی را نشانه بگیر و دکمه را بزن|صوب نحو مكان واضغط الزر|APUNTA A UN LUGAR Y PULSA EL BOTÓN
+AIM AT THE GROUND OR A HOUSE|زمین یا خانه ای را نشانه بگیر|صوب نحو الأرض أو بيت|APUNTA AL SUELO O A UNA CASA
+TOO CLOSE - AIM FARTHER AWAY|خیلی نزدیک است - دورتر نشانه بگیر|قريب جدا - صوب أبعد|DEMASIADO CERCA - APUNTA MÁS LEJOS
+TAKE COVER|پناه بگیر|احتم|CÚBRETE
+ZONE {0}|منطقه {0}|المنطقة {0}|ZONA {0}
+IS OURS|از ما شد|أصبحت لنا|ES NUESTRA
+IS LOST|از دست رفت|ضاعت|SE PERDIÓ
+ZONE TAKEN|منطقه گرفته شد|تم الاستيلاء على المنطقة|ZONA TOMADA
+THE RING IS CLOSING|حلقه بسته می شود|الحلقة تضيق|EL ANILLO SE CIERRA
+STAY INSIDE IT|درون آن بمان|ابق داخلها|QUÉDATE DENTRO
+THE RING CLOSES IN|بسته شدن حلقه|تضيق الحلقة بعد|EL ANILLO CIERRA EN
+CLOSING|در حال بسته شدن|تضيق|CERRANDO
+YOU ARE BURNING - BACK INTO THE RING   {0} m|می سوزی - برگرد درون حلقه   {0} m|أنت تحترق - ارجع إلى داخل الحلقة   {0} m|TE QUEMAS - VUELVE AL ANILLO   {0} m
+THE NEXT RING IS {0} m AWAY|حلقه بعدی {0} متر دورتر است|الحلقة التالية على بعد {0} م|EL PRÓXIMO ANILLO ESTÁ A {0} m
+ROUND {0}|دور {0}|الجولة {0}|RONDA {0}
+ALIVE|زنده|أحياء|VIVOS
+LEVEL|پله|المستوى|NIVEL
+LEVEL {0}|سطح {0}|المستوى {0}|NIVEL {0}
+NEXT|بعدی|التالي|SIGUIENTE
+THE LAST WEAPON|آخرین سلاح|السلاح الأخير|LA ÚLTIMA ARMA
+THE LAST SIDE STANDING WINS|آخرین گروه ایستاده می برد|آخر فريق يبقى يفوز|GANA EL ÚLTIMO EN PIE
+ROUND WON|دور را بردی|فزت بالجولة|RONDA GANADA
+ROUND LOST|دور را باختی|خسرت الجولة|RONDA PERDIDA
+NOBODY IS LEFT|هیچکس نماند|لم يبق أحد|NO QUEDA NADIE
+OUT UNTIL THE NEXT ROUND|تا دور بعد بیرون هستی|خارج حتى الجولة التالية|FUERA HASTA LA PRÓXIMA RONDA
+OVERTIME|وقت اضافه|وقت إضافي|PRÓRROGA
+THE NEXT POINT DECIDES|امتیاز بعدی تعیین می کند|النقطة التالية تحسم|EL PRÓXIMO PUNTO DECIDE
+DOUBLE KILL|دو کشتن|قتل مزدوج|DOBLE BAJA
+TRIPLE KILL|سه کشتن|قتل ثلاثي|TRIPLE BAJA
+MULTI KILL|چند کشتن|قتل متعدد|BAJA MÚLTIPLE
+RAMPAGE|توفان|هيجان|MASACRE
+LONG SHOT|تیر دور|طلقة بعيدة|TIRO LEJANO
+REVENGE|انتقام|انتقام|VENGANZA
+SHUTDOWN|پایان پیاپی|إيقاف|RACHA CORTADA
+UNSTOPPABLE|توقف ناپذیر|لا يمكن إيقافه|IMPARABLE
+ONE MAN ARMY|ارتش یک نفره|جيش من رجل واحد|EJÉRCITO DE UNO
+MISSION DONE|ماموریت انجام شد|تمت المهمة|MISIÓN CUMPLIDA
+PROMOTED|ارتقا گرفتی|تمت ترقيتك|ASCENSO
+LEVEL UP|سطح بالاتر|مستوى أعلى|SUBES DE NIVEL
+MISSIONS OF THE DAY|ماموریت های امروز|مهام اليوم|MISIONES DEL DÍA
+DONE|انجام شد|تم|HECHO
+ANNOUNCER|گوینده|المعلق|LOCUTOR
+RECRUIT|سرباز تازه|مجند|RECLUTA
+CORPORAL|سرجوخه|عريف|CABO
+SERGEANT|گروهبان|رقيب|SARGENTO
+LIEUTENANT|ستوان|ملازم|TENIENTE
+CAPTAIN|سروان|نقيب|CAPITÁN
+MAJOR|سرگرد|رائد|COMANDANTE
+COLONEL|سرهنگ|عقيد|CORONEL
+GENERAL|ژنرال|جنرال|GENERAL
+LEGEND|افسانه|أسطورة|LEYENDA
+ELIMINATE {0} ENEMIES|{0} دشمن را بکش|اقتل {0} من الأعداء|ELIMINA {0} ENEMIGOS
+{0} HEADSHOTS|{0} تیر به سر|{0} طلقات في الرأس|{0} TIROS A LA CABEZA
+PLAY {0} MATCHES|{0} مسابقه بازی کن|العب {0} مباريات|JUEGA {0} PARTIDAS
+WIN {0} MATCHES|{0} مسابقه را ببر|اربح {0} مباريات|GANA {0} PARTIDAS
+TAKE {0} ZONES|{0} منطقه را بگیر|استول على {0} مناطق|TOMA {0} ZONAS
+WIN {0} ROUNDS|{0} دور را ببر|اربح {0} جولات|GANA {0} RONDAS
+{0} KILLS FROM FAR AWAY|{0} کشتن از دور|{0} قتلات من بعيد|{0} BAJAS DESDE LEJOS
+{0} KILLS WITH EXPLOSIVES|{0} کشتن با انفجار|{0} قتلات بالمتفجرات|{0} BAJAS CON EXPLOSIVOS
+{0} STREAKS OF FIVE KILLS|{0} بار پنج کشتن پیاپی|{0} مرات خمس قتلات متتالية|{0} RACHAS DE CINCO BAJAS
+{0} DOUBLE KILLS|{0} دو کشتن|{0} قتلات مزدوجة|{0} BAJAS DOBLES
+CLIMB {0} STEPS IN GUN GAME|{0} پله در نردبان سلاح بالا برو|اصعد {0} درجات في سلم الأسلحة|SUBE {0} NIVELES EN CARRERA DE ARMAS
+CALL {0} AIR STRIKES|{0} حمله هوایی بخواه|اطلب {0} غارات جوية|PIDE {0} ATAQUES AÉREOS
+A CRACKED WALL GIVES WAY TO A GRENADE OR C4 - MAKE YOUR OWN DOOR|دیوار ترک خورده با نارنجک یا C4 می ریزد - در خودت را بساز|الجدار المتشقق ينهار بقنبلة أو C4 - اصنع بابك|UN MURO AGRIETADO CAE CON GRANADA O C4 - HAZ TU PUERTA
+THREE KILLS WITHOUT DYING BRING THE RADAR - FIVE AN AIR STRIKE|سه کشتن بی مرگ رادار می آورد - پنج حمله هوایی|ثلاث قتلات دون موت تجلب الرادار - وخمس غارة جوية|TRES BAJAS SIN MORIR DAN EL RADAR - CINCO UN ATAQUE AÉREO
+ENEMIES WHO SHOOT ARE SEEN ON THE RADAR|دشمنی که شلیک کند روی رادار دیده می شود|العدو الذي يطلق النار يظهر على الرادار|QUIEN DISPARA SE VE EN EL RADAR
+WALK INTO A WINDOW TO CLIMB THROUGH IT|به سوی پنجره برو تا از آن بگذری|امش نحو النافذة لتعبر منها|CAMINA HACIA UNA VENTANA PARA CRUZARLA
+KNEEL OR LIE DOWN - A SMALLER TARGET AND A STEADIER GUN|بنشین یا دراز بکش - هدف کوچکتر و سلاح آرامتر|اجث أو انبطح - هدف أصغر وسلاح أثبت|AGÁCHATE O TÚMBATE - BLANCO PEQUEÑO Y ARMA FIRME
+A ROOF PROTECTS FROM AN AIR STRIKE|سقف از حمله هوایی نگه می دارد|السقف يحمي من الغارة الجوية|UN TECHO PROTEGE DEL ATAQUE AÉREO
+FOUR KILLS WITHOUT DYING BRING A FRESH VEST|چهار کشتن بی مرگ جلیقه نو می آورد|أربع قتلات دون موت تجلب سترة جديدة|CUATRO BAJAS SIN MORIR DAN UN CHALECO NUEVO
+THE RING|حلقه|الحلقة|EL ANILLO
 ";
     }
 }

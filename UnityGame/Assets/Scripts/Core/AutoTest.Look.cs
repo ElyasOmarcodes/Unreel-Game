@@ -68,6 +68,11 @@ namespace UA
                     Settings.Quality = 2;
                 }
             }
+            if (wanted.Contains("rules"))
+            {
+                int first = Array.FindIndex(LookNames, n => wanted.Contains(n) || wanted.Contains("all"));
+                yield return LookAtRules(Mathf.Max(0, first));
+            }
         }
 
         /// <summary>An explosion as it goes on, by day and by night: photographed in slow motion.</summary>

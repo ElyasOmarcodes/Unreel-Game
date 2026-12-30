@@ -24,7 +24,7 @@ Shader "UA/Burst"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #include "UACore.cginc"
+            #include "../../Shaders/UACore.cginc"
 
             sampler2D _MainTex;
             float _Frame, _Flip;

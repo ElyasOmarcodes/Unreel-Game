@@ -54,8 +54,8 @@ def lie(x, z):
 SITES = [
     ('great', H.great_fort, (-48, 18), 0, (55, 50), 9.6, 0.6, (49, 45), 3, {}),
     ('ruin', H.ruined_fort, (57, -13), 0, (48, 46), 9.4, 0.7, (40, 38), 5, {}),
-    ('shops_n', H.shops, (5, 15), 0, (24, 8.5), 4.6, None, (22, 9), 11, dict(n=6)),
-    ('shops_s', H.shops, (6, -1), 180, (21, 8.5), 4.6, None, (19, 9), 12, dict(n=5, gone=(3,))),
+    ('shops_n', H.shops, (5, 15), 0, (24, 8.5), 4.6, None, (22, 9), 11, dict(n=6, weak=(1, 4))),
+    ('shops_s', H.shops, (6, -1), 180, (21, 8.5), 4.6, None, (19, 9), 12, dict(n=5, gone=(3,), weak=(1,))),
     ('A', H.house_flat, (-9, 29.5), 0, (21, 19), 8.2, None, (18, 16), 21, dict(w=18, d=16, upper=True, side=-1)),
     ('B', H.house_domed, (12, 30.5), 0, (18.5, 16.5), 6.6, None, (16, 14), 22, dict(w=16, d=14, domes=3)),
     ('C', H.house_tower, (32, 25), 8, (17, 17), 8.6, None, (14, 14), 23, dict(w=14, d=14, ruin=0.3)),
@@ -155,7 +155,7 @@ def bridge(s):
 
 def garden_walls(s):
     """Broken garden walls of the orchard north of the great fort."""
-    pts = [(-24, -12), (-6, -12.5), (9, -11.5), (24, -12), (24.5, 12), (6, 12.6), (-12, 12), (-24, 12.4)]
+    pts = [(-24, -12), (-6, -12.5), (4, -11.6), (12.4, -12), (12.8, 12), (3, 12.6), (-12, 12), (-24, 12.4)]
     for i in range(len(pts)):
         a, b = pts[i], pts[(i + 1) % len(pts)]
         if i == 1:
@@ -165,7 +165,7 @@ def garden_walls(s):
 
 def field_walls(s):
     """Low mud walls between the fields south of the stream."""
-    for a, b, h, r in (((-46, 9), (-20, 10), 1.15, 0.3), ((-14, 10), (6, 9), 1.1, 0.45), ((-46, 9), (-47, -8), 1.2, 0.4), ((-20, 10), (-19, -7), 1.0, 0.5), ((6, 9), (7, -8), 1.2, 0.35), ((26, 8), (44, 9), 1.3, 0.35), ((44, 9), (45, -9), 1.3, 0.4)):
+    for a, b, h, r in (((-46, 9), (-20, 10), 1.15, 0.3), ((-14, 10), (6, 9), 1.1, 0.45), ((-46, 9), (-47, -8), 1.2, 0.4), ((-20, 10), (-20.2, 5.2), 1.0, 0.35), ((6, 9), (7, -8), 1.2, 0.35), ((26, 8), (44, 9), 1.3, 0.35), ((44, 9), (45, -9), 1.3, 0.4)):
         s.wall(a, b, h, t=0.6, top=0.42, mat='Pakhsa', ruin=r)
 
 
@@ -275,7 +275,7 @@ def raise_site(job):
         else:
             near, far = s.mesh(0.022 if size[0] > 40 else 0.017, ground), s.mesh(0.055, ground)
     out = dict(name=s.name, near=near, far=far, trims=s.trims(), rubble=s.rubble() if kind != 'karez' else [],
-               props=[(w, s.to_world(p)[0], (y + s.yaw) % 360, k) for w, p, y, k in s.props], marks={k: [s.to_world(p)[0] for p in v] for k, v in s.marks.items()})
+               props=[(w, s.to_world(p)[0], (y + s.yaw) % 360, k) for w, p, y, k in s.props], marks={k: [s.to_world(p)[0] for p in v] for k, v in s.marks.items()}, breaks=s.broken_places())
     # where its walls stand, for the painted ground
     j = int(np.clip(round((0.45 - s.o[1]) / s.res), 0, s.n[1] - 1))
     out['plan'] = (s.d[:, j, :] < 0, s.o[[0, 2]], s.res, s.at, s.yaw)
@@ -664,6 +664,13 @@ def plant(f, trees, height, play):
         f.info['places'].append(dict(model=name, at=[x, y - 0.05, z], yaw=yaw, scale=s, tree=True, crown=crown, trunk=[dict(chinar=0.75, poplar=0.22, mulberry=0.26).get(kind, 0.18) * s, (Ht * 0.3 if kind != 'poplar' else Ht * 0.8) * s], far=max(abs(x), abs(z)) > play + 6))
 
 
+def breaks(f, built):
+    """The openings a blast breaks open."""
+    for b in built:
+        for kind, p, size, yaw in b['breaks']:
+            f.info['points'].append(dict(kind=kind, at=[float(v) for v in p], yaw=float(yaw), size=size))
+
+
 def write(R):
     f = MapFile()
     CELL = 24.0
@@ -719,6 +726,7 @@ def write(R):
         pt('bags', x, z, yaw)
     for x, z, h in LAMPS:
         pt('lamp', x, z, 0, float(ground(x, z)) + h)
+    breaks(f, R['built'])
     f.info['size'] = [HALF, PLAY]
     f.save(os.path.join(OUT, 'Village.bytes'))
     R['paint'].save(os.path.join(OUT, 'textures', 'Village_ground'))

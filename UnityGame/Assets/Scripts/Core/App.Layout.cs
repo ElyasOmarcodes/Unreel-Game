@@ -44,7 +44,7 @@ namespace UA
             { Controls.Button.Grenade, ("grenade", "GRENADE") }, { Controls.Button.Ammo, ("ammo", "AMMO") },
             { Controls.Button.Heal, ("bloodtype", "BLOOD") }, { Controls.Button.Pick, ("touch_app", "PICK UP") },
             { Controls.Button.Plant, ("c4", "C4") }, { Controls.Button.Detonate, ("flash_on", "DETONATE") },
-            { Controls.Button.Coord, ("my_location", "PLACE") },
+            { Controls.Button.Coord, ("my_location", "PLACE") }, { Controls.Button.Streak, ("military_tech", "REWARD") },
         };
 
         /// <summary>

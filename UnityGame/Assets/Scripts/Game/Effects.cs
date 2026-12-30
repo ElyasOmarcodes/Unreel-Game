@@ -197,6 +197,8 @@ namespace UA
         public static void Stones(Vector3 pos, Vector3 way, int count, float speed, float size, Color earth)
         {
             Ensure();
+            // (the shader of solid things takes its colour from the material alone)
+            stones.GetComponent<ParticleSystemRenderer>().sharedMaterial.color = (earth * 0.95f).gamma;
             var p = new ParticleSystem.EmitParams { applyShapeToPosition = false };
             for (int i = 0; i < count; i++)
             {
@@ -382,6 +384,26 @@ namespace UA
                 dust.Emit(p, 1);
             }
             Emit(dust, pos + Vector3.up * 0.5f, Vector3.up, 8, 0.8f, colour);
+        }
+
+        /// <summary>A wall (or boards) blown out: the dust of it hanging where it stood and thrown on through the hole, clods and splinters.</summary>
+        public static void WallBreaks(Vector3 mid, Vector3 away, Vector3 size, bool wood)
+        {
+            Ensure();
+            var foot = mid - Vector3.up * (size.y * 0.5f);
+            var earth = wood ? new Color(0.30f, 0.21f, 0.13f) : Skies.Earth;
+            var colour = Seen(earth, LightAt(mid + away), wood ? 0.4f : 0.7f);
+            if (!wood) Bursts.Show(root, foot + away * 0.5f, true, size.y * 2.3f, 2.8f, Skies.Earth * 1.6f);
+            var p = new ParticleSystem.EmitParams { applyShapeToPosition = false, startColor = colour };
+            for (int i = 0; i < (wood ? 8 : 22); i++)
+            {
+                p.position = mid + new Vector3(-away.z, 0f, away.x) * (Random.Range(-0.5f, 0.5f) * size.x) + Vector3.up * (Random.Range(-0.5f, 0.4f) * size.y);
+                p.velocity = away * Random.Range(0.6f, 5.5f) + Vector3.up * Random.Range(0f, 0.9f) + Random.insideUnitSphere * 0.7f;
+                p.startSize = Random.Range(0.6f, 1.5f);
+                p.startLifetime = Random.Range(1.2f, 2.6f);
+                dust.Emit(p, 1);
+            }
+            Stones(mid, away + Vector3.up * 0.25f, wood ? 14 : 26, 7f, wood ? 0.07f : 0.13f, earth);
         }
 
         public static void Impact(Vector3 pos, Vector3 normal)

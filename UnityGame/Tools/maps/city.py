@@ -49,8 +49,8 @@ def lie(x, z):
     y = np.where((z > -60.25) & (z < -48.75), BED + 0.10 * L.n2(x, z, 1.4, seed=7), y)
     # the hill of the citadel
     cx, cz, cy = CITADEL
-    q = np.hypot(np.maximum(np.abs(x - cx) - 26.0, 0), np.maximum(np.abs(z - cz) - 21.0, 0))
-    y = np.where(z > 41.75, np.maximum(y, y + (cy - 9.4) * smooth(3.8, 0.0, q)), y)
+    q = np.hypot(np.maximum(np.abs(x - cx) - 25.0, 0), np.maximum(np.abs(z - cz) - 21.0, 0))
+    y = np.where(z > 41.75, np.maximum(y, y + (cy - 9.4) * smooth(5.4, 0.0, q)), y)
     for xs, w, a, b, ya, yb, ramp in FLIGHTS:
         t = np.clip((z - a) / (b - a), 0, 1)
         way = ya + (yb - ya) * t - (0.0 if ramp else 0.42 * np.sin(np.pi * np.clip(t, 0, 1)) ** 0.35)
@@ -77,43 +77,43 @@ S = [
     # terrace 0: between the canal and the lower street
     ('cinema', T.cinema, (-75.5, -33.0), 0, (32, 18), 9.4, None, 3, {}),
     ('block1', T.skeleton, (-42.75, -33.0), 0, (27, 18.5), 8.4, None, 3, dict(w=22, d=13, floors=2)),
-    H_('A2', -25.05, -14.0, -40, -26.5, 0, 12, stair=1, gaps=[('e', -4.6)]),
-    H_('A3', -14.0, -2.95, -40, -26.5, 0, 13, stair=-1, ruin=0.3, gaps=[('w', -4.6)]),
+    H_('A2', -25.05, -14.0, -40, -26.5, 0, 12, stair=1, gaps=[('e', -4.6)], weak='E'),
+    H_('A3', -14.0, -2.95, -40, -26.5, 0, 13, stair=-1, ruin=0.3, gaps=[('w', -4.6)], weak='w', share='w'),
     ('bath', T.bath, (13.2, -33.0), 0, (17, 15), 6.6, None, 4, {}),
     H_('A4', 21.6, 30.1, -40, -26.5, 0, 14, stair=1, high=6.4),
     ('fallen', T.collapsed, (47.5, -33.0), 0, (23, 18), 5.0, None, 8, {}),
     ('block2', T.skeleton, (70.0, -33.0), 0, (27, 18.5), 8.4, None, 9, dict(w=22, d=13, floors=2, stair=-1)),
     # terrace 1, its south row: shops to the main street, windows over the lower street
-    H_('B1', -85.4, -73.4, -18.75, -5.25, 180, 22, back='windows', stair=1, gaps=[('w', 4.0)]),
-    H_('B2', -73.4, -61.45, -18.75, -5.25, 180, 25, back='windows', stair=-1, ruin=0.25, gaps=[('e', 4.0), ('w', -4.4)]),
-    H_('B3', -54.55, -42.75, -18.75, -5.25, 180, 23, front='plain', back='windows', stair=1, gate=-1.0, gaps=[('w', 4.0), ('e', -4.4)]),
-    H_('B4', -42.75, -30.95, -18.75, -5.25, 180, 24, front='plain', back='windows', stair=-1, gate=1.0, gaps=[('e', 4.0), ('w', 4.0), ('n', 2.0)], up=-4.8),
-    H_('B5', -25.05, -14.0, -18.75, -5.25, 180, 27, front='plain', back='windows', stair=1, gate=-0.6, ruin=0.3, gaps=[('w', 4.0), ('e', 4.0)]),
-    H_('B6', -14.0, -2.95, -18.75, -5.25, 180, 28, front='plain', back='windows', stair=-1, gate=0.6, upper=False, gaps=[('e', 4.0)]),
+    H_('B1', -85.4, -73.4, -18.75, -5.25, 180, 22, back='windows', stair=1, gaps=[('w', 4.0)], weak='W'),
+    H_('B2', -73.4, -61.45, -18.75, -5.25, 180, 25, back='windows', stair=-1, ruin=0.25, gaps=[('e', 4.0), ('w', -4.4)], weak='e', share='e'),
+    H_('B3', -54.55, -42.75, -18.75, -5.25, 180, 23, front='plain', back='windows', stair=1, gate=-1.0, gaps=[('w', 4.0), ('e', -4.4)], weak='W'),
+    H_('B4', -42.75, -30.95, -18.75, -5.25, 180, 24, front='plain', back='windows', stair=-1, gate=1.0, gaps=[('e', 4.0), ('w', 4.0), ('n', 2.0)], up=-4.8, weak='e', share='e'),
+    H_('B5', -25.05, -14.0, -18.75, -5.25, 180, 27, front='plain', back='windows', stair=1, gate=-0.6, ruin=0.3, gaps=[('w', 4.0), ('e', 4.0)], weak='W'),
+    H_('B6', -14.0, -2.95, -18.75, -5.25, 180, 28, front='plain', back='windows', stair=-1, gate=0.6, upper=False, gaps=[('e', 4.0)], weak='e', share='e'),
     H_('B7', 6.95, 18.5, -18.75, -5.25, 180, 26, back='windows', stair=-1, upper=True, gaps=[('w', -4.4)]),
-    H_('B8', 18.5, 30.05, -18.75, -5.25, 180, 29, back='windows', stair=1, ruin=0.6, gaps=[('e', -4.4)]),
+    H_('B8', 18.5, 30.05, -18.75, -5.25, 180, 29, back='windows', stair=1, ruin=0.6, gaps=[('e', -4.4)], share='e'),
     # terrace 1, its north row: small, their roofs level with the lane of terrace 2
-    H_('C1', -54.55, -42.75, 3.25, 13.0, 0, 31, front='plain', gate=-1.5, high=6.4, gaps=[('n', 2.5), ('e', 1.5)]),
-    H_('C2', -42.75, -30.95, 3.25, 13.0, 0, 32, front='plain', gate=1.5, stair=-1, high=8.2, gaps=[('n', -2.5), ('w', 1.5), ('e', 1.5)], up=-1.4),
-    H_('C3', -25.05, -14.0, 3.25, 13.0, 0, 33, front='plain', gate=-1.2, high=6.4, gaps=[('n', 0.0), ('w', 1.5), ('e', 1.5)]),
-    H_('C4', -14.0, -2.95, 3.25, 13.0, 0, 34, front='plain', gate=1.2, stair=-1, ruin=0.3, high=6.4, gaps=[('n', 1.0), ('w', 1.5)]),
-    H_('C5', 6.95, 18.5, 3.25, 13.0, 0, 35, high=6.4, gaps=[('n', -2.0), ('e', 1.5)]),
-    H_('C6', 18.5, 30.05, 3.25, 13.0, 0, 36, stair=-1, high=6.4, gaps=[('n', 2.0), ('w', 1.5)]),
-    ('bazaar', T.bazaar, (BZ, -1.0), 0, (47, 10.5), 9.4, None, 5, dict(L=44, crossing=0.0, broken=13.5, holes_s=(-19.65, -9.85, 9.07, 18.93), holes_n=(-22.15, -7.35, 7.27, 20.73), steps=((-1, -11.35), (1, -4.3)))),
+    H_('C1', -54.55, -42.75, 3.25, 13.0, 0, 31, front='plain', gate=-1.5, high=6.4, gaps=[('n', 2.5), ('e', 1.5)], weak='E'),
+    H_('C2', -42.75, -30.95, 3.25, 13.0, 0, 32, front='plain', gate=1.5, stair=-1, high=8.2, gaps=[('n', -2.5), ('w', 1.5), ('e', 1.5)], up=-1.4, weak='w', share='w'),
+    H_('C3', -25.05, -14.0, 3.25, 13.0, 0, 33, front='plain', gate=-1.2, high=6.4, gaps=[('n', 0.0), ('w', 1.5), ('e', 1.5)], weak='E'),
+    H_('C4', -14.0, -2.95, 3.25, 13.0, 0, 34, front='plain', gate=1.2, stair=-1, ruin=0.3, high=6.4, gaps=[('n', 1.0), ('w', 1.5)], weak='w', share='w'),
+    H_('C5', 6.95, 18.5, 3.25, 13.0, 0, 35, high=6.4, gaps=[('n', -2.0), ('e', 1.5)], weak='E'),
+    H_('C6', 18.5, 30.05, 3.25, 13.0, 0, 36, stair=-1, high=6.4, gaps=[('n', 2.0), ('w', 1.5)], weak='w', share='w'),
+    ('bazaar', T.bazaar, (BZ, -1.0), 0, (47, 10.5), 9.4, None, 5, dict(L=44, crossing=0.0, broken=13.5, holes_s=(-19.65, -9.85, 9.07, 18.93), holes_n=(-22.15, -7.35, 7.27, 20.73), steps=((-1, -9.15), (1, -5.15)))),
     ('clock', T.clock, (4.0, -1.0), 0, (6.5, 6.5), 12.2, None, 6, {}),
     ('serai', T.serai, (62.0, -2.6), 0, (50, 38), 8.6, None, 7, {}),
     # terrace 2
     H_('D1', -85.4, -73.4, 19.5, 33.2, 0, 41, stair=1, gaps=[('e', -4.6)]),
-    H_('D2', -73.4, -61.45, 19.5, 33.2, 0, 42, stair=-1, ruin=0.6, front='rooms', gaps=[('w', -4.6)]),
+    H_('D2', -73.4, -61.45, 19.5, 33.2, 0, 42, stair=-1, ruin=0.6, front='rooms', gaps=[('w', -4.6)], share='w'),
     H_('D3', -54.55, -30.95, 19.5, 33.2, 0, 43, upper=True, balc=True, front='rooms', mat='PlasterBlue', stair=1),
-    H_('D4', -25.05, -14.0, 19.5, 33.2, 0, 44, stair=1, gaps=[('e', -4.6), ('e', 4.4)]),
-    H_('D5', -14.0, -2.95, 19.5, 33.2, 0, 45, stair=-1, ruin=0.25, gaps=[('w', -4.6), ('w', 4.4), ('n', 1.0)]),
+    H_('D4', -25.05, -14.0, 19.5, 33.2, 0, 44, stair=1, gaps=[('e', -4.6), ('e', 4.4)], weak='E'),
+    H_('D5', -14.0, -2.95, 19.5, 33.2, 0, 45, stair=-1, ruin=0.25, gaps=[('w', -4.6), ('w', 4.4), ('n', 1.0)], weak='w', share='w'),
     H_('D6', 6.95, 18.5, 19.5, 33.2, 0, 46, front='rooms', ruin=0.55, stair=1, gaps=[('e', 4.4)]),
-    H_('D7', 18.5, 30.05, 19.5, 33.2, 0, 47, stair=-1, gaps=[('w', 4.4), ('n', -1.0)]),
-    H_('D8', 38.2, 50.0, 19.5, 33.2, 0, 48, stair=1, gaps=[('e', -4.6), ('e', 4.4)]),
-    H_('D9', 50.0, 61.8, 19.5, 33.2, 0, 49, front='rooms', stair=-1, ruin=0.3, gaps=[('w', -4.6), ('w', 4.4), ('e', 4.4), ('n', 2.0)]),
-    H_('D10', 61.8, 73.6, 19.5, 33.2, 0, 50, stair=1, upper=True, gaps=[('w', 4.4), ('e', -4.6)]),
-    H_('D11', 73.6, 85.4, 19.5, 33.2, 0, 51, stair=-1, ruin=0.6, front='rooms', gaps=[('w', -4.6)]),
+    H_('D7', 18.5, 30.05, 19.5, 33.2, 0, 47, stair=-1, gaps=[('w', 4.4), ('n', -1.0)], share='w'),
+    H_('D8', 38.2, 50.0, 19.5, 33.2, 0, 48, stair=1, gaps=[('e', -4.6), ('e', 4.4)], weak='E'),
+    H_('D9', 50.0, 61.8, 19.5, 33.2, 0, 49, front='rooms', stair=-1, ruin=0.3, gaps=[('w', -4.6), ('w', 4.4), ('e', 4.4), ('n', 2.0)], weak='w', share='w'),
+    H_('D10', 61.8, 73.6, 19.5, 33.2, 0, 50, stair=1, upper=True, gaps=[('w', 4.4), ('e', -4.6)], share='w'),
+    H_('D11', 73.6, 85.4, 19.5, 33.2, 0, 51, stair=-1, ruin=0.6, front='rooms', gaps=[('w', -4.6)], share='w'),
     # terrace 3: the citadel, the garden, the quarter that was shelled
     ('citadel', T.citadel, (CITADEL[0], CITADEL[1]), 0, (54, 46), 8.6, CITADEL[2], 5, {}),
     ('garden', T.garden, (18.0, 65.0), 0, (25, 41), 4.2, None, 6, {}),
@@ -131,11 +131,14 @@ S = [
 ]
 
 
-def wall_of(name, x0, x1, z, h, lev, face, seed, yaw=0, t=3.4):
-    return (name, T.retain, ((x0 + x1) / 2, z), yaw, (x1 - x0 + 1.2, 11.0), h + 1.0, lev, seed, dict(L=x1 - x0, h=h, t=t, face=face))
+DRAIN_X, CIST_X = 13.2 + 4.85, -40.0                  # where the tunnels come out of the terraces' walls
 
 
-def between(z, h, lev, face, gaps, x0=-PLAY - 14, x1=PLAY + 14, t=3.4, tag='R', yaw=0, only=None):
+def wall_of(name, x0, x1, z, h, lev, face, seed, yaw=0, t=3.4, doors=()):
+    return (name, T.retain, ((x0 + x1) / 2, z), yaw, (x1 - x0 + 1.2, 11.0), h + 1.0, lev, seed, dict(L=x1 - x0, h=h, t=t, face=face, doors=[d - (x0 + x1) / 2 for d in doors if x0 < d < x1]))
+
+
+def between(z, h, lev, face, gaps, x0=-PLAY - 14, x1=PLAY + 14, t=3.4, tag='R', yaw=0, only=None, doors=()):
     """A terrace wall from one end of the map to the other, open where the streets go up; in lengths of its own."""
     out, a = [], x0
     for g, w in sorted(gaps) + [(x1, 0)]:
@@ -144,7 +147,7 @@ def between(z, h, lev, face, gaps, x0=-PLAY - 14, x1=PLAY + 14, t=3.4, tag='R', 
         for i in range(n):
             p, q = a + (b - a) * i / n, a + (b - a) * (i + 1) / n
             f = face if only is None or only(p, q) else 'plain'
-            out.append(wall_of(f'{tag}{len(out)}', p, q, z, h, lev, f, 80 + len(out) + int(abs(z)), yaw, t))
+            out.append(wall_of(f'{tag}{len(out)}', p, q, z, h, lev, f, 80 + len(out) + int(abs(z)), yaw, t, doors))
         a = g + w / 2 - 0.2
     return out
 
@@ -152,16 +155,16 @@ def between(z, h, lev, face, gaps, x0=-PLAY - 14, x1=PLAY + 14, t=3.4, tag='R', 
 STREETS1, STREETS2, STREETS3 = [(f[0], f[1]) for f in FLIGHTS[:4]], [(f[0], f[1]) for f in FLIGHTS[4:8]], [(f[0], f[1]) for f in FLIGHTS[8:]]
 S += between(-19.3, 3.0, 0.0, 'shops', STREETS1, tag='low', only=lambda a, b: a > -PLAY - 4 and b < PLAY + 4)
 S += between(13.0, 3.0, 3.0, 'stone', STREETS2, tag='mid')
-S += between(39.0, 3.4, 6.0, 'stone', STREETS3, tag='high')
-S += between(-49.6, 3.5, BED, 'plain', [(13.2 + 4.85, 2.0)], t=1.7, tag='north')
+S += between(39.0, 3.4, 6.0, 'stone', STREETS3, tag='high', doors=(CIST_X,))
+S += between(-49.6, 3.5, BED, 'plain', [], t=1.7, tag='north', doors=(DRAIN_X,))
 S += [(n, f, (-c[0], -60.1 - 0.0), 180, sz, hi, lv, sd, kw) for n, f, c, _, sz, hi, lv, sd, kw in between(0.0, 3.5, BED, 'plain', [], t=1.5, tag='south')]
 for i, (xs, w, a, b, ya, yb, ramp) in enumerate(FLIGHTS):
     S.append((f'flight{i}', T.steps, (xs, a), 0, (w + 2.4, 2 * (b - a) + 2.4), yb - ya + 1.4, ya, 100 + i, dict(w=w, run=b - a, h=yb - ya, ramp=ramp)))
 S += [
-    ('serai_stair', T.side_stair, (63.4, -20.25), 0, (12, 3.4), 4.2, 0.0, 121, dict(h=3.0, run=6.4)),
-    ('canal_stair1', T.side_stair, (-14.0, -50.55), 0, (13, 3.4), 4.6, BED, 122, dict(h=3.5, run=7.0)),
-    ('canal_stair2', T.side_stair, (-46.0, -59.2), 0, (13, 3.4), 4.6, BED, 123, dict(h=3.5, run=7.0)),
-    ('canal_stair3', T.side_stair, (56.0, -59.2), 0, (13, 3.4), 4.6, BED, 124, dict(h=3.5, run=7.0)),
+    ('serai_stair', T.side_stair, (63.4, -19.95), 0, (12, 3.4), 4.2, 0.0, 121, dict(h=3.0, run=6.4)),
+    ('canal_stair1', T.side_stair, (-14.0, -50.25), 0, (13, 3.4), 4.6, BED, 122, dict(h=3.5, run=7.0)),
+    ('canal_stair2', T.side_stair, (-46.0, -59.5), 0, (13, 3.4), 4.6, BED, 123, dict(h=3.5, run=7.0)),
+    ('canal_stair3', T.side_stair, (56.0, -59.5), 0, (13, 3.4), 4.6, BED, 124, dict(h=3.5, run=7.0)),
     ('bridge', T.road_bridge, (34.0, -54.5), 0, (8, 16), 1.8, 0.0, 125, {}, -4.2),
     ('old_bridge', T.broken_bridge, (-28.0, -54.5), 0, (8.5, 15.5), 2.0, 0.0, 126, {}, -4.2),
 ]
@@ -173,10 +176,10 @@ for i, (x, z) in enumerate(EDGE):
     w, d, h = 10.0 + (i * 7) % 5, 9.5 + (i * 3) % 4, (6.6, 7.0, 9.7, 6.4)[i % 4] if z < 80 else 6.6
     S.append((f'edge{i}', T.closed_house, (x, z), 90 if abs(x) > 90 and i % 2 else 0, (w + 1.5, d + 1.5), h + 3.2, None, 150 + i, dict(w=w, d=d, h=h)))
 
-DRAIN = dict(x=13.2 + 4.85, z0=-52.0, z1=-29.6)
-CIST = dict(x=-40.0, floor=5.6, z0=38.0)
+DRAIN = dict(x=DRAIN_X, z0=-52.0, z1=-29.6)
+CIST = dict(x=CIST_X, floor=5.6, z0=38.0)
 HOLES = [      # no ground here: (x, z, w, d)
-    (DRAIN['x'], -30.45, 1.7, 5.6), (CIST['x'], 40.6, 2.2, 3.6), (CIST['x'] + 11.6, 63.2, 1.8, 8.6),
+    (DRAIN['x'], -30.45, 1.7, 5.6), (DRAIN['x'], -48.9, 1.7, 1.3), (CIST['x'], 40.6, 2.2, 3.6), (CIST['x'] + 11.6, 63.2, 1.8, 8.6),
 ]
 
 
@@ -227,7 +230,7 @@ def under(which):
         s.m[:] = M['CityBrick']
         dig(s, (x, -52), (x, -34.6), 2.0, 2.35, BED + 0.05, BED + 0.30)
         s.hole((0, -0.9, -30.4 + 39.5), (1.5, 5.4, 5.6), k=0.02)
-        s.hole((0, -2.05, -33.6 + 39.5), (1.7, 2.5, 3.0), arch=0.6, k=0.03)
+        s.hole((0, -1.80, -33.6 + 39.5), (1.7, 3.0, 3.0), arch=0.4, k=0.03)
         s.stairs((0, -34.6 + 39.5), (0, -27.9 + 39.5), BED + 0.25, 0.0, w=1.7, mat='Paving', solid=False, rise=0.24)
         s.box((0, -0.06, -42 + 39.5), (0.1, 0.02, 0.1), mat='Paving', r=0.0)
         rim = [(x, -30.45, 1.7, 5.6)]
@@ -254,7 +257,7 @@ def under(which):
         s.hole((ex - s.at[0], (y + 13) / 2 + 1.2, 63.2 - zc), (1.6, 13 - y - 1.4, 8.6), k=0.02)
         dig(s, (ex, 56.6), (ex, 61.5), 1.8, 2.5, y + 0.02, y + 2.2)
         s.stairs((ex - s.at[0], a - zc + 0.6), (ex - s.at[0], b - zc), y + 0.02, 12.0, w=1.8, mat='Paving', solid=False, rise=0.27)
-        rim = [HOLES[1], HOLES[2]]
+        rim = [HOLES[2], HOLES[3]]
         mouth = lambda m: m[:, 2] < 39.4
     out = []
     for e in (0.022, 0.06):
@@ -291,7 +294,7 @@ def raise_site(job):
         under_ = ground if not name.startswith(('flight', 'bridge', 'old_bridge')) else None
         near, far = s.mesh(0.026, under_), s.mesh(0.06, under_)
     out = dict(name=name, near=near, far=far, trims=s.trims(), rubble=s.rubble() if kind != 'under' else [],
-               props=[(w, s.to_world(p)[0], (y + s.yaw) % 360, k) for w, p, y, k in s.props], marks={k: [s.to_world(p)[0] for p in v] for k, v in s.marks.items()})
+               props=[(w, s.to_world(p)[0], (y + s.yaw) % 360, k) for w, p, y, k in s.props], marks={k: [s.to_world(p)[0] for p in v] for k, v in s.marks.items()}, breaks=s.broken_places())
     j = int(np.clip(round((0.45 - s.o[1]) / s.res), 0, s.n[1] - 1))
     out['plan'] = (s.d[:, j, :] < 0, s.o[[0, 2]], s.res, s.at, s.yaw)
     return out
@@ -614,7 +617,12 @@ def write(R):
         pt('bags', x, z, yaw)
     for x, z, h in LAMPS:
         pt('lamp', x, z, 0, float(ground(x, z)) + h)
-    pt('lamp', -40, 57.5, 0, CIST['floor'] + 2.7)
+    # lanterns under the ground: along the tunnel, on the pillars of the water's hall, over its stair; in the drain
+    for dx, z, h in ((0.8, 44.0, 1.75), (-0.8, 50.0, 1.75), (-2.02, 55.4, 2.1), (2.02, 59.6, 2.1), (-5.9, 60.6, 2.0), (5.9, 53.6, 2.0), (8.8, 58.2, 1.75), (12.3, 60.5, 2.6)):
+        pt('lamp', CIST['x'] + dx, z, 0, CIST['floor'] + h)
+    for z in (-45.0, -38.0):
+        pt('lamp', DRAIN['x'] + 0.78, z, 0, BED + 1.85)
+    V.breaks(f, R['built'])
     f.info['size'] = [HALF, PLAY]
     f.save(os.path.join(OUT, 'City.bytes'))
     R['paint'].save(os.path.join(OUT, 'textures', 'City_ground'))

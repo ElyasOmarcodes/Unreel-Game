@@ -28,6 +28,7 @@ namespace UA
             {
                 I = new GameObject("LootView").AddComponent<LootView>();
                 I.gameObject.AddComponent<AirDropView>();
+                I.gameObject.AddComponent<RulesView>();
             }
         }
 

@@ -18,6 +18,7 @@ namespace UA
         Leave = 6,
         Kicked = 7,
         WorldState = 8,
+        Rules = 9,
         Query = 20,
         Announce = 21,
     }

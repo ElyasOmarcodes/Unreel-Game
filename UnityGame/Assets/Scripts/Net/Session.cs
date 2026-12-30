@@ -23,6 +23,8 @@ namespace UA
         /// <summary>0 SIMPLE (each with the weapons they chose), 1 ADVANCED (two pistols, the rest found on the map).</summary>
         public byte Kind;
         public static readonly string[] KindNames = { "SIMPLE", "ADVANCED" };
+        /// <summary>What decides the match (Rules): 0 BATTLE, 1 DOMINATION, 2 GUN GAME, 3 LAST STAND.</summary>
+        public byte Rule;
         public string Password = "";   // host only, never sent: joiners must type it (empty = open group)
 
         public static readonly string[] MapNames =
@@ -56,18 +58,15 @@ namespace UA
         public static readonly string[] TimeNames = { "DAY", "AFTERNOON", "EVENING" };
         public static readonly string[] SkillNames = { "EASY", "NORMAL", "HARD" };
 
-        public const int SoloKillLimit = 25;
-        public int KillLimit => Mode == Mode.FreeForAll ? SoloKillLimit : 50;
-
         public void Write(BinaryWriter w)
         {
-            w.Write(GroupName); w.Write((byte)Mode); w.Write(Map); w.Write(Minutes); w.Write(MaxPlayers); w.Write(Bots); w.Write(BotSkill); w.Write(Kind);
+            w.Write(GroupName); w.Write((byte)Mode); w.Write(Map); w.Write(Minutes); w.Write(MaxPlayers); w.Write(Bots); w.Write(BotSkill); w.Write(Kind); w.Write(Rule);
         }
 
         public void Read(BinaryReader r)
         {
             GroupName = r.ReadString(); Mode = (Mode)r.ReadByte(); Map = r.ReadByte(); Minutes = r.ReadByte();
-            MaxPlayers = r.ReadByte(); Bots = r.ReadByte(); BotSkill = r.ReadByte(); Kind = r.ReadByte();
+            MaxPlayers = r.ReadByte(); Bots = r.ReadByte(); BotSkill = r.ReadByte(); Kind = r.ReadByte(); Rule = (byte)(r.ReadByte() % Rules.Count);
         }
     }
 
@@ -94,6 +93,10 @@ namespace UA
         public byte Armor, C4;
         /// <summary>Counts the weapons taken from the ground (the player fills the new one's magazines when it changes).</summary>
         public byte PickSeq, LastPicked;
+        /// <summary>What counts under the rule being played (DOMINATION and LAST STAND, alone: points, rounds; GUN GAME: the step on the ladder).</summary>
+        public ushort Points;
+        /// <summary>Kills since the last death, and the rewards earned with them and not used yet (Rules.Scan, Rules.Strike).</summary>
+        public byte Streak, Rewards;
         public byte LobbyPrimary = 255, LobbySecondary = 255;   // host: the chosen loadout, back after an ADVANCED match
 
         // host side only
@@ -132,7 +135,7 @@ namespace UA
         public static Session I;
         public const int GamePort = 7777;
         public const int DiscoveryPort = 47777;
-        public const byte Version = 15;
+        public const byte Version = 16;
         public const byte NoPlayer = 255;
         public const string PasswordNeeded = "This group is locked: type its password";
         public const string WrongPassword = "Wrong password for this group";
@@ -280,6 +283,8 @@ namespace UA
             healRing.Clear();
             Grenade.ClearAll();
             ClearLoot();
+            ClearRules();
+            ClearBreaks();
             killInit = fxInit = nadeInit = healInit = false;
             Array.Clear(TeamScore, 0, TeamScore.Length);
             Phase = Phase.Lobby;
@@ -410,6 +415,7 @@ namespace UA
                 case Msg.Lobby: if (joined) ClientOnLobby(r); break;
                 case Msg.Snapshot: if (joined) ClientOnSnapshot(r); break;
                 case Msg.WorldState: if (joined) ClientOnWorld(r); break;
+                case Msg.Rules: if (joined) ClientOnRules(r); break;
                 case Msg.Kicked: Disconnect(r.ReadString()); break;
             }
         }
@@ -419,7 +425,7 @@ namespace UA
         private void HostTick(float now)
         {
             float dt = Time.unscaledDeltaTime;
-            if (Paused) { phaseEnd += dt; return; }
+            if (Paused) { phaseEnd += dt; HoldRules(dt); return; }
             foreach (var p in Players.Values.Where(p => !p.IsBot && p.Id != 0 && now - p.LastSeen > 6f).ToList())
             {
                 Players.Remove(p.Id);
@@ -443,11 +449,15 @@ namespace UA
                     TimeLeft = Mathf.Max(0, phaseEnd - now);
                     foreach (var p in Players.Values)
                     {
-                        if (!p.Alive && now >= p.RespawnAt) Respawn(p);
+                        if (!p.Alive && now >= p.RespawnAt && !OneLife) Respawn(p);
                         if (p.Alive && p.Health < 100 && now - p.LastDamageTime > 5f) p.Health = Mathf.Min(100, p.Health + 12f * dt);
                     }
                     HostLootTick(now);
-                    if (TimeLeft <= 0) EndMatch();   // a match lasts its whole time, however many kills
+                    HostRulesTick(now);
+                    if (Phase != Phase.Playing) break;
+                    // a match lasts its whole time, however many kills (its rule may end it before, or add a little)
+                    if (TimeLeft <= 0) HostTimeOver(now);
+                    else if (Overtime) HostOvertime();
                     break;
                 case Phase.Ended:
                     TimeLeft = Mathf.Max(0, phaseEnd - now);
@@ -457,6 +467,7 @@ namespace UA
             if (socket == null) return;
             if ((lobbyTimer -= dt) <= 0) { lobbyTimer = Phase == Phase.Lobby ? 0.25f : 1f; SendLobby(); }
             if (Phase != Phase.Lobby && (snapshotTimer -= dt) <= 0) { snapshotTimer = 0.05f; SendSnapshot(); }
+            if (Phase != Phase.Lobby) SendRulesTick(dt);
             if (!Practice && (announceTimer -= dt) <= 0) { announceTimer = 1f; Announce(null); }
         }
 
@@ -543,6 +554,8 @@ namespace UA
                 p.Kills = p.Deaths = 0;
                 p.Shots = p.ShotHits = p.Heads = p.DamageDone = 0;
                 p.DryCrates = p.DryDeaths = 0;
+                p.Points = 0;
+                p.Streak = p.Rewards = 0;
                 Respawn(p);
             }
             phaseEnd = Time.unscaledTime + 3.5f;
@@ -554,6 +567,7 @@ namespace UA
         {
             if (!IsHost || Phase != Phase.Playing) return;
             phaseEnd += seconds;
+            HoldRules(seconds);
             foreach (var p in Players.Values)
                 if (!p.Alive) p.RespawnAt += seconds;
         }
@@ -597,8 +611,9 @@ namespace UA
             if (phase == Phase.Countdown) MatchNumber++;
             if (phase != Phase.Playing) Grenade.ClearAll();
             // the map's loot is laid out at the countdown (host), and goes with the match
-            if (phase == Phase.Countdown && IsHost) SetupLoot();
-            if (phase == Phase.Lobby || phase == Phase.Ended) ClearLoot();
+            if (phase == Phase.Countdown) { ClearBreaks(); Winner = 0; }
+            if (phase == Phase.Countdown && IsHost) { SetupLoot(); SetupRules(); }
+            if (phase == Phase.Lobby || phase == Phase.Ended) { ClearLoot(); ClearRules(); }
             if (phase == Phase.Lobby && !IsHost && Local != null) { Local.Primary = Settings.Primary; Local.Secondary = Settings.Secondary; }
             if (phase == Phase.Lobby) foreach (var p in Players.Values) p.Spawned = false;
             App.Log("phase=" + phase);
@@ -618,6 +633,7 @@ namespace UA
             // back with the weapon that was in the hand (the choice is kept over a death)
             if (p.Weapon != p.Primary && p.Weapon != p.Secondary) p.Weapon = p.Primary;
             AdvancedRespawn(p);
+            if (Rule == Rules.GunGame) Arm(p);
         }
 
         private void HostOnJoin(BinaryReader r, IPEndPoint from, float now)
@@ -734,6 +750,7 @@ namespace UA
                 var hit = World.I.TraceShot(shot.Origin, dirs[i], def.Range, shot.Shooter);
                 if (i == 0) { fx.End = hit.Point; fx.HitKind = hit.Kind; }
                 if (hit.Kind == 0 && Barrels.Count > 0) ShotAtBarrel(hit.Point, shooter, def);
+                if (hit.Kind == 0 && Breakable.All.Count > 0) ShotAtBoards(hit.Point, dirs[i], def.Damage);
                 sacred |= hit.Sacred;
                 if (hit.Victim != NoPlayer && Players.TryGetValue(hit.Victim, out var victim))
                 {
@@ -772,7 +789,7 @@ namespace UA
         /// <summary>Applies the damage; returns how much health it really took (0 when refused).</summary>
         private float Damage(PlayerState shooter, PlayerState victim, WeaponDef def, bool head, float amount, bool blast = false)
         {
-            if (!victim.Alive) return 0f;
+            if (!victim.Alive || Phase != Phase.Playing || BetweenRounds) return 0f;
             if (MatchConfig.Mates(victim, shooter)) return 0f;
             float hurt = amount * (head ? def.HeadMultiplier : 1f);
             // a vest takes its share of a hit on the body (and less of a blast) out of its own points
@@ -800,13 +817,14 @@ namespace UA
             {
                 shooter.Kills++;
                 shooter.DryDeaths = 0;
-                if (shooter.Team > 0 && shooter.Team <= MatchConfig.MaxTeams) TeamScore[shooter.Team]++;
+                if (Rule == Rules.Battle && shooter.Team > 0 && shooter.Team <= MatchConfig.MaxTeams) TeamScore[shooter.Team]++;
             }
             var kill = new KillEvent { Seq = ++killSeq, Killer = shooter.Id, Victim = victim.Id, Weapon = def.Id, Headshot = head };
             KillFeed.Add(kill);
             if (KillFeed.Count > 8) KillFeed.RemoveAt(0);
             App.Log($"kill {shooter.Name} -> {victim.Name} with {def.Name}{(head ? " (headshot)" : "")}");
             KillHappened?.Invoke(kill);
+            RuleKill(shooter, victim, def);
             return dealt;
         }
 
@@ -841,6 +859,7 @@ namespace UA
                 w.Write(p.Kills); w.Write(p.Deaths); w.Write(p.SpawnSeq); w.Write(p.Hits);
                 w.Write(p.Shots); w.Write(p.ShotHits); w.Write(p.Heads); w.Write(p.DamageDone);
                 w.Write(p.Primary); w.Write(p.Secondary); w.Write(p.Armor); w.Write(p.C4); w.Write(p.PickSeq); w.Write(p.LastPicked);
+                w.Write(p.Points); w.Write(p.Streak); w.Write(p.Rewards);
             }
             int kills = Mathf.Min(KillFeed.Count, 6);
             w.Write((byte)kills);
@@ -994,6 +1013,7 @@ namespace UA
                 p.Shots = r.ReadUInt16(); p.ShotHits = r.ReadUInt16(); p.Heads = r.ReadUInt16(); p.DamageDone = r.ReadUInt16();
                 byte primary = r.ReadByte(), secondary = r.ReadByte();
                 p.Armor = r.ReadByte(); p.C4 = r.ReadByte(); p.PickSeq = r.ReadByte(); p.LastPicked = r.ReadByte();
+                p.Points = r.ReadUInt16(); p.Streak = r.ReadByte(); p.Rewards = r.ReadByte();
                 // in a match the host decides the weapons (ADVANCED: what was picked up); in the lobby our own choice stands
                 if (phase != Phase.Lobby) { p.Primary = primary; p.Secondary = secondary; }
                 p.Alive = (flags & 1) != 0;
@@ -1157,6 +1177,7 @@ namespace UA
                 if (victim == thrower) amount *= 0.6f;
                 Damage(thrower, victim, Weapons.Grenade, false, amount, true);
             }
+            HostBreak(pos, 2.6f);
             GrenadeNearBarrels(pos, g.Thrower);
         }
 

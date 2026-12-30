@@ -32,6 +32,7 @@ namespace UA
         private Button createButton;
         private InputField groupNameField, ipField, passwordField, joinPasswordField;
         private GameObject passwordRow;
+        private Text createGoal;
         private Text joinPasswordTitle;
         private IPEndPoint lastJoinHost;
         private RectTransform joinList;
@@ -144,6 +145,7 @@ namespace UA
             if (pausePanel != null) pausePanel.gameObject.SetActive(Paused);
             if (name == "join") Session.I.StartDiscovery(); else Session.I.StopDiscovery();
             if (name == "menu") menuPlayer.text = Loc.Pair("PLAYER", "<color=#ffa020>" + Rtl.Shape(Settings.PlayerName) + "</color>");
+            if (name == "menu") RefreshCareer();
             if (name == "lobby") RefreshLobby();
             if (name != "profile" && name != "welcome" && stage != null) stage.SetActive(false);
             Log("state=" + name);
@@ -168,6 +170,10 @@ namespace UA
                     if (Current != "game") ShowScreen("game");
                     break;
                 case Phase.Ended:
+                    var (_, ownWin) = Outcome(s);
+                    Voice.Hush();
+                    Voice.Say(ownWin ? "victory" : "defeat");
+                    Career.MatchEnd(ownWin);
                     FillResults();
                     ShowScreen("results");
                     break;
@@ -195,8 +201,10 @@ namespace UA
             }
             if (Current == "join" && (joinRefresh -= Time.unscaledDeltaTime) <= 0) { joinRefresh = 0.5f; RefreshJoin(); }
             if (Current == "lobby") RefreshLobby();
+            Voice.Tick();
             if (Current == "results")
             {
+                if (s.Phase == Phase.Ended && s.Winner != shownWinner) FillResults();   // the host told of the winner a moment later
                 resultsInfo.text = s.Phase == Phase.Ended
                     ? Loc.F("RATING = score next to the best player   -   the group goes back to the lobby in {0}s", Mathf.CeilToInt(s.TimeLeft))
                     : Loc.T("RATING = score next to the best player   -   the group is in the lobby: close the table when you are ready");
@@ -321,6 +329,7 @@ namespace UA
             menuPlayer.rectTransform.At(0f, 0f, 92, 50, 620, 50, 0f, 0f);
             var info = UIKit.Txt(s, "v1.0  -  LAN multiplayer  -  no player limit", 24, TextAnchor.LowerRight, new Color(1, 1, 1, 0.5f));
             info.rectTransform.At(1f, 0f, -40, 30, 900, 40, 1f, 0f);
+            BuildCareer(s);
             BuildSocial(s);
         }
 
@@ -385,6 +394,7 @@ namespace UA
             PlayerPrefs.SetInt("draft_minutes", Draft.Minutes);
             PlayerPrefs.SetInt("draft_skill", Draft.BotSkill);
             PlayerPrefs.SetInt("draft_kind", Draft.Kind);
+            PlayerPrefs.SetInt("draft_rule", Draft.Rule);
             if (DraftPractice) PlayerPrefs.SetInt("draft_bots", Draft.Bots);
             if (Draft.GroupName != "Group") PlayerPrefs.SetString("draft_group", Draft.GroupName);
             PlayerPrefs.Save();
@@ -400,6 +410,7 @@ namespace UA
             Draft.Minutes = (byte)Mathf.Clamp(PlayerPrefs.GetInt("draft_minutes", Draft.Minutes), 1, 60);
             Draft.BotSkill = (byte)Mathf.Clamp(PlayerPrefs.GetInt("draft_skill", Draft.BotSkill), 0, 2);
             Draft.Kind = (byte)Mathf.Clamp(PlayerPrefs.GetInt("draft_kind", 0), 0, 1);
+            Draft.Rule = (byte)Mathf.Clamp(PlayerPrefs.GetInt("draft_rule", 0), 0, Rules.Count - 1);
             Draft.GroupName = PlayerPrefs.GetString("draft_group", Draft.GroupName);
         }
 
@@ -418,6 +429,7 @@ namespace UA
             // a group on Wi-Fi is for people: bots only in practice
             if (!practice) Draft.Bots = 0;
             foreach (var row in botRows) row.SetActive(practice);
+            createGoal.text = Loc.T(Rules.Goals[Draft.Rule % Rules.Count]);
             World.I?.ApplyLighting(Draft.Map);
             ShowScreen("create");
         }
@@ -427,7 +439,7 @@ namespace UA
             var s = MakeScreen("create");
             createTitle = UIKit.Title(s, "CREATE GROUP", -40, 66);
             var panel = UIKit.Panel(s, 1180, 800, -20);
-            var nameRow = UIKit.Node(panel, "NameRow").At(0.5f, 1f, 0, -26, 1080, 84, 0.5f, 1f);
+            var nameRow = UIKit.Node(panel, "NameRow").At(0.5f, 1f, 0, -20, 1080, 84, 0.5f, 1f);
             var nameLabel = UIKit.Txt(nameRow, "GROUP NAME", 34, TextAnchor.MiddleLeft, UIKit.Muted);
             nameLabel.rectTransform.Fill();
             nameLabel.rectTransform.offsetMin = new Vector2(30, 0);
@@ -435,7 +447,7 @@ namespace UA
             groupNameField.GetComponent<RectTransform>().At(1f, 0.5f, -20, 0, 560, 74, 1f, 0.5f);
             groupNameField.onEndEdit.AddListener(v => Draft.GroupName = Settings.Clean(v, 24));
             // optional password: only friends who know it can join
-            var passRow = UIKit.Node(panel, "PasswordRow").At(0.5f, 1f, 0, -576, 1080, 84, 0.5f, 1f);
+            var passRow = UIKit.Node(panel, "PasswordRow").At(0.5f, 1f, 0, -636, 1080, 84, 0.5f, 1f);
             passwordRow = passRow.gameObject;
             var passBg = UIKit.Img(passRow, new Color(1, 1, 1, 0.04f), UIKit.Rounded);
             passBg.rectTransform.Fill();
@@ -450,31 +462,39 @@ namespace UA
             // TEAM NUMBER: one number, 0 by default = everyone fights alone; the players who pick the same
             // number (here, when joining or in the lobby) are one team; MAP and TIME OF DAY apart; no player limit
             // GAME TYPE: SIMPLE, everyone with the weapons they chose; ADVANCED, two pistols and the rest found on the map
-            UIKit.Stepper(panel, "GAME TYPE", -116, () => MatchConfig.KindNames[Draft.Kind % 2], d =>
+            // GAME RULE: what wins (the line under the rows says it in words)
+            Text goal = null;
+            UIKit.Stepper(panel, "GAME RULE", -108, () => Rules.Names[Draft.Rule % Rules.Count], d =>
+            {
+                Draft.Rule = (byte)((Draft.Rule + Rules.Count + d) % Rules.Count);
+                if (goal != null) goal.text = Loc.T(Rules.Goals[Draft.Rule]);
+                SaveDraft();
+            }, 1080);
+            UIKit.Stepper(panel, "GAME TYPE", -196, () => MatchConfig.KindNames[Draft.Kind % 2], d =>
             {
                 Draft.Kind = (byte)((Draft.Kind + 1) % 2);
                 SaveDraft();
             }, 1080);
-            UIKit.Stepper(panel, "TEAM NUMBER", -208, () => TeamLabel(Settings.Team), d =>
+            UIKit.Stepper(panel, "TEAM NUMBER", -284, () => TeamLabel(Settings.Team), d =>
             {
                 Settings.Team = (byte)((Settings.Team + d + MatchConfig.MaxTeams + 1) % (MatchConfig.MaxTeams + 1));
                 Draft.Mode = Settings.Team > 0 ? Mode.TeamDeathmatch : Mode.FreeForAll;
                 PlayerPrefs.Save();
             }, 1080);
-            UIKit.Stepper(panel, "MAP", -300, () => MatchConfig.MapTitles[MapSlot(Draft.Map)], d =>
+            UIKit.Stepper(panel, "MAP", -372, () => MatchConfig.MapTitles[MapSlot(Draft.Map)], d =>
             {
                 int slot = (MapSlot(Draft.Map) + MatchConfig.MapOrder.Length + d) % MatchConfig.MapOrder.Length;
                 Draft.Map = (byte)(MatchConfig.MapOrder[slot] + Draft.Map % 3);
                 World.I?.ApplyLighting(Draft.Map);   // the map behind the menu changes with the choice
                 SaveDraft();
             }, 1080);
-            UIKit.Stepper(panel, "TIME OF DAY", -392, () => MatchConfig.TimeNames[Draft.Map % 3], d =>
+            UIKit.Stepper(panel, "TIME OF DAY", -460, () => MatchConfig.TimeNames[Draft.Map % 3], d =>
             {
                 Draft.Map = (byte)(Draft.Map - Draft.Map % 3 + (Draft.Map % 3 + 3 + d) % 3);
                 World.I?.ApplyLighting(Draft.Map);
                 SaveDraft();
             }, 1080);
-            UIKit.Stepper(panel, "MATCH TIME", -484, () => Draft.Minutes + " " + Loc.T("MIN"), d =>
+            UIKit.Stepper(panel, "MATCH TIME", -548, () => Draft.Minutes + " " + Loc.T("MIN"), d =>
             {
                 int i = System.Array.IndexOf(minutes, Draft.Minutes);
                 Draft.Minutes = minutes[Mathf.Clamp((i < 0 ? 1 : i) + d, 0, minutes.Length - 1)];
@@ -482,13 +502,16 @@ namespace UA
             }, 1080);
             botRows = new[]
             {
-                UIKit.Stepper(panel, "BOTS", -576, () => Draft.Bots == 0 ? "NONE" : Draft.Bots.ToString(), d => { Draft.Bots = (byte)Mathf.Clamp(Draft.Bots + d, 0, 9); SaveDraft(); }, 1080).transform.parent.gameObject,
-                UIKit.Stepper(panel, "BOT SKILL", -668, () => MatchConfig.SkillNames[Draft.BotSkill], d => { Draft.BotSkill = (byte)Mathf.Clamp(Draft.BotSkill + d, 0, 2); SaveDraft(); }, 1080).transform.parent.gameObject,
+                UIKit.Stepper(panel, "BOTS", -20, () => Draft.Bots == 0 ? "NONE" : Draft.Bots.ToString(), d => { Draft.Bots = (byte)Mathf.Clamp(Draft.Bots + d, 0, 9); SaveDraft(); }, 1080).transform.parent.gameObject,
+                UIKit.Stepper(panel, "BOT SKILL", -636, () => MatchConfig.SkillNames[Draft.BotSkill], d => { Draft.BotSkill = (byte)Mathf.Clamp(Draft.BotSkill + d, 0, 2); SaveDraft(); }, 1080).transform.parent.gameObject,
             };
+            goal = UIKit.Txt(panel, Rules.Goals[Draft.Rule % Rules.Count], 27, TextAnchor.MiddleCenter, new Color(1f, 0.8f, 0.4f));
+            goal.rectTransform.At(0.5f, 1f, 0, -724, 1080, 40, 0.5f, 1f);
+            createGoal = goal;
             var back = UIKit.Btn(s, "BACK", Back, 36, null, "arrow_back");
-            back.GetComponent<RectTransform>().At(0.5f, 0f, -300, 50, 380, 96, 0.5f, 0f);
+            back.GetComponent<RectTransform>().At(0.5f, 0f, -300, 34, 380, 90, 0.5f, 0f);
             createButton = UIKit.Btn(s, "CREATE GROUP", CreateFromDraft, 38, UIKit.AccentDark, "play_arrow");
-            createButton.GetComponent<RectTransform>().At(0.5f, 0f, 200, 50, 560, 96, 0.5f, 0f);
+            createButton.GetComponent<RectTransform>().At(0.5f, 0f, 200, 34, 560, 90, 0.5f, 0f);
         }
 
         /// <summary>Which map of the menu a layout index belongs to (STEEL CITY, AL-ZAHRA, VILLAGE, OLD TOWN).</summary>
@@ -505,7 +528,7 @@ namespace UA
             var config = new MatchConfig
             {
                 GroupName = Draft.GroupName, Mode = Draft.Mode, Map = Draft.Map, Minutes = Draft.Minutes,
-                MaxPlayers = 255, Bots = Draft.Bots, BotSkill = Draft.BotSkill, Kind = Draft.Kind,
+                MaxPlayers = 255, Bots = Draft.Bots, BotSkill = Draft.BotSkill, Kind = Draft.Kind, Rule = Draft.Rule,
                 Password = DraftPractice ? "" : passwordField.text.Trim(),
             };
             if (!Session.I.Host(config, DraftPractice, Settings.Team))
@@ -719,7 +742,7 @@ namespace UA
                 return;
             }
             lobbyTitle.text = s.Practice ? Loc.T("PRACTICE") : Rtl.Shape(s.Config.GroupName.ToUpperInvariant());
-            lobbyInfo.text = $"{Loc.T(tdm ? "TEAMS" : "EVERYONE ALONE")}   -   {Loc.T(MatchConfig.KindNames[s.Config.Kind % 2])}   -   {Loc.T(MatchConfig.MapNames[s.Config.Map % MatchConfig.MapNames.Length])}   -   {s.Config.Minutes} {Loc.T("MIN")}   -   "
+            lobbyInfo.text = $"<color=#ffb040>{Loc.T(Rules.Names[s.Config.Rule % Rules.Count])}</color>   -   {Loc.T(tdm ? "TEAMS" : "EVERYONE ALONE")}   -   {Loc.T(MatchConfig.KindNames[s.Config.Kind % 2])}   -   {Loc.T(MatchConfig.MapNames[s.Config.Map % MatchConfig.MapNames.Length])}   -   {s.Config.Minutes} {Loc.T("MIN")}   -   "
                 + Loc.Pair("BOTS", $"{s.Config.Bots} ({Loc.T(MatchConfig.SkillNames[s.Config.BotSkill % 3])})");
             lobbyIp.text = s.Practice ? Loc.T("Only you and the bots - no network used") :
                 s.IsHost ? Loc.Pair("Friends: JOIN GROUP, or type this IP", s.HostAddresses.Length > 0 ? s.HostAddresses : Loc.T("(no Wi-Fi found)"))
@@ -786,6 +809,7 @@ namespace UA
                 Settings.FrameRate = Settings.FrameRates[Mathf.Clamp((i < 0 ? 1 : i) + d, 0, Settings.FrameRates.Length - 1)];
             }, W));
             Row(L, UIKit.Stepper(panel, "SOUND VOLUME", -305, () => Mathf.RoundToInt(Settings.Volume * 100) + "%", d => Settings.Volume = Mathf.Round(Settings.Volume * 10 + d) / 10f, W));
+            Row(R, UIKit.Stepper(panel, "ANNOUNCER", -685, () => Voice.On ? "ON" : "OFF", d => Voice.On = !Voice.On, W));
             Row(L, UIKit.Stepper(panel, "SHOW FPS", -395, () => Settings.ShowFps ? "ON" : "OFF", d => Settings.ShowFps = !Settings.ShowFps, W));
             Row(L, UIKit.Stepper(panel, "AUTO GRAPHICS", -485, () => Settings.AutoGraphics ? "ON" : "OFF", d => Settings.AutoGraphics = !Settings.AutoGraphics, W));
             Row(R, UIKit.Stepper(panel, "TURN SPEED", -30, () => Speed(Settings.Sensitivity), d => Settings.Sensitivity = Step(Settings.Sensitivity, d), W));
@@ -802,8 +826,6 @@ namespace UA
                 Settings.Music = v > 0f;
                 if (v > 0f) Settings.MusicVolume = v;
             }, W));
-            var hint = UIKit.Txt(panel, "Running speed is the same for everyone and cannot be changed.", 24, TextAnchor.MiddleCenter, UIKit.Muted);
-            hint.rectTransform.At(0.5f, 1f, R, -690, W, 40, 0.5f, 1f);
             Row(L, UIKit.Stepper(panel, "LANGUAGE", -575, () => Loc.LanguageName(Settings.Language), d =>
             {
                 Settings.Language += d;
@@ -845,6 +867,9 @@ namespace UA
             var panel = UIKit.Panel(s, 1640, 700, 10);
             // every player, or every team; the table stays until the player closes it
             resultsTable = new ResultsTable(panel, 680);
+            resultsXp = UIKit.Txt(s, "", 32, TextAnchor.UpperLeft).Shadowed();
+            resultsXp.rectTransform.At(0f, 1f, 60, -30, 420, 80, 0f, 1f);
+            resultsXpFill = Bar(s, 60, -112, 330, 8, new Color(1f, 0.7f, 0.2f));
             resultsInfo = UIKit.Txt(s, "", 26, TextAnchor.MiddleCenter, UIKit.Muted);
             resultsInfo.rectTransform.At(0.5f, 0f, 0, 158, 1600, 40);
             var leave = UIKit.Btn(s, "LEAVE GROUP", LeaveGroup, 34, null, "exit_to_app");
@@ -855,34 +880,105 @@ namespace UA
             resultsLobby.GetComponent<RectTransform>().At(0.5f, 0f, 520, 40, 500, 96, 0.5f, 0f);
         }
 
+        private short shownWinner;
+
+        /// <summary>The side that won (0: a draw), and whether it is the player's.</summary>
+        public static (short side, bool own) Outcome(Session s)
+        {
+            var top = s.Standings();
+            short win = s.Winner;
+            if (win == 0 && top.Count > 0 && (top.Count == 1 || top[0].score > top[1].score)) win = top[0].side;
+            // level kills between players who fight alone: fewer deaths
+            if (win == 0 && top.Count > 1 && s.Rule == Rules.Battle && !ResultsTable.HasTeams(s))
+                win = Session.SideOf(s.Players.Values.OrderByDescending(p => p.Kills).ThenBy(p => p.Deaths).ThenByDescending(p => p.DamageDone).First());
+            return (win, s.Local != null && win != 0 && Session.SideOf(s.Local) == win);
+        }
+
         private void FillResults()
         {
             var s = Session.I;
-            string title;
-            if (ResultsTable.HasTeams(s))
-            {
-                // the best side (a team, or a player alone) wins
-                var sides = ResultsTable.Sides(s);
-                int Kills(int i) => sides[i].members.Sum(p => p.Kills);
-                bool draw = sides.Count < 2 || Kills(0) == Kills(1);
-                string Name(int i) => sides[i].team > 0 ? $"<color={MatchConfig.TeamHex(sides[i].team)}>{MatchConfig.TeamName(sides[i].team)}</color>" : Rtl.Shape(sides[i].members[0].Name.ToUpperInvariant());
-                title = draw ? Loc.T("DRAW") : Loc.After(Name(0), "WINS");
-                title += "  <size=40>" + string.Join(" : ", Enumerable.Range(0, Mathf.Min(4, sides.Count)).Select(i => sides[i].team > 0 ? $"<color={MatchConfig.TeamHex(sides[i].team)}>{Kills(i)}</color>" : Kills(i).ToString())) + "</size>";
-                var me = s.Local;
-                if (me != null && !draw)
-                    title += "  <size=40>" + Loc.T(sides[0].members.Contains(me) ? "VICTORY" : "DEFEAT") + "</size>";
-            }
-            else
-            {
-                var best = s.Players.Values.OrderByDescending(p => p.Kills).ThenBy(p => p.Deaths).FirstOrDefault();
-                title = best == null ? Loc.T("MATCH OVER") : best.Id == s.LocalId ? "<color=#ffa020>" + Loc.T("YOU WIN!") + "</color>" : Loc.After(Rtl.Shape(best.Name.ToUpperInvariant()), "WINS");
-            }
+            var (win, own) = Outcome(s);
+            shownWinner = s.Winner;
+            string Coloured(short side) => side < 100 ? $"<color={MatchConfig.TeamHex(side)}>{MatchConfig.TeamName(side)}</color>" : s.SideName(side).ToUpperInvariant();
+            string title = win == 0 ? Loc.T("DRAW") : own && win >= 100 ? "<color=#ffa020>" + Loc.T("YOU WIN!") + "</color>" : Loc.After(Coloured(win), "WINS");
+            // the points that decided it, the best four sides
+            var top = s.Standings();
+            if (top.Count > 1)
+                title += "  <size=40>" + string.Join(" : ", top.Take(4).Select(x => x.side < 100 ? $"<color={MatchConfig.TeamHex(x.side)}>{x.score}</color>" : x.score.ToString())) + "</size>";
+            if (win != 0 && win < 100) title += "  <size=40>" + Loc.T(own ? "VICTORY" : "DEFEAT") + "</size>";
             resultsTitle.text = title;
+            int level = Career.LevelOf(Career.Xp, out int into);
+            resultsXp.text = $"<color=#ffc848>+{Career.ThisMatch} XP</color>   " + Loc.T(Career.RankName(level)) + "\n<size=24><color=#a8b0b8>" + Loc.F("LEVEL {0}", level) + "   " + into + " / " + Career.Need(level) + "</color></size>";
+            resultsXpFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(into / (float)Career.Need(level)), 1f);
 
             // a snapshot of this match: the numbers stay while the next one starts behind it
             resultsTable.ByTeam = ResultsTable.HasTeams(s);
             resultsTable.Fill(s);
             resultsLobby.gameObject.SetActive(s.IsHost);
+        }
+
+        // ---------------------------------------------------------------- the career on the menu
+
+        private Text careerRank, careerLevel, resultsXp;
+        private Image careerFill, resultsXpFill;
+        private readonly List<(Text text, Text count, Image fill)> careerMissions = new List<(Text, Text, Image)>();
+
+        private static Image Bar(Transform parent, float x, float y, float w, float h, Color color)
+        {
+            var track = UIKit.Img(parent, new Color(1f, 1f, 1f, 0.12f));
+            track.rectTransform.At(0f, 1f, x, y, w, h, 0f, 1f);
+            var fill = UIKit.Img(track.transform, color);
+            fill.rectTransform.Fill();
+            fill.rectTransform.pivot = new Vector2(0f, 0.5f);
+            return fill;
+        }
+
+        private void BuildCareer(Transform s)
+        {
+            var card = UIKit.Img(s, new Color(0.02f, 0.03f, 0.05f, 0.74f), UIKit.Rounded).rectTransform;
+            card.At(1f, 1f, -40, -48, 640, 372, 1f, 1f);
+            var line = UIKit.Img(card, UIKit.Accent);
+            line.rectTransform.At(0f, 1f, 0, 0, 640, 4, 0f, 1f);
+            var badge = UIKit.Img(card, new Color(1f, 0.6f, 0.1f, 0.16f), UIKit.Circle);
+            badge.rectTransform.At(0f, 1f, 26, -26, 92, 92, 0f, 1f);
+            var icon = UIKit.IconImage(badge.transform, "military_tech", 62, new Color(1f, 0.78f, 0.28f));
+            icon.rectTransform.At(0.5f, 0.5f, 0, 0, 62, 62);
+            careerRank = UIKit.Txt(card, "", 38, TextAnchor.MiddleLeft, new Color(1f, 0.8f, 0.35f)).Shadowed();
+            careerRank.fontStyle = FontStyle.Bold;
+            careerRank.rectTransform.At(0f, 1f, 140, -24, 470, 50, 0f, 1f);
+            careerLevel = UIKit.Txt(card, "", 24, TextAnchor.MiddleLeft, UIKit.Muted);
+            careerLevel.rectTransform.At(0f, 1f, 140, -70, 470, 30, 0f, 1f);
+            careerFill = Bar(card, 140, -106, 470, 10, new Color(1f, 0.7f, 0.2f));
+            var head = UIKit.Txt(card, "MISSIONS OF THE DAY", 24, TextAnchor.MiddleLeft, UIKit.Muted);
+            head.rectTransform.At(0f, 1f, 28, -140, 580, 30, 0f, 1f);
+            careerMissions.Clear();
+            for (int i = 0; i < 3; i++)
+            {
+                var text = UIKit.Txt(card, "", 27, TextAnchor.MiddleLeft);
+                text.rectTransform.At(0f, 1f, 28, -176 - i * 62, 430, 36, 0f, 1f);
+                var count = UIKit.Txt(card, "", 24, TextAnchor.MiddleRight, UIKit.Muted);
+                count.rectTransform.At(1f, 1f, -28, -176 - i * 62, 190, 36, 1f, 1f);
+                careerMissions.Add((text, count, Bar(card, 28, -214 - i * 62, 584, 6, new Color(0.35f, 0.8f, 0.45f))));
+            }
+        }
+
+        private void RefreshCareer()
+        {
+            if (careerRank == null) return;
+            int level = Career.LevelOf(Career.Xp, out int into);
+            careerRank.text = Loc.T(Career.RankName(level)) + "  " + new string('*', Career.Stars(level));
+            careerLevel.text = Loc.F("LEVEL {0}", level) + "     " + into + " / " + Career.Need(level) + " XP";
+            careerFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(into / (float)Career.Need(level)), 1f);
+            var list = Career.Missions();
+            for (int i = 0; i < careerMissions.Count && i < list.Count; i++)
+            {
+                var (text, count, fill) = careerMissions[i];
+                var m = list[i];
+                text.text = m.Text;
+                text.color = m.Paid ? new Color(0.5f, 0.9f, 0.55f) : UIKit.TextColor;
+                count.text = m.Paid ? "<color=#80e090>" + Loc.T("DONE") + "</color>" : m.Done + " / " + m.Goal + "   <color=#ffc848>+" + m.Reward + "</color>";
+                fill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(m.Done / (float)m.Goal), 1f);
+            }
         }
 
         /// <summary>Blood was given: a message for the two players, the transfusion in the giver's hand for everyone.</summary>

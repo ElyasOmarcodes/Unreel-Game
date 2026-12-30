@@ -8,7 +8,7 @@ using UnityEngine;
 /// </summary>
 public static class Obstacles
 {
-    private static Material Sandbag => Mats.Pbr("Sandbag", "Concrete042A", new Color(0.72f, 0.64f, 0.46f), 0.25f);
+    private static Material Sandbag => Mats.Pbr("Sandbag", "Concrete042A", new Color(0.90f, 0.80f, 0.60f), 0.25f);
     private static Material Rust => Mats.Pbr("RustPlates", "RustyMetal02", new Color(0.95f, 0.85f, 0.78f), 0.35f, 0.35f);
     private static Material Burned => Mats.Pbr("Burned", "RustyMetal02", new Color(0.4f, 0.35f, 0.32f), 0.3f, 0.3f);
     private static Material Soot => AssetSetup.Solid("Wreck_Soot", new Color(0.05f, 0.045f, 0.04f), 0.15f, 0f);
@@ -184,6 +184,58 @@ public static class Obstacles
             var olive = Mats.Pbr("AmmoOlive", "Wood049", new Color(0.36f, 0.42f, 0.26f), 0.4f);
             Box("Crate", t, new Vector3(0, 0.35f, 0), new Vector3(1.2f, 0.7f, 0.7f), olive, 0.8f);
         }
+        t.gameObject.AddComponent<AmmoBox>();
+    }
+
+    /// <summary>
+    /// The ammunition of the maps made here: a long olive chest with its lid leant open, belts and magazines of brass
+    /// in it, a second chest shut beside it with steel cans on top. Refills like the other ammunition crate.
+    /// </summary>
+    public static void AmmoChest(Transform parent, Vector3 pos, float yaw)
+    {
+        var t = Root(parent, "AmmoCrate", pos, yaw);
+        var olive = Mats.Pbr("AmmoOlive", "Wood049", new Color(0.52f, 0.56f, 0.34f), 0.6f);
+        var iron = AssetSetup.Solid("Ammo_Iron", new Color(0.13f, 0.13f, 0.12f), 0.45f, 0.5f);
+        var brass = AssetSetup.Solid("Ammo_Brass", new Color(0.72f, 0.50f, 0.20f), 0.62f, 0.85f);
+        var can = AssetSetup.Solid("Ammo_Can", new Color(0.20f, 0.23f, 0.13f), 0.35f, 0.25f);
+        var yellow = AssetSetup.Solid("Ammo_Mark", new Color(0.78f, 0.62f, 0.16f), 0.2f, 0f);
+
+        void Chest(Vector3 at, float turn, bool open)
+        {
+            var b = Root(t, "Chest", t.TransformPoint(at), yaw + turn);
+            const float w = 1.05f, h = 0.36f, d = 0.46f, board = 0.03f;
+            Box("Floor", b, new Vector3(0, 0.05f, 0), new Vector3(w, 0.04f, d), olive, 0.9f, 0f, false);
+            foreach (float s in new[] { -1f, 1f })
+            {
+                Box("Side", b, new Vector3(0, h / 2f + 0.03f, s * (d - board) / 2f), new Vector3(w, h, board), olive, 0.9f, 0f, false);
+                Box("End", b, new Vector3(s * (w - board) / 2f, h / 2f + 0.03f, 0), new Vector3(board, h, d - board * 2f), olive, 0.9f, 0f, false);
+                Box("Batten", b, new Vector3(s * w * 0.32f, h / 2f + 0.03f, 0), new Vector3(0.07f, h + 0.004f, d + 0.035f), olive, 0.5f, 0f, false);
+                Box("Runner", b, new Vector3(s * w * 0.32f, 0.016f, 0), new Vector3(0.08f, 0.032f, d), olive, 0.5f, 0f, false);
+                Box("Grip", b, new Vector3(s * (w / 2f + 0.022f), h * 0.66f, 0), new Vector3(0.035f, 0.035f, 0.20f), iron, 1f, 0f, false);
+                Box("Clasp", b, new Vector3(s * w * 0.20f, h * 0.88f, -d / 2f - 0.012f), new Vector3(0.05f, 0.10f, 0.02f), iron, 1f, 0f, false);
+            }
+            Box("Mark", b, new Vector3(0, h * 0.52f, -d / 2f - 0.002f), new Vector3(w * 0.30f, 0.035f, 0.004f), yellow, 1f, 0f, false);
+            var lid = Box("Lid", b, new Vector3(0, h + 0.05f, 0), new Vector3(w + 0.02f, 0.035f, d + 0.03f), olive, 0.9f, 0f, false).transform;
+            if (open)
+            {
+                lid.localPosition = new Vector3(0, h * 0.86f, d / 2f + 0.14f);
+                lid.localRotation = Quaternion.Euler(-68f, 0f, 0f);
+                for (int i = 0; i < 9; i++)
+                    for (int k = 0; k < 2; k++)
+                        Box("Rounds", b, new Vector3(-0.42f + i * 0.105f, h - 0.055f - (i * 5 % 3) * 0.012f, -0.10f + k * 0.20f), new Vector3(0.075f, 0.05f, 0.17f), (i + k) % 4 == 0 ? iron : brass, 1f, (i * 7 % 5 - 2) * 2f, false, 0.018f);
+            }
+        }
+        Chest(new Vector3(-0.05f, 0f, -0.30f), 0f, true);
+        Chest(new Vector3(0.10f, 0f, 0.46f), 6f, false);
+        for (int i = 0; i < 2; i++)
+        {
+            var at = new Vector3(-0.18f + i * 0.40f, 0.415f, 0.45f);
+            Box("Can", t, at + Vector3.up * 0.10f, new Vector3(0.30f, 0.19f, 0.16f), can, 1f, 6f + i * 17f, false, 0.02f);
+            Box("CanGrip", t, at + Vector3.up * 0.212f, new Vector3(0.15f, 0.018f, 0.03f), iron, 1f, 6f + i * 17f, false);
+        }
+        var body = t.gameObject.AddComponent<BoxCollider>();
+        body.center = new Vector3(0f, 0.22f, 0.08f);
+        body.size = new Vector3(1.15f, 0.44f, 1.25f);
         t.gameObject.AddComponent<AmmoBox>();
     }
 

@@ -97,6 +97,7 @@ class Site:
         self.trim = []                                # beams, doors, carpets: plain boxes of their own
         self.props = []                               # (what, position, yaw, scale) in the site's frame
         self.marks = {}                               # places of use to the game (local points)
+        self.breaks = []                              # walled-up and boarded-up openings a blast breaks open: (kind, foot, (width, height, thickness), yaw)
         self.clods = []                               # broken bricks and lumps lying on the heaps
 
     # ------------------------------------------------ the field
@@ -208,6 +209,17 @@ class Site:
         R = np.hypot(s[0], s[2]) if yaw % 90 else max(s[0], s[2]) if yaw % 180 else None
         ex, ez = (s[0], s[2]) if R is None else (R, R)
         self.cut(f, (c[0] - ex, c[1] - s[1], c[2] - ez), (c[0] + ex, c[1] + s[1], c[2] + ez), k=k, gone=gone)
+
+    def weak(self, c, w=1.35, h=2.1, axis='x', kind='break', t=0.34, deep=1.7, only_hole=False):
+        """An opening through a wall along 'axis', walled up again thinly with bricks (or nailed up with boards): the game breaks it open."""
+        x, y, z = c
+        yaw = 0 if axis == 'x' else 90
+        self.hole((x, y + h / 2 - 0.05, z), (w, h + 0.1, deep), yaw, k=0.03)
+        if not only_hole:
+            self.breaks.append((kind, (x, y - 0.05, z), (w + (0.16 if kind == 'break' else 0.02), h + (0.14 if kind == 'break' else 0.0), t if kind == 'break' else 0.05), yaw))
+
+    def broken_places(self):
+        return [(k, self.to_world(p)[0], [float(v) for v in size], (yaw + self.yaw) % 360) for k, p, size, yaw in self.breaks]
 
     def tower(self, c, r0, r1, h, y0=-0.6, mat='Pakhsa', ruin=0.0, lean=0.0, gone=0.0):
         """A round tower, narrower towards its head (open or closed by what is added inside)."""
@@ -472,11 +484,17 @@ class Site:
         pat = noise('patches', wx, wy, wz, 1.9)
         foot = smooth(1.3, 0.1, p[:, 1])
         lost = np.maximum(lost, self.wear * (smooth(1.05, 1.75, pat + foot * 0.45) * 0.85))
+        # lime does not hold on earth for long: off in sheets, most of all at the foot where the damp climbs
+        lime = np.isin(mt, [M[k] for k in ('Plaster', 'PlasterBlue', 'PlasterOchre', 'PlasterRose')])
+        sheets = noise('patches', wx + 31, wy * 0.8, wz + 7, 0.75) * 0.6 + pat * 0.55
+        lost = np.where(lime, np.maximum(lost, min(1.0, self.wear * 1.25) * smooth(0.72, 1.28, sheets + 0.62 * smooth(1.0, 0.0, p[:, 1])) * 0.95), lost)
         soot = self._soft(self.soot, p)
         streak = noise('broad', wx, wy * 0.12, wz, 0.20)
         side = 1 - np.abs(nn[:, 1])
         soot = np.maximum(soot, side * (0.42 * foot ** 2 * np.clip(0.7 + 0.5 * pat, 0, 1) + 0.26 * smooth(0.5, 1.6, streak)))
+        soot = np.where(lime, np.maximum(soot, side * 0.34 * smooth(0.1, 1.2, streak)), soot)          # rain run down over it
         dust = 0.55 * smooth(0.45, 0.95, nn[:, 1]) + 0.18 * side * smooth(0.2, 1.4, -pat)
+        dust = np.where(lime, np.maximum(dust, side * 0.42 * smooth(1.9, 0.2, p[:, 1])), dust)         # and the street's dust up from below
         col = np.stack([lost, soot, np.ones(len(p)), dust], 1)
         W = turn(self.yaw)
         return dict(p=w.astype(np.float32), n=(W @ nn.T).T.astype(np.float32), uv=uv.astype(np.float32), c=np.clip(col, 0, 1).astype(np.float32), f=f3.astype(np.int64), m=mat)

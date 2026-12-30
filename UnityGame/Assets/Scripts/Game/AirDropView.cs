@@ -71,7 +71,7 @@ namespace UA
             views.Clear();
         }
 
-        private static GameObject Load(string name)
+        public static GameObject Load(string name)
         {
             var prefab = Resources.Load<GameObject>("Loot/" + name);
             GameObject go;
@@ -290,7 +290,7 @@ namespace UA
         }
 
         /// <summary>Thick red smoke rising from the crate and leaning with the wind (frames of real smoke, tinted).</summary>
-        private static ParticleSystem Smoke(Transform parent)
+        public static ParticleSystem Smoke(Transform parent)
         {
             var go = new GameObject("RedSmoke");
             go.transform.SetParent(parent, false);

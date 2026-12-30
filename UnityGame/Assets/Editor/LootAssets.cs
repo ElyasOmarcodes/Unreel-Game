@@ -26,6 +26,7 @@ public static class LootAssets
         AirdropCrate();
         Parachute();
         Plane();
+        Jet();
         GrenadePack();
         Vest(false);
         Vest(true);
@@ -379,6 +380,120 @@ public static class LootAssets
             Rod(hub.transform, "Spinner", new Vector3(0, 0, -0.1f), new Vector3(0, 0, 0.55f), 0.5f, dark);
         }
         Prefab(root, "Plane");
+    }
+
+    /// <summary>
+    /// The jet of the air strike, 15 m long (seen for two seconds, low over the roofs): a lofted body with intakes
+    /// at its sides and a bubble canopy, swept wings with a rocket at each tip and pylons under them, tailplanes,
+    /// twin fins, and the exhaust glowing.
+    /// </summary>
+    private static void Jet()
+    {
+        var root = new GameObject("Jet");
+        var paint = AssetSetup.Solid("Loot_JetGrey", new Color(0.30f, 0.33f, 0.36f), 0.4f, 0.3f);
+        var belly = AssetSetup.Solid("Loot_JetBelly", new Color(0.46f, 0.49f, 0.52f), 0.4f, 0.2f);
+        var dark = AssetSetup.Solid("Loot_PlaneDark", new Color(0.08f, 0.09f, 0.1f), 0.8f, 0.2f);
+        var glow = AssetSetup.Solid("Loot_JetFire", new Color(1f, 0.55f, 0.2f), 0.2f);
+        glow.EnableKeyword("_EMISSION");
+        if (glow.HasProperty("_EmissionColor")) glow.SetColor("_EmissionColor", new Color(3f, 1.3f, 0.4f));
+        Part(root.transform, "Body", Save(Loft("JetBody", new[]
+        {
+            new Vector4(8.2f, 0.04f, 0.04f, -0.15f), new Vector4(7.2f, 0.26f, 0.24f, -0.1f), new Vector4(5.6f, 0.5f, 0.5f, 0f), new Vector4(3.6f, 0.66f, 0.68f, 0.05f),
+            new Vector4(1.5f, 0.95f, 0.74f, 0f), new Vector4(-1.5f, 1.05f, 0.7f, 0f), new Vector4(-4.4f, 0.86f, 0.62f, 0.04f), new Vector4(-6.4f, 0.6f, 0.54f, 0.08f), new Vector4(-6.9f, 0.5f, 0.46f, 0.08f),
+        })), paint, Vector3.zero);
+        Part(root.transform, "Canopy", Save(Loft("JetCanopy", new[]
+        {
+            new Vector4(5.5f, 0.05f, 0.04f, 0.42f), new Vector4(4.7f, 0.3f, 0.36f, 0.52f), new Vector4(3.7f, 0.34f, 0.46f, 0.62f), new Vector4(2.5f, 0.28f, 0.34f, 0.66f), new Vector4(1.2f, 0.06f, 0.05f, 0.7f),
+        })), dark, Vector3.zero);
+        Part(root.transform, "Fire", Save(Loft("JetFire", new[]
+        {
+            new Vector4(-6.85f, 0.42f, 0.4f, 0.08f), new Vector4(-7.6f, 0.3f, 0.28f, 0.08f), new Vector4(-9.0f, 0.03f, 0.03f, 0.08f),
+        })), glow, Vector3.zero);
+        foreach (float s in new[] { -1f, 1f })
+        {
+            string side = s < 0 ? "L" : "R";
+            Part(root.transform, "Intake", Save(Loft("JetIntake" + side, new[]
+            {
+                new Vector4(3.0f, 0.3f, 0.42f, -0.05f), new Vector4(1.0f, 0.36f, 0.5f, -0.05f), new Vector4(-2.4f, 0.2f, 0.3f, 0f),
+            }, s * 0.86f)), belly, Vector3.zero);
+            Part(root.transform, "Wing", Save(Slab("JetWing" + side, new[]
+            {
+                new Vector3(s * 0.8f, 0.05f, 2.2f), new Vector3(s * 5.0f, -0.05f, -2.4f), new Vector3(s * 5.0f, -0.05f, -3.5f), new Vector3(s * 0.8f, 0.05f, -3.6f),
+            }, 0.16f)), paint, Vector3.zero);
+            Part(root.transform, "Tailplane", Save(Slab("JetTail" + side, new[]
+            {
+                new Vector3(s * 0.5f, 0.1f, -5.0f), new Vector3(s * 2.7f, 0.05f, -6.9f), new Vector3(s * 2.7f, 0.05f, -7.6f), new Vector3(s * 0.5f, 0.1f, -7.0f),
+            }, 0.1f)), paint, Vector3.zero);
+            Part(root.transform, "Fin", Save(Slab("JetFin" + side, new[]
+            {
+                new Vector3(s * 0.62f, 0.45f, -3.9f), new Vector3(s * 1.15f, 2.6f, -6.1f), new Vector3(s * 1.15f, 2.6f, -7.0f), new Vector3(s * 0.62f, 0.4f, -6.4f),
+            }, 0.1f)), paint, Vector3.zero);
+            Rod(root.transform, "TipRocket", new Vector3(s * 5.05f, -0.05f, -3.9f), new Vector3(s * 5.05f, -0.05f, -1.0f), 0.16f, belly);
+            foreach (float x in new[] { 2.1f, 3.4f })
+            {
+                Rod(root.transform, "Bomb", new Vector3(s * x, -0.55f, -2.3f), new Vector3(s * x, -0.55f, 0.1f), 0.36f, AssetSetup.Solid("Loot_JetBomb", new Color(0.2f, 0.23f, 0.17f), 0.3f), PrimitiveType.Capsule);
+                Box(root.transform, "Pylon", new Vector3(s * x, -0.25f, -1.1f), new Vector3(0.08f, 0.36f, 1.2f), belly);
+            }
+        }
+        Prefab(root, "Jet");
+    }
+
+    /// <summary>A body of oval sections along z, each (z, half width, half height, height of its middle), round 'x'.</summary>
+    private static Mesh Loft(string name, Vector4[] sections, float x = 0f)
+    {
+        const int n = 16;
+        var v = new List<Vector3>(); var t = new List<int>();
+        foreach (var c in sections)
+            for (int i = 0; i <= n; i++)
+            {
+                float a = i / (float)n * Mathf.PI * 2f;
+                v.Add(new Vector3(x + Mathf.Cos(a) * c.y, c.w + Mathf.Sin(a) * c.z, c.x));
+            }
+        int row = n + 1;
+        for (int s = 0; s + 1 < sections.Length; s++)
+            for (int i = 0; i < n; i++)
+            {
+                int k = s * row + i, m = k + row;
+                t.AddRange(new[] { k, k + 1, m, k + 1, m + 1, m });
+            }
+        // closed at both ends
+        int front = v.Count; v.Add(new Vector3(x, sections[0].w, sections[0].x));
+        for (int i = 0; i < n; i++) t.AddRange(new[] { front, i + 1, i });
+        int at = (sections.Length - 1) * row, back = v.Count; v.Add(new Vector3(x, sections[sections.Length - 1].w, sections[sections.Length - 1].x));
+        for (int i = 0; i < n; i++) t.AddRange(new[] { back, at + i, at + i + 1 });
+        var mesh = new Mesh { name = name };
+        mesh.SetVertices(v); mesh.SetTriangles(t, 0);
+        mesh.RecalculateNormals(); mesh.RecalculateBounds();
+        // outwards, whichever way the sections ran
+        var normals = mesh.normals;
+        float sum = 0f;
+        for (int i = 0; i < row; i++) sum += Vector3.Dot(normals[row + i], v[row + i] - new Vector3(x, sections[1].w, sections[1].x));
+        if (sum < 0f) { t.Reverse(); mesh.SetTriangles(t, 0); mesh.RecalculateNormals(); }
+        return mesh;
+    }
+
+    /// <summary>A flat plate of four corners with a thickness (a wing).</summary>
+    private static Mesh Slab(string name, Vector3[] c, float thick)
+    {
+        var normal = Vector3.Cross(c[1] - c[0], c[3] - c[0]).normalized * thick * 0.5f;
+        var v = new List<Vector3>(); var t = new List<int>();
+        void Quad(Vector3 a, Vector3 b, Vector3 d, Vector3 e)
+        {
+            int k = v.Count;
+            v.AddRange(new[] { a, b, d, e });
+            t.AddRange(new[] { k, k + 1, k + 2, k, k + 2, k + 3 });
+        }
+        Quad(c[0] + normal, c[1] + normal, c[2] + normal, c[3] + normal);
+        Quad(c[3] - normal, c[2] - normal, c[1] - normal, c[0] - normal);
+        for (int i = 0; i < 4; i++)
+        {
+            int j = (i + 1) % 4;
+            Quad(c[i] - normal, c[j] - normal, c[j] + normal, c[i] + normal);
+        }
+        var mesh = new Mesh { name = name };
+        mesh.SetVertices(v); mesh.SetTriangles(t, 0);
+        mesh.RecalculateNormals(); mesh.RecalculateBounds();
+        return mesh;
     }
 
     /// <summary>Two frag grenades on an olive pouch.</summary>

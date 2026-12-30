@@ -10,13 +10,16 @@ namespace UA
     [DefaultExecutionOrder(-100)]
     public class Controls : MonoBehaviour
     {
-        public enum Button { Fire, FireLeft, Aim, Jump, Crouch, Reload, Swap, Pause, Score, Prone, Grenade, Ammo, Heal, Pick, Plant, Detonate, Coord }
+        public enum Button { Fire, FireLeft, Aim, Jump, Crouch, Reload, Swap, Pause, Score, Prone, Grenade, Ammo, Heal, Pick, Plant, Detonate, Coord, Streak }
 
         public static bool Enabled;
         /// <summary>The ammo button only exists while the player stands at an ammo box.</summary>
         public static bool AmmoAvailable, AmmoFull, HealAvailable;
         /// <summary>ADVANCED: something to pick up within reach, C4 to plant, own charges to set off. Debug: the place button.</summary>
         public static bool PickAvailable, PlantAvailable, DetonateAvailable, CoordAvailable;
+        /// <summary>A reward of a streak of kills to use (the radar, the air strike); its name on the button.</summary>
+        public static bool StreakAvailable, StreakPressed;
+        public static string StreakLabel = "", StreakIcon = "visibility";
         public static string PickLabel = "";
         /// <summary>The colour of the grade of what PICK UP takes.</summary>
         public static Color PickTint = Color.white;
@@ -27,7 +30,7 @@ namespace UA
 
         // automated test input
         public static Vector2 SimMove, SimLook;
-        public static bool SimFire, SimScore, SimGrenade, SimSwap, SimCrouch, SimJump, SimProne, SimAim, SimReload, SimPick, SimPlant, SimDetonate;
+        public static bool SimFire, SimScore, SimGrenade, SimSwap, SimCrouch, SimJump, SimProne, SimAim, SimReload, SimPick, SimPlant, SimDetonate, SimStreak;
 
         // for drawing the stick
         public static bool StickActive;
@@ -61,6 +64,7 @@ namespace UA
                 case Button.Plant: return new Vector2(845, 838);
                 case Button.Detonate: return new Vector2(978, 838);
                 case Button.Coord: return new Vector2(w / 2f, 700);
+                case Button.Streak: return new Vector2(w - 392, 722);
                 // top right, as in Battle of Agents: RANK (the scoreboard) and STOP (pause)
                 case Button.Pause: return new Vector2(w - 75, 1038);
                 default: return new Vector2(w - 312, 1038);
@@ -89,6 +93,7 @@ namespace UA
                 case Button.Aim: return 68;
                 case Button.Swap: return 62;
                 case Button.Pick: return 66;
+                case Button.Streak: return 66;
                 case Button.Pause: return 46;
                 case Button.Score: return 50;
                 default: return 56;
@@ -103,7 +108,8 @@ namespace UA
         /// <summary>The buttons that show only when their action is possible.</summary>
         public static bool ButtonLive(Button b) =>
             (b != Button.Ammo || AmmoAvailable) && (b != Button.Heal || HealAvailable) && (b != Button.Pick || PickAvailable)
-            && (b != Button.Plant || PlantAvailable) && (b != Button.Detonate || DetonateAvailable) && (b != Button.Coord || CoordAvailable);
+            && (b != Button.Plant || PlantAvailable) && (b != Button.Detonate || DetonateAvailable) && (b != Button.Coord || CoordAvailable)
+            && (b != Button.Streak || StreakAvailable);
 
         public static void SaveButton(Button b, Vector2 center, float scale, bool visible)
         {
@@ -125,7 +131,7 @@ namespace UA
         private void Update()
         {
             bool fireTap = false, aim = false, jump = false, crouch = false, reload = false, swap = false, pause = false, prone = false, grenade = false, ammo = false, heal = false;
-            bool pick = false, plant = false, detonate = false, coord = false;
+            bool pick = false, plant = false, detonate = false, coord = false, streak = false;
             Move = Vector2.zero;
             Look = Vector2.zero;
             Held.Clear();
@@ -169,6 +175,7 @@ namespace UA
                             case Button.Plant: plant = true; break;
                             case Button.Detonate: detonate = true; break;
                             case Button.Coord: coord = true; break;
+                            case Button.Streak: streak = true; break;
                         }
                     }
                     fingers[t.fingerId] = f;
@@ -224,6 +231,7 @@ namespace UA
                 if (Input.GetKeyDown(KeyCode.B)) plant = true;
                 if (Input.GetKeyDown(KeyCode.V)) detonate = true;
                 if (Input.GetKeyDown(KeyCode.P)) coord = true;
+                if (Input.GetKeyDown(KeyCode.X)) streak = true;
                 if (Input.GetKeyDown(KeyCode.R)) reload = true;
                 if (Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Alpha2)) swap = true;
                 if (Input.GetKey(KeyCode.Tab)) Held.Add(Button.Score);
@@ -261,7 +269,8 @@ namespace UA
             PickPressed = pick || SimPick;
             PlantPressed = plant || SimPlant;
             DetonatePressed = detonate || SimDetonate;
-            SimPick = SimPlant = SimDetonate = false;
+            StreakPressed = streak || SimStreak;
+            SimPick = SimPlant = SimDetonate = SimStreak = false;
             CoordPressed = coord;
         }
     }

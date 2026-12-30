@@ -69,6 +69,10 @@ namespace UA
             float score = p.Kills * 100f + p.DamageDone * 0.5f + p.Heads * 15f - p.Deaths * 40f;
             if (p.Shots >= 15) score += accuracy * 150f;
             if (p.Team > 0 && p.Team < s.TeamScore.Length && s.TeamScore[p.Team] > 0 && s.TeamScore[p.Team] == s.TeamScore.Max()) score += 60f;
+            // what the rule asks for counts: the steps climbed, the rounds and zone points of one's own
+            if (s.Rule == Rules.GunGame) score += p.Points * 30f;
+            else if (s.Rule == Rules.LastStand) score += p.Points * 150f;
+            else if (s.Rule == Rules.Domination) score += p.Points * 3f;
             return Mathf.Max(0f, score);
         }
 
@@ -77,7 +81,7 @@ namespace UA
         {
             var sides = s.Players.Values.Where(p => p.Team > 0).GroupBy(p => (int)p.Team).Select(g => (g.Key, g.ToList()))
                 .Concat(s.Players.Values.Where(p => p.Team == 0).Select(p => (0, new List<PlayerState> { p })));
-            return sides.OrderByDescending(x => x.Item2.Sum(p => p.Kills)).ThenByDescending(x => x.Item2.Sum(p => p.DamageDone)).ToList();
+            return sides.OrderByDescending(x => s.ScoreOf(x.Item2[0])).ThenByDescending(x => x.Item2.Sum(p => p.Kills)).ThenByDescending(x => x.Item2.Sum(p => p.DamageDone)).ToList();
         }
 
         public void Fill(Session s)

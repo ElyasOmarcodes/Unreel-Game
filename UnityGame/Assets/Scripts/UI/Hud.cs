@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace UA
 {
     /// <summary>In-match overlay: controls, crosshair, health, ammo, timer, score, kill feed, names, scoreboard.</summary>
-    public class Hud : MonoBehaviour
+    public partial class Hud : MonoBehaviour
     {
         public static Hud I;
         public static bool ForceTouchUi;
@@ -14,6 +14,7 @@ namespace UA
         private Canvas canvas;
         private RectTransform root;
         private readonly Dictionary<Controls.Button, Image> buttons = new Dictionary<Controls.Button, Image>();
+        private readonly Dictionary<Controls.Button, Image> buttonIcons = new Dictionary<Controls.Button, Image>();
         private readonly Dictionary<Controls.Button, Text> buttonLabels = new Dictionary<Controls.Button, Text>();
         private Image stickBase, stickKnob, damageFlash, scope, reloadRing;
         private Image[] cross = new Image[4];
@@ -236,7 +237,7 @@ namespace UA
             banner.gameObject.AddComponent<Outline>().effectColor = new Color(1f, 0.76f, 0.2f, 0.9f);
             dropBanner = banner.rectTransform;
             dropBanner.At(0.5f, 1f, 0, -205, 980, 104, 0.5f, 1f);
-            var bannerIcon = UIKit.IconImage(dropBanner, "parachute", 74, new Color(1f, 0.76f, 0.2f));
+            bannerIcon = UIKit.IconImage(dropBanner, "parachute", 74, new Color(1f, 0.76f, 0.2f));
             bannerIcon.rectTransform.At(0f, 0.5f, 26, 0, 74, 74, 0f, 0.5f);
             dropBannerText = UIKit.Txt(dropBanner, "", 40, TextAnchor.MiddleCenter, new Color(1f, 0.8f, 0.3f)).Shadowed();
             dropBannerText.supportRichText = true;
@@ -296,6 +297,7 @@ namespace UA
             AddButton(Controls.Button.Plant, "c4", "C4");
             AddButton(Controls.Button.Detonate, "flash_on", "DETONATE");
             AddButton(Controls.Button.Coord, "my_location", "PLACE");
+            AddButton(Controls.Button.Streak, "visibility", "RADAR");
             AddButton(Controls.Button.Pause, "pause", "");
             AddButton(Controls.Button.Score, "leaderboard", "");
 
@@ -318,6 +320,8 @@ namespace UA
                 marks.Add(m);
             }
 
+            BuildRules();
+            scoreboard.SetAsLastSibling();
             Session.I.KillHappened += OnKill;
             Session.I.DropAnnounced += OnDrop;
         }
@@ -327,16 +331,15 @@ namespace UA
         {
             var s = Session.I;
             if (s == null || !s.Advanced) return;
-            dropBannerUntil = Time.unscaledTime + 4.5f;
             int count = 0;
             foreach (var x in s.Drops) if (!x.Opened && x.LandAt > Time.unscaledTime) count++;
-            dropBannerText.text = $"<b>{Loc.T("SUPPLY DROP INCOMING")}</b>" + (count > 1 ? $"  x{count}" : "") +
-                                  $"\n<size=24><color=#e8e0c8>{Loc.T("THE BEST WEAPONS - FOLLOW THE GOLD MARK")}</color></size>";
-            Sfx.Play(Sfx.Has("drop_alarm") ? "drop_alarm" : "ui_confirm", 0.9f);
+            Voice.Say("supply");
+            Announce("parachute", Loc.T("SUPPLY DROP INCOMING") + (count > 1 ? $"  x{count}" : ""), "THE BEST WEAPONS - FOLLOW THE GOLD MARK", new Color(1f, 0.76f, 0.2f), 4.5f, "drop_alarm");
         }
 
         private void OnDestroy()
         {
+            DropRules();
             if (Session.I != null) { Session.I.KillHappened -= OnKill; Session.I.DropAnnounced -= OnDrop; }
         }
 
@@ -360,6 +363,7 @@ namespace UA
             t.rectTransform.anchorMax = new Vector2(0.9f, 0.32f);
             t.rectTransform.offsetMin = t.rectTransform.offsetMax = Vector2.zero;
             buttons[b] = img;
+            buttonIcons[b] = ic;
             buttonLabels[b] = t;
         }
 
@@ -387,10 +391,9 @@ namespace UA
                 killToastUntil = Time.unscaledTime + 2.4f;
                 killToast.gameObject.SetActive(true);
             }
+            Career.OnKill(k, s);
             if (k.Killer == s.LocalId && k.Victim != s.LocalId)
             {
-                ShowCenter(k.Headshot ? "HEADSHOT!" : "ELIMINATED", victim, 1.5f);
-                Sfx.Play("pickup", 0.8f, 1.2f);
                 LocalPlayer.I?.OnKill();
             }
         }
@@ -416,30 +419,11 @@ namespace UA
             var lp = LocalPlayer.I;
             float now = Time.unscaledTime;
             float w = UIKit.Width;
-            bool tdm = s.Config.Mode == Mode.TeamDeathmatch;
 
             // timer and scores
             int seconds = Mathf.CeilToInt(s.TimeLeft);
             timer.text = $"{seconds / 60}:{seconds % 60:00}";
-            if (tdm && me != null && me.Team > 0)
-            {
-                // my team and the best of the others, each in its own colour
-                int mine = me.Team;
-                int rival = Enumerable.Range(1, MatchConfig.MaxTeams).Where(t => t != mine && s.Players.Values.Any(p => p.Team == t)).OrderByDescending(t => s.TeamScore[t]).DefaultIfEmpty(mine % MatchConfig.MaxTeams + 1).First();
-                scoreBlue.text = $"T{mine}  {s.TeamScore[mine]}";
-                scoreBlue.color = MatchConfig.TeamColor(mine);
-                scoreRed.text = $"T{rival}  {s.TeamScore[rival]}";
-                scoreRed.color = MatchConfig.TeamColor(rival);
-            }
-            else
-            {
-                var ranked = s.Players.Values.OrderByDescending(p => p.Kills).ToList();
-                int place = me != null ? ranked.IndexOf(me) + 1 : 0;
-                scoreBlue.text = Loc.T("SOLO") + " #" + Mathf.Max(1, place);
-                scoreRed.text = Loc.F("TOP {0}", ranked.Count > 0 ? ranked[0].Kills : 0);
-                scoreBlue.color = UIKit.Blue;
-                scoreRed.color = UIKit.Red;
-            }
+            Scores(s, me);
             if (me != null)
             {
                 playerName.text = Rtl.Shape(me.Name);
@@ -519,7 +503,7 @@ namespace UA
             if (s.Phase == Phase.Countdown)
             {
                 center.text = Mathf.CeilToInt(s.TimeLeft).ToString();
-                centerSmall.text = Loc.T("GET READY");
+                centerSmall.text = CountdownLine(s);
             }
             else if (me != null && !me.Alive && s.Phase == Phase.Playing)
             {
@@ -530,7 +514,7 @@ namespace UA
                     if (lastDeath.Killer != s.LocalId && s.Players.TryGetValue(lastDeath.Killer, out var killer)) by = Loc.Lang == 0 ? "Killed by " + Rtl.Shape(killer.Name) : Loc.F("Killed by {0}", killer.Name);
                 }
                 center.text = Loc.T("YOU WERE ELIMINATED");
-                centerSmall.text = by + (by.Length > 0 ? "  -  " : "") + Loc.T("respawning...");
+                centerSmall.text = by + (by.Length > 0 ? "  -  " : "") + DeathLine(s);
             }
             else if (now > centerUntil)
             {
@@ -575,7 +559,7 @@ namespace UA
                 float r = Controls.ButtonRadius(pair.Key);
                 pair.Value.rectTransform.anchoredPosition = c;
                 pair.Value.rectTransform.sizeDelta = new Vector2(r * 2, r * 2);
-                bool contextual = pair.Key == Controls.Button.Ammo || pair.Key == Controls.Button.Pick || pair.Key == Controls.Button.Plant || pair.Key == Controls.Button.Detonate || pair.Key == Controls.Button.Coord;
+                bool contextual = pair.Key == Controls.Button.Ammo || pair.Key == Controls.Button.Pick || pair.Key == Controls.Button.Plant || pair.Key == Controls.Button.Detonate || pair.Key == Controls.Button.Coord || pair.Key == Controls.Button.Streak;
                 bool show = (touchUi || contextual) && Controls.ButtonVisible(pair.Key) && pair.Key != Controls.Button.Pause && pair.Key != Controls.Button.Score
                             && Controls.ButtonLive(pair.Key);
                 pair.Value.enabled = show;
@@ -599,7 +583,15 @@ namespace UA
                 pickLabel.text = Loc.T(Controls.PickLabel);
                 pickLabel.color = Controls.PickTint;
             }
+            if (Controls.StreakAvailable && buttonLabels.TryGetValue(Controls.Button.Streak, out var streakLabel))
+            {
+                streakLabel.text = Loc.T(Controls.StreakLabel);
+                streakLabel.color = Gold;
+                buttonIcons[Controls.Button.Streak].sprite = UIKit.Icon(Controls.StreakIcon);
+                buttons[Controls.Button.Streak].color = new Color(1f, 0.7f, 0.2f, 0.3f + 0.2f * Mathf.Sin(now * 5f));
+            }
             UpdateDrops(s, lp, now);
+            UpdateRules(s, me, lp, now);
             if (buttonLabels.TryGetValue(Controls.Button.Plant, out var plantLabel)) plantLabel.text = "C4 x" + (me != null ? me.C4 : 0);
             stickBase.enabled = stickKnob.enabled = touchUi;
             var stickCenter = Controls.StickActive ? Controls.StickCenter : new Vector2(260, 250);
@@ -627,18 +619,10 @@ namespace UA
             fps.text = Settings.ShowFps ? Mathf.RoundToInt(fpsValue) + " FPS" : "";
         }
 
-        /// <summary>ADVANCED: the supply drop banner, the gold markers (distance, and the seconds until it lands), the opening bar.</summary>
+        /// <summary>ADVANCED: the supply drops' gold markers (distance, and the seconds until it lands), the opening bar.</summary>
         private void UpdateDrops(Session s, LocalPlayer lp, float now)
         {
             bool advanced = s.Advanced && s.InMatch;
-            dropBanner.gameObject.SetActive(advanced && now < dropBannerUntil);
-            if (dropBanner.gameObject.activeSelf)
-            {
-                // in and out softly
-                float a = Mathf.Clamp01((dropBannerUntil - now) / 0.5f) * Mathf.Clamp01((4.5f - (dropBannerUntil - now)) / 0.25f);
-                dropBanner.localScale = Vector3.one * Mathf.Lerp(1.08f, 1f, Mathf.Clamp01((4.5f - (dropBannerUntil - now)) / 0.3f));
-                foreach (var g in dropBanner.GetComponentsInChildren<Graphic>()) g.canvasRenderer.SetAlpha(a);
-            }
             var cam = CameraRig.I != null ? CameraRig.I.Cam : null;
             int used = 0;
             if (advanced && cam != null && LocalPlayer.I != null)

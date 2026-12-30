@@ -67,7 +67,7 @@ namespace UA
             Controls.AmmoAvailable = false;
             Controls.AmmoFull = false;
             Controls.HealAvailable = false;
-            Controls.PickAvailable = Controls.PlantAvailable = Controls.DetonateAvailable = Controls.CoordAvailable = false;
+            Controls.PickAvailable = Controls.PlantAvailable = Controls.DetonateAvailable = Controls.CoordAvailable = Controls.StreakAvailable = false;
             if (I == this) I = null;
         }
 
@@ -89,6 +89,8 @@ namespace UA
             cc.center = new Vector3(0, StandHeight / 2f + 0.02f, 0);
             reloadEnd = 0;
             verticalSpeed = 0;
+            CameraRig.I.Target = agent;   // back from watching the others
+            deadSince = 0f;
             CameraRig.I.Yaw = agent.State.Yaw;
             CameraRig.I.Pitch = 0;
         }
@@ -246,6 +248,8 @@ namespace UA
             Controls.AmmoFull = atBox && !NeedsSupplies;
             if (atBox && Controls.AmmoPressed) Resupply();
             Advanced(s, state, alive && canShoot);
+            Reward(s, state, canShoot);
+            Watch(s, state, rig, dt);
             Debugging(s, rig);
 
             // spread for the crosshair and the next shot
@@ -678,6 +682,67 @@ namespace UA
                 s.ActionLocal(3);
                 Sfx.Play("click", 0.9f, 1.6f);
             }
+        }
+
+        private float nextReward;
+
+        /// <summary>The reward of a streak: the radar at once, the air strike on the place under the crosshair.</summary>
+        private void Reward(Session s, PlayerState state, bool can)
+        {
+            bool strike = (state.Rewards & Rules.Scan) == 0;
+            Controls.StreakAvailable = can && state.Rewards != 0;
+            if (!Controls.StreakAvailable) return;
+            Controls.StreakLabel = strike ? "AIR STRIKE" : "RADAR";
+            Controls.StreakIcon = strike ? "flash_on" : "visibility";
+            if (!Controls.StreakPressed || Time.time < nextReward) return;
+            nextReward = Time.time + 0.5f;
+            if (!strike) { s.ActionLocal(4, Rules.Scan); return; }
+            var ray = CameraRig.I.AimRay();
+            if (!Physics.Raycast(ray, out var hit, 240f, World.EnvMask, QueryTriggerInteraction.Ignore)) { App.I?.Toast("AIM AT THE GROUND OR A HOUSE"); return; }
+            // on the wall of a house: the ground before it
+            var at = hit.point;
+            if (hit.normal.y < 0.5f && Physics.Raycast(at + hit.normal * 1.2f + Vector3.up * 0.3f, Vector3.down, out var ground, 60f, World.EnvMask, QueryTriggerInteraction.Ignore)) at = ground.point;
+            if ((at - transform.position).magnitude < 14f) { App.I?.Toast("TOO CLOSE - AIM FARTHER AWAY"); return; }
+            s.ActionLocal(4, Rules.Strike, at, ray.direction);
+            Career.StrikeCalled();
+        }
+
+        private float deadSince;
+
+        /// <summary>LAST STAND: out for the round, the player watches the ones still in it (FIRE: the next one).</summary>
+        private void Watch(Session s, PlayerState state, CameraRig rig, float dt)
+        {
+            if (state.Alive || !s.OneLife || s.Phase != Phase.Playing || KillCam.Active || World.I == null)
+            {
+                deadSince = 0f;
+                if (rig.Target != agent && state.Alive) rig.Target = agent;
+                return;
+            }
+            if (deadSince <= 0f) deadSince = Time.unscaledTime;
+            if (Time.unscaledTime - deadSince < 2.6f) return;
+            var watched = rig.Target;
+            bool lost = watched == null || watched == agent || watched.State == null || !watched.State.Alive;
+            if (lost || Controls.FirePressed)
+            {
+                // the own team first, then anybody still standing
+                Agent next = null, first = null;
+                bool past = false;
+                for (int round = 0; round < 2 && next == null && first == null; round++)
+                    foreach (var a in World.I.Agents.Values)
+                    {
+                        if (a == null || a == agent || a.State == null || !a.State.Alive) continue;
+                        if (round == 0 && !MatchConfig.Mates(a.State, state)) continue;
+                        if (first == null) first = a;
+                        if (past && next == null) next = a;
+                        if (a == watched) past = true;
+                    }
+                var chosen = next != null ? next : first;
+                if (chosen != null && chosen != watched) { rig.Target = chosen; rig.Yaw = chosen.State.Yaw; rig.Pitch = chosen.State.Pitch; }
+            }
+            if (rig.Target == null || rig.Target == agent || rig.Target.State == null) return;
+            rig.Aim = rig.Scope = rig.Crouch = rig.Prone = false;
+            rig.Yaw = Mathf.LerpAngle(rig.Yaw, rig.Target.State.Yaw, 1f - Mathf.Exp(-5f * dt));
+            rig.Pitch = Mathf.Lerp(rig.Pitch, rig.Target.State.Pitch, 1f - Mathf.Exp(-5f * dt));
         }
 
         /// <summary>A charge on the wall or the ground the crosshair is on (within 3 m), else at the feet.</summary>

@@ -81,6 +81,10 @@ namespace UA
         public static readonly WeaponDef Barrel = new WeaponDef { Id = 21, Name = "FUEL DRUM", Primary = true, Damage = 100, HeadMultiplier = 1f };
         public static readonly WeaponDef C4 = new WeaponDef { Id = 22, Name = "C4", Primary = true, Damage = 100, HeadMultiplier = 1f };
 
+        /// <summary>An air strike called on a place, and the burning ring of LAST STAND.</summary>
+        public static readonly WeaponDef AirStrike = new WeaponDef { Id = 23, Name = "AIR STRIKE", Primary = true, Damage = 100, HeadMultiplier = 1f };
+        public static readonly WeaponDef Fire = new WeaponDef { Id = 24, Name = "THE RING", Primary = true, Damage = 5, HeadMultiplier = 1f };
+
         /// <summary>The recorded reload of the weapon's kind (rifle, pistol, shotgun), or the old generic one.</summary>
         public static string ReloadSound(WeaponDef def)
         {
@@ -88,7 +92,7 @@ namespace UA
             return Sfx.Has(name) ? name : "reload";
         }
 
-        public static WeaponDef Get(int id) => id == Grenade.Id ? Grenade : id == Barrel.Id ? Barrel : id == C4.Id ? C4 : All[Mathf.Clamp(id, 0, All.Length - 1)];
+        public static WeaponDef Get(int id) => id == Grenade.Id ? Grenade : id == Barrel.Id ? Barrel : id == C4.Id ? C4 : id == AirStrike.Id ? AirStrike : id == Fire.Id ? Fire : All[Mathf.Clamp(id, 0, All.Length - 1)];
     }
 
     /// <summary>Deterministic shot directions, so host and clients compute the same shotgun pellets.</summary>
