@@ -76,12 +76,12 @@ def turn(yaw):
 
 
 # materials of a mesh, by number (the names go out with the map)
-MATERIALS = ['Kahgel', 'Pakhsa', 'MudBrick', 'RiverStone', 'MudRoof', 'Rubble', 'WarPlaster', 'WarConcrete', 'Paving', 'Wood', 'Door', 'Carpet', 'Floor', 'Cloth', 'Reed', 'Iron']
+MATERIALS = ['Kahgel', 'Pakhsa', 'MudBrick', 'RiverStone', 'MudRoof', 'Rubble', 'WarPlaster', 'WarConcrete', 'Paving', 'Wood', 'Door', 'Carpet', 'Floor', 'Cloth', 'Reed', 'Iron', 'DoorBlue', 'DoorGreen', 'Awning']
 M = {n: i for i, n in enumerate(MATERIALS)}
 
 
 class Site:
-    def __init__(self, name, at, yaw, size, low=-0.7, high=9.0, res=0.17, seed=1, wear=1.0, k=0.10):
+    def __init__(self, name, at, yaw, size, low=-0.7, high=9.0, res=0.17, seed=1, wear=1.0, k=0.10, solid=False):
         self.name, self.at, self.yaw, self.res, self.k, self.wear = name, np.array(at, float), yaw, res, k, wear
         self.rng = np.random.default_rng(seed)
         self.seed = seed
@@ -89,7 +89,7 @@ class Site:
         self.o = np.array([-(nx - 1) * res / 2, low, -(nz - 1) * res / 2])
         self.n = (nx, ny, nz)
         self.ax = [self.o[i] + np.arange(self.n[i]) * res for i in range(3)]
-        self.d = np.full(self.n, 9.0, np.float32)
+        self.d = np.full(self.n, -9.0 if solid else 9.0, np.float32)      # solid: a block of earth to dig in
         self.m = np.zeros(self.n, np.uint8)
         self.gone = np.zeros(self.n, np.float32)      # how much of the plaster is lost
         self.soot = np.zeros(self.n, np.float32)
@@ -97,7 +97,7 @@ class Site:
         self.trim = []                                # beams, doors, carpets: plain boxes of their own
         self.props = []                               # (what, position, yaw, scale) in the site's frame
         self.marks = {}                               # places of use to the game (local points)
-        self.keepclear = []
+        self.clods = []                               # broken bricks and lumps lying on the heaps
 
     # ------------------------------------------------ the field
     def _part(self, lo, hi, pad):
@@ -162,9 +162,9 @@ class Site:
             if profile is not None:
                 head = head * np.interp(s / L, profile[0], profile[1]).astype(np.float32)
             if ruin > 0:
-                q = noise('broad', wx + 7.3 + seed, 0 * wx + 3, wz, 0.42)
-                step_ = np.floor((q * 0.5 + 0.5) * 5) / 5
-                head = head * (1 - ruin * np.clip(0.12 + 0.75 * step_ + 0.12 * noise('lumps', wx, 0 * wx, wz, 0.9), 0, 0.93))
+                q = noise('broad', wx + 7.3 + seed, 0 * wx + 3, wz, 0.95) * 0.75 + noise('broad', wx + 3 * seed, 0 * wx + 8, wz, 0.5) * 0.35
+                q = q + 0.35 * np.tanh(q * 4)                      # sudden breaks where a piece fell out
+                head = head * (1 - ruin * np.clip(0.55 + 0.42 * q + 0.05 * noise('lumps', wx, 0 * wx, wz, 0.9), 0, 0.93))
             half = (t + (top - t) * np.clip(Y / max(h, 0.5), 0, 1)) / 2
             qx = np.abs(s - L / 2) - (L / 2 + end) + r
             qy = np.maximum(Y - head, y0 - Y) + r
@@ -221,8 +221,8 @@ class Site:
             wx, wz = self.world(X, Z)
             head = head + 0.08 * noise('broad', wx + seed, 0 * wx, wz, 0.5)
             if ruin > 0:
-                q = noise('broad', wx + seed + 5, 0 * wx + 9, wz, 0.45)
-                head = head * (1 - ruin * np.clip(0.35 + 0.55 * q, 0, 0.92))
+                q = noise('broad', wx + seed + 5, 0 * wx + 9, wz, 0.95)
+                head = head * (1 - ruin * np.clip(0.5 + 0.38 * q + 0.2 * np.tanh(q * 4), 0, 0.92))
             R = r0 + (r1 - r0) * np.clip(Y / h, 0, 1)
             qx, qy = rad - R + 0.12, np.maximum(Y - head, y0 - Y) + 0.12
             return np.sqrt(np.maximum(qx, 0) ** 2 + np.maximum(qy, 0) ** 2) + np.minimum(np.maximum(qx, qy), 0) - 0.12
@@ -266,7 +266,7 @@ class Site:
             # each step goes on under the next, so there is no crack between them
             self.box((m[0], (top + low) / 2, m[1]), (w, top - low, run + 0.10), yaw, mat, r=0.04, k=0.03)
 
-    def heap(self, c, rx, rz, h, mat='Rubble', yaw=0.0, rough=1.0, y=0.0):
+    def heap(self, c, rx, rz, h, mat='Rubble', yaw=0.0, rough=1.0, y=0.0, clods=1.0):
         """What fell down: a heap one can walk over."""
         ca, sa = np.cos(np.radians(yaw)), np.sin(np.radians(yaw))
 
@@ -281,6 +281,13 @@ class Site:
             return (Y - top) * 0.75
         m = 1.3 * max(rx, rz)
         self.add(f, (c[0] - m, y - 0.6, c[1] - m), (c[0] + m, y + h + 0.5, c[1] + m), mat, k=0.16, gone=0.6)
+        for _ in range(int(clods * 7 * np.sqrt(rx * rz))):
+            a, q = self.rng.uniform(0, 2 * np.pi), np.sqrt(self.rng.uniform(0.05, 1.7))
+            px, pz = q * rx * np.cos(a), q * rz * np.sin(a)
+            wx, wz = c[0] + px * ca + pz * sa, c[1] - px * sa + pz * ca
+            b = self.rng.random() < 0.55
+            size = (0.27, 0.10, 0.27) if b else tuple(self.rng.uniform(0.12, 0.42) * v for v in (1.0, 0.7, 0.85))
+            self.clods.append((np.array((wx, y + h * np.exp(-(q * 1.45) ** 2) - 0.10 + size[1] * 0.25, wz)), np.array(size), self.rng.uniform(0, 360), self.rng.uniform(-28, 28), b))
 
     def blast(self, c, r, squash=1.0, soot=0.6, rough=1.0):
         """A shell hole: a ragged bite out of whatever is there, blackened round it."""
@@ -418,7 +425,7 @@ class Site:
         # triangles across the seam of a tower: their far points one turn on
         extra_i, extra_u = [], []
         for j, (cx, cz, R) in enumerate(self.round):
-            q = np.where(cod[f3[:, 0]] == 10 + j)[0]
+            q = np.where(code == 10 + j)[0]
             if not len(q):
                 continue
             full = 2 * np.pi * (R - 0.35)
@@ -449,6 +456,28 @@ class Site:
         col = np.stack([lost, soot, np.ones(len(p)), dust], 1)
         W = turn(self.yaw)
         return dict(p=w.astype(np.float32), n=(W @ nn.T).T.astype(np.float32), uv=uv.astype(np.float32), c=np.clip(col, 0, 1).astype(np.float32), f=f3.astype(np.int64), m=mat)
+
+    def rubble(self):
+        """The lumps and broken bricks as one mesh (a lump: a box with its corners knocked about)."""
+        out = []
+        W = turn(self.yaw)
+        for c, size, yaw, tilt, brick in self.clods:
+            y = np.linspace(c[1] - 0.8, c[1] + 0.8, 33)
+            f = self._field(np.stack([np.full(33, c[0]), y, np.full(33, c[2])], 1))
+            solid = np.where(f < 0)[0]
+            if len(solid):
+                c = np.array((c[0], y[solid[-1]] + size[1] * 0.2, c[2]))
+            b = box_mesh(size)
+            q = b['p'].copy()
+            corner = (np.sign(q) @ np.array([1, 2, 4]) + 7).astype(int) // 2
+            jig = np.random.default_rng(int(abs(c[0] * 911 + c[2] * 353) * 100) % 2 ** 31).uniform(0.62 if not brick else 0.9, 1.05, (9, 3))
+            q *= jig[corner]
+            R = W @ turn(yaw) @ _rx(tilt)
+            p = (R @ q.T).T + (W @ c) + self.at
+            f3 = b['f']
+            col = np.tile(np.array([[0.0 if brick else 0.7, 0.15, 1, 0.35]], np.float32), (len(p), 1))
+            out.append(dict(p=p.astype(np.float32), n=(R @ b['n'].T).T.astype(np.float32), uv=b['uv'] + c[[0, 2]].astype(np.float32), c=col, f=f3, m=np.full(len(f3), M['MudBrick' if brick else 'Pakhsa'])))
+        return out
 
     def trims(self):
         """Beams, doors, carpets: boxes with the picture lying along them; world space, one mesh for each material."""

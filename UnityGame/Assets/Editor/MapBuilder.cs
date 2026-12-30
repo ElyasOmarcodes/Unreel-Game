@@ -51,7 +51,7 @@ public static class MapBuilder
         // out (LightVolume). For a quick look only the maps asked for are built (UA_LOOK, see CiBuild).
         var makers = new (string name, System.Func<MapLayout> build)[]   // the order of MatchConfig.MapNames
         {
-            ("steelcity", CityLordBuilder.Build), ("zahra", ZahraBuilder.Build), ("village", VillageBuilder.Build), ("oldtown", TownBuilder.Build), ("hill", HillVillageBuilder.Build),
+            ("steelcity", CityLordBuilder.Build), ("zahra", ZahraBuilder.Build), ("village", Kalay), ("oldtown", TownBuilder.Build), ("hill", HillVillageBuilder.Build),
         };
         var layouts = new MapLayout[makers.Length];
         for (int i = 0; i < makers.Length; i++)
@@ -96,6 +96,19 @@ public static class MapBuilder
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene, ScenePath);
         EditorBuildSettings.scenes = buildScenes.ToArray();
+    }
+
+    /// <summary>The Afghan village (Tools/maps/village.py).</summary>
+    private static MapLayout Kalay()
+    {
+        float Stream(float x) => -56f + 4.5f * Mathf.Sin(x / 26f) + 2.2f * Mathf.Sin(x / 11f + 1f);
+        return MapImporter.Build("Village", "VILLAGE", new[]
+        {
+            (-20f, 24f, new Vector3(-12f, 0, 18f), "القلعة الكبيرة", "THE GREAT QALA"), (20f, 4.5f, new Vector3(20f, 0, 8f), "السوق", "THE BAZAAR"),
+            (36f, -26f, new Vector3(36f, 0, -36f), "القلعة المهدمة", "THE RUINED QALA"), (-2f, -43f, new Vector3(-6f, 0, -36f), "الجسر القديم", "THE OLD BRIDGE"),
+            (-19f, -11.5f, new Vector3(-12f, 0, -9f), "الكاريز", "THE KAREZ"), (45f, 42f, new Vector3(36f, 0, 37f), "تل برج المراقبة", "THE WATCHTOWER HILL"),
+            (-22f, 60f, new Vector3(-20f, 0, 50f), "البستان", "THE ORCHARD"),
+        }, p => Mathf.Abs(p.z - Stream(p.x)) > 7f);
     }
 
     /// <summary>A bare floor in place of a map that is left out of a quick look.</summary>

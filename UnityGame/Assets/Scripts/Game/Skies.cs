@@ -12,6 +12,9 @@ namespace UA
     /// </summary>
     public static class Skies
     {
+        /// <summary>The sky's light against the sun's: more than in nature, as a cameraman fills the shade.</summary>
+        private const float Fill = 1.45f;
+
         /// <summary>The picture is through the film curve at this exposure already (Tools/skies/skies.py).</summary>
         public const float PictureExposure = 0.72f;
 
@@ -29,12 +32,12 @@ namespace UA
             public Color Ground = new Color(0.42f, 0.36f, 0.28f);
             public Color Fog = new Color(0.62f, 0.68f, 0.76f), FogSun = new Color(1.1f, 0.95f, 0.75f);
             public float FogDensity = 0.0022f, FogTop = 30f, FogBase = 0f, FogGlow = 7f;
-            public float Exposure = 0.72f, Contrast = 1.04f, Saturation = 1.04f;
+            public float Exposure = 0.61f, Contrast = 1.04f, Saturation = 1.04f;
             public Color Dark = new Color(0.97f, 0.99f, 1.04f), Bright = new Color(1.02f, 1f, 0.97f);
             public float SkyBright = 1f, Haze = 0.75f, HazeUp = 0.10f;
             public float ShadowStrength = 1f;
             /// <summary>Sky light left in the darkest corner.</summary>
-            public float Darkest = 0.10f;
+            public float Darkest = 0.20f;
             /// <summary>Wind: direction (degrees), strength, flutter.</summary>
             public float WindFrom = 40f, Wind = 1f, Flutter = 0.6f;
         }
@@ -97,7 +100,7 @@ namespace UA
             }
 
             // the light of the sky from every side, and of the ground from below
-            var ambient = look.AmbientTint * look.Ambient;
+            var ambient = look.AmbientTint * (look.Ambient * Fill);
             float level = info != null ? info.level : 0.4f;
             var below = new Color(look.Ground.r, look.Ground.g, look.Ground.b) * (level * 0.55f);
             Color Radiance(Vector3 d)
@@ -213,7 +216,7 @@ namespace UA
         {
             Sky = "Golden", Azimuth = azimuth, Height = 15f, Sun = new Color(1f, 0.60f, 0.31f), Power = 3.0f, Ambient = 1.05f,
             Ground = new Color(0.40f, 0.31f, 0.23f), Fog = new Color(0.40f, 0.36f, 0.36f), FogSun = new Color(1.35f, 0.72f, 0.34f), FogDensity = 0.0036f, FogGlow = 5f,
-            Exposure = 0.95f, Contrast = 1.06f, Saturation = 1.06f, Dark = new Color(0.94f, 0.97f, 1.08f), Bright = new Color(1.05f, 1f, 0.92f), Haze = 0.6f, HazeUp = 0.09f, Darkest = 0.12f,
+            Exposure = 0.82f, Contrast = 1.06f, Saturation = 1.06f, Dark = new Color(0.94f, 0.97f, 1.08f), Bright = new Color(1.05f, 1f, 0.92f), Haze = 0.6f, HazeUp = 0.09f, Darkest = 0.22f,
         };
 
         private static Look Night(float azimuth) => new Look
@@ -221,7 +224,7 @@ namespace UA
             // moonlight: cool, a little lavender, strong enough to play in
             Sky = "Moon", Azimuth = azimuth, Height = 47f, Sun = new Color(0.62f, 0.70f, 1f), Power = 0.42f, Ambient = 1.7f, AmbientTint = new Color(0.86f, 0.88f, 1.25f),
             Ground = new Color(0.30f, 0.30f, 0.34f), Fog = new Color(0.045f, 0.055f, 0.095f), FogSun = new Color(0.10f, 0.12f, 0.19f), FogDensity = 0.0034f, FogGlow = 6f,
-            Exposure = 1.9f, Contrast = 1.03f, Saturation = 0.95f, Dark = new Color(0.95f, 0.96f, 1.12f), Bright = new Color(1f, 1f, 1.02f), SkyBright = 1.15f, Haze = 0.85f, HazeUp = 0.12f, Darkest = 0.22f, Wind = 0.7f,
+            Exposure = 1.5f, Contrast = 1.03f, Saturation = 0.95f, Dark = new Color(0.95f, 0.96f, 1.12f), Bright = new Color(1f, 1f, 1.02f), SkyBright = 1.15f, Haze = 0.85f, HazeUp = 0.12f, Darkest = 0.30f, Wind = 0.7f,
         };
 
         /// <summary>The look of a layout (World.Layouts) by day (0), at sunset (1) and at night (2).</summary>
@@ -237,31 +240,31 @@ namespace UA
                     return new Look
                     {
                         Sky = "Cumulus", Azimuth = day, Height = 48f, Sun = new Color(1f, 0.95f, 0.87f), Power = 2.8f, Ground = new Color(0.27f, 0.26f, 0.25f), Fog = new Color(0.55f, 0.62f, 0.72f),
-                        FogSun = new Color(0.85f, 0.82f, 0.75f), FogDensity = 0.0020f, Exposure = 0.74f, Contrast = 1.05f, Saturation = 1.05f, Haze = 0.5f, HazeUp = 0.07f,
+                        FogSun = new Color(0.85f, 0.82f, 0.75f), FogDensity = 0.0020f, Exposure = 0.62f, Contrast = 1.05f, Saturation = 1.05f, Haze = 0.5f, HazeUp = 0.07f,
                     };
                 case World.ZahraLayout:      // Al-Zahra: a warm, soft Andalusian spring
                     return new Look
                     {
                         Sky = "Cumulus", Azimuth = day, Height = 50f, Sun = new Color(1f, 0.92f, 0.78f), Power = 2.7f, Ground = new Color(0.40f, 0.36f, 0.27f), Fog = new Color(0.62f, 0.68f, 0.76f),
-                        FogSun = new Color(1f, 0.9f, 0.7f), FogDensity = 0.0024f, Exposure = 0.70f, Contrast = 1.04f, Saturation = 1.03f, Haze = 0.6f, HazeUp = 0.08f,
+                        FogSun = new Color(1f, 0.9f, 0.7f), FogDensity = 0.0024f, Exposure = 0.60f, Contrast = 1.04f, Saturation = 1.03f, Haze = 0.6f, HazeUp = 0.08f,
                     };
                 case World.HillVillageLayout: // an Aegean summer morning: a clean sun, bright whitewash, blue shade
                     return new Look
                     {
                         Sky = "Clear", Azimuth = day, Height = 46f, Sun = new Color(1f, 0.94f, 0.83f), Power = 2.7f, Ground = new Color(0.42f, 0.37f, 0.29f), Fog = new Color(0.60f, 0.69f, 0.80f),
-                        FogSun = new Color(1.05f, 0.95f, 0.78f), FogDensity = 0.0024f, Exposure = 0.68f, Contrast = 1.05f, Saturation = 1.05f,
+                        FogSun = new Color(1.05f, 0.95f, 0.78f), FogDensity = 0.0024f, Exposure = 0.58f, Contrast = 1.05f, Saturation = 1.05f,
                     };
                 case 2:                       // the Afghan village: dry, dusty high-country light, warm haze in the valley
                     return new Look
                     {
                         Sky = "Clear", Azimuth = day, Height = 41f, Sun = new Color(1f, 0.90f, 0.74f), Power = 2.8f, Ground = new Color(0.50f, 0.41f, 0.30f), Fog = new Color(0.70f, 0.68f, 0.64f),
-                        FogSun = new Color(1.15f, 0.98f, 0.72f), FogDensity = 0.0030f, FogTop = 26f, Exposure = 0.68f, Contrast = 1.06f, Saturation = 1.02f, Dark = new Color(0.98f, 0.99f, 1.03f), Bright = new Color(1.03f, 1f, 0.95f),
+                        FogSun = new Color(1.15f, 0.98f, 0.72f), FogDensity = 0.0030f, FogTop = 26f, Exposure = 0.58f, Contrast = 1.06f, Saturation = 1.02f, Dark = new Color(0.98f, 0.99f, 1.03f), Bright = new Color(1.03f, 1f, 0.95f),
                     };
                 default:                      // the old city: broken clouds, dust in the streets
                     return new Look
                     {
                         Sky = "Cumulus", Azimuth = day, Height = 44f, Sun = new Color(1f, 0.92f, 0.79f), Power = 2.8f, Ground = new Color(0.44f, 0.38f, 0.30f), Fog = new Color(0.64f, 0.65f, 0.67f),
-                        FogSun = new Color(1.1f, 0.95f, 0.72f), FogDensity = 0.0032f, FogTop = 24f, Exposure = 0.70f, Contrast = 1.07f, Saturation = 0.98f,
+                        FogSun = new Color(1.1f, 0.95f, 0.72f), FogDensity = 0.0032f, FogTop = 24f, Exposure = 0.60f, Contrast = 1.07f, Saturation = 0.98f,
                     };
             }
         }

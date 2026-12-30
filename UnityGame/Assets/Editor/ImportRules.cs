@@ -5,7 +5,7 @@ using UnityEngine;
 public class ImportRules : AssetPostprocessor
 {
     // bump to re-import everything with changed rules (Library caches keep old imports otherwise)
-    public override uint GetVersion() => 5;
+    public override uint GetVersion() => 6;
 
     private void OnPreprocessModel()
     {
@@ -81,6 +81,32 @@ public class ImportRules : AssetPostprocessor
             icon.mipmapEnabled = true;
             icon.textureCompression = TextureImporterCompression.Uncompressed;
             icon.wrapMode = TextureWrapMode.Clamp;
+            return;
+        }
+        if (assetPath.Contains("Generated/Maps/"))
+        {
+            // the pictures of the maps made by Tools/maps (brought in by MapImporter): walls and ground repeat and are
+            // seen at a slant; relief smaller; the big picture of the ground and the sheets do not repeat
+            var map = (TextureImporter)assetImporter;
+            string name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
+            bool relief = name.EndsWith("_n"), sheet = name == "Leaves" || name.StartsWith("Props"), ground = name.EndsWith("_ground");
+            map.maxTextureSize = 2048;
+            map.mipmapEnabled = true;
+            map.anisoLevel = sheet ? 1 : relief ? 2 : 6;
+            map.wrapMode = sheet || ground ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            if (relief) map.textureType = TextureImporterType.NormalMap;
+            if (name == "Leaves")
+            {
+                map.alphaIsTransparency = true;
+                map.mipMapsPreserveCoverage = true;
+                map.alphaTestReferenceValue = 0.42f;
+            }
+            var phone = map.GetPlatformTextureSettings("Android");
+            phone.overridden = true;
+            phone.maxTextureSize = name.StartsWith("Props_n") ? 1024 : relief ? 512 : 2048;
+            phone.format = relief ? TextureImporterFormat.ASTC_6x6 : ground ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6;
+            phone.compressionQuality = 60;
+            map.SetPlatformTextureSettings(phone);
             return;
         }
         if (assetPath.Contains("Textures/Extra/"))

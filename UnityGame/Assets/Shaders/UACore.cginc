@@ -36,14 +36,15 @@ UALit UASample(float3 world, half3 n)
     half4 v = tex3D(_UALight, at);
     // beside a wall half the sky is gone, but the wall's own side never saw it: counted once, not twice
     half open = saturate(v.r * lerp(1.0h, 1.85h, 1.0h - abs(n.y)));
-    l.sky = lerp(1.0h, max(_UALightP.w, open), _UALightP.x);
+    // light goes round corners (off floors and walls, again and again): half open is more than half lit
+    l.sky = lerp(1.0h, lerp(_UALightP.w, 1.0h, open * (1.55h - 0.55h * open)), _UALightP.x);
     l.sun = lerp(1.0h, dot(v, _UALightPick), _UALightP.x);
 #ifdef UA_LOW
     l.bounce = _UABounce.rgb * (0.3h * _UALightP.x);
 #else
     // sunlit surfaces in the neighbourhood send light back, most of all up from the ground
     half wide = dot(tex3Dlod(_UALight, float4(at, 2.0)), _UALightPick);
-    l.bounce = _UABounce.rgb * (wide * (0.75h - 0.45h * n.y) * _UALightP.x);
+    l.bounce = _UABounce.rgb * ((wide * (0.85h - 0.35h * n.y) + 0.05h) * _UALightP.x);
 #endif
     return l;
 }
@@ -104,9 +105,10 @@ half3 UAFog(half3 c, float3 world)
 #endif
 }
 
+// soft shoulder for the bright tones, an almost straight foot: shade stays readable
 half3 UAFilmCurve(half3 x)
 {
-    return saturate(x * (2.51h * x + 0.03h) / (x * (2.43h * x + 0.59h) + 0.14h));
+    return saturate(x * (2.51h * x + 0.32h) / (x * (2.43h * x + 0.92h) + 0.23h));
 }
 
 // the grade of the time of day on a picture that is through the curve already (the sky)
@@ -115,7 +117,8 @@ half3 UAGraded(half3 c)
     half lum = dot(c, half3(0.2126h, 0.7152h, 0.0722h));
     c = lerp(lum.xxx, c, _UAGrade.z);
     c *= lerp(_UAShadowTint.rgb, _UALightTint.rgb, saturate(lum * 1.6h));
-    return max(0, lerp(0.18h.xxx, c, _UAGrade.y));
+    // contrast round the middle grey, as a power: nothing dark falls to black
+    return pow(max(c, 1e-4h) * 5.5556h, _UAGrade.y) * 0.18h;
 }
 
 half3 UAFilm(half3 c)

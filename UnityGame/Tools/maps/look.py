@@ -10,9 +10,9 @@ from kit import MATERIALS
 
 TEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Models/Maps/textures')
 # face, metres it covers, what is under it, metres of that
-LAYERS = dict(Kahgel=('Kahgel', 3.0, 'MudBrick', 2.0), Pakhsa=('Pakhsa', 4.0, 'Pakhsa', 2.6), MudBrick=('MudBrick', 2.0, 'Kahgel', 3.0), RiverStone=('RiverStone', 3.0, 'Pakhsa', 4.0),
+LAYERS = dict(Kahgel=('Kahgel', 3.0, 'MudBrick', 2.0), Pakhsa=('Pakhsa', 4.5, 'Pakhsa', 2.8), MudBrick=('MudBrick', 2.0, 'Kahgel', 3.0), RiverStone=('RiverStone', 3.0, 'Pakhsa', 4.0),
               MudRoof=('MudRoof', 4.0, 'Dust', 3.0), Rubble=('Pakhsa', 2.6, 'Dust', 3.0), WarPlaster=('WarPlaster', 3.5, 'MudBrick', 2.0), WarConcrete=('WarConcrete', 4.0, 'Dust', 3.0),
-              Paving=('Paving', 3.0, 'Dust', 3.0), Wood=('OldWood', 2.6, None, 1), Door=('Door', 1.0, None, 1), Carpet=('Carpet', 1.0, None, 1), Floor=('Dust', 3.0, None, 1), Cloth=(None, 1, None, 1), Reed=('OldWood', 1.3, None, 1), Iron=(None, 1, None, 1))
+              Paving=('Paving', 3.0, 'Dust', 3.0), Wood=('OldWood', 2.6, None, 1), Door=('Door', 1.0, None, 1), Carpet=('Carpet', 1.0, None, 1), Floor=('Dust', 3.0, None, 1), Cloth=('Cloth', 1.0, None, 1), DoorBlue=('DoorBlue', 1.0, None, 1), DoorGreen=('DoorGreen', 1.0, None, 1), Awning=('Awning', 1.0, None, 1), Peaks=('Hillside', 1.0, 'Snow', 1.0), Reed=('OldWood', 1.3, None, 1), Iron=(None, 1, None, 1))
 
 
 def _img(name, data=False):
@@ -33,7 +33,7 @@ def material(name, extra=None):
     b.inputs['Specular IOR Level'].default_value = 0.2
     face, tile, under, utile = LAYERS.get(name, (None, 1, None, 1))
     if face is None:
-        b.inputs['Base Color'].default_value = dict(Cloth=(0.25, 0.10, 0.06, 1), Iron=(0.08, 0.08, 0.09, 1)).get(name, (0.4, 0.35, 0.3, 1))
+        b.inputs['Base Color'].default_value = dict(Iron=(0.08, 0.08, 0.09, 1)).get(name, (0.4, 0.35, 0.3, 1))
         return m
     uv = N.new('ShaderNodeUVMap')
 
@@ -105,8 +105,31 @@ def picture_material(name, path, alpha=False, two=False, colour=None, repeat=1.0
         nt.links.new(t.outputs[0], b.inputs['Base Color'])
         if alpha:
             nt.links.new(t.outputs[1], b.inputs['Alpha'])
-            b.inputs['Transmission Weight'].default_value = 0.0
-            b.inputs['Subsurface Weight'].default_value = 0.0
+            # both sides lit alike, some light through the leaf (as UA/Foliage does)
+            N, L = nt.nodes, nt.links
+            d1, d2, mx, tr, m2 = N.new('ShaderNodeBsdfDiffuse'), N.new('ShaderNodeBsdfTranslucent'), N.new('ShaderNodeMixShader'), N.new('ShaderNodeBsdfTransparent'), N.new('ShaderNodeMixShader')
+            vc = N.new('ShaderNodeVertexColor')
+            vc.layer_name = 'Col'
+            sp = N.new('ShaderNodeSeparateColor')
+            L.new(vc.outputs[0], sp.inputs[0])
+            mu = N.new('ShaderNodeMix')
+            mu.data_type, mu.blend_type = 'RGBA', 'MULTIPLY'
+            mu.inputs[0].default_value = 1.0
+            L.new(t.outputs[0], mu.inputs[6])
+            L.new(sp.outputs[0], mu.inputs[7])
+            for q in (d1, d2):
+                L.new(mu.outputs[2], q.inputs[0])
+            mx.inputs[0].default_value = 0.5
+            L.new(d1.outputs[0], mx.inputs[1])
+            L.new(d2.outputs[0], mx.inputs[2])
+            gt = N.new('ShaderNodeMath')
+            gt.operation = 'GREATER_THAN'
+            gt.inputs[1].default_value = 0.45
+            L.new(t.outputs[1], gt.inputs[0])
+            L.new(gt.outputs[0], m2.inputs[0])
+            L.new(tr.outputs[0], m2.inputs[1])
+            L.new(mx.outputs[0], m2.inputs[2])
+            L.new(m2.outputs[0], N['Material Output'].inputs[0])
     if colour:
         b.inputs['Base Color'].default_value = colour
     return m
