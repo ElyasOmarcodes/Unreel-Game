@@ -615,6 +615,7 @@ public static partial class HillVillageBuilder
             c.radius = Mathf.Clamp(k.Info.trunkRadius * 0.55f, 0.12f, 0.32f);
             c.height = Mathf.Min(3.2f, k.Info.height * 0.5f);
             c.center = new Vector3(0, c.height / 2f, 0);
+            LightVolume.Crowns.Add((p + Vector3.up * h * 0.64f, h * (kind == "pine" ? 0.2f : 0.3f), 0.65f));
         }
         return go;
     }
@@ -638,6 +639,7 @@ public static partial class HillVillageBuilder
             c.radius = Mathf.Clamp(kind.Info.trunkRadius * 0.55f, 0.12f, 0.32f);
             c.height = Mathf.Min(3.2f, kind.Info.height * 0.5f);
             c.center = new Vector3(0, c.height / 2f, 0);
+            if (!scenery) LightVolume.Crowns.Add((p + Vector3.up * kind.Info.height * scale * 0.64f, kind.Info.height * scale * 0.26f, 0.65f));
         }
         return go;
     }

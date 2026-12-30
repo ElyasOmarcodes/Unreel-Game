@@ -14,6 +14,15 @@ namespace UA
         public bool Sacred;   // stopped by a board not to be shot at (Sacred)
     }
 
+    [System.Serializable]
+    public struct MapView
+    {
+        public string Name;
+        public int Preset;
+        public Vector3 From, To;
+        public MapView(string name, int preset, Vector3 from, Vector3 to) { Name = name; Preset = preset; From = from; To = to; }
+    }
+
     /// <summary>One playable map in the scene: its root object, spawn points and bot waypoint graph.</summary>
     [System.Serializable]
     public class MapLayout
@@ -27,8 +36,10 @@ namespace UA
         public float Radius = 80f;
         /// <summary>The scene the map lives in (loaded while it is played; empty: Root is in this scene).</summary>
         public string Scene = "";
-        /// <summary>The map's own sky by day (null: the procedural sky).</summary>
-        public Material Sky;
+        /// <summary>Places to look from (the automatic test photographs the map there): name, time of day (0 to 2), from, to.</summary>
+        public MapView[] Views = new MapView[0];
+        /// <summary>How far the camera draws on this map (m).</summary>
+        public float Far = 420f;
     }
 
     /// <summary>
@@ -122,6 +133,7 @@ namespace UA
             }
             UnloadOthers(map.Layout);   // the old map stayed on screen until now
             loadedMap = map;
+            Skies.SetVolume(map.Light, map.LightMin, map.LightSize);
             foreach (var light in map.NightLights)
                 if (light != null) light.enabled = night;
             foreach (var lamp in map.Lamps)
@@ -294,91 +306,9 @@ namespace UA
         {
             appliedMap = map;
             if (Layouts.Length > 0) UseLayout(LayoutOf(map));
-            if (Sun == null) return;
             int preset = map % 3;
             bool night = preset == 2;
-            switch (preset)
-            {
-                case 1:
-                    Sun.transform.rotation = Quaternion.Euler(14f, -60f, 0f);
-                    Sun.color = new Color(1f, 0.62f, 0.38f);
-                    Sun.intensity = 1.25f;
-                    RenderSettings.ambientSkyColor = new Color(0.55f, 0.45f, 0.5f);
-                    RenderSettings.ambientEquatorColor = new Color(0.5f, 0.38f, 0.32f);
-                    RenderSettings.ambientGroundColor = new Color(0.18f, 0.14f, 0.12f);
-                    RenderSettings.fogColor = new Color(0.78f, 0.55f, 0.42f);
-                    RenderSettings.fogDensity = 0.009f;
-                    break;
-                case 2:
-                    // moonlit night as in the reference: lavender walls, a deep blue-violet sky, warm lamps and windows
-                    Sun.transform.rotation = Quaternion.Euler(42f, 140f, 0f);
-                    Sun.color = new Color(0.66f, 0.6f, 1f);
-                    Sun.intensity = 0.85f;
-                    RenderSettings.ambientSkyColor = new Color(0.56f, 0.5f, 0.92f);
-                    RenderSettings.ambientEquatorColor = new Color(0.5f, 0.44f, 0.86f);
-                    RenderSettings.ambientGroundColor = new Color(0.27f, 0.23f, 0.42f);
-                    RenderSettings.fogColor = new Color(0.1f, 0.09f, 0.26f);
-                    RenderSettings.fogDensity = 0.0065f;
-                    break;
-                default:
-                    Sun.transform.rotation = Quaternion.Euler(48f, -35f, 0f);
-                    Sun.color = new Color(1f, 0.95f, 0.88f);
-                    Sun.intensity = 1.2f;
-                    RenderSettings.ambientSkyColor = new Color(0.55f, 0.65f, 0.8f);
-                    RenderSettings.ambientEquatorColor = new Color(0.45f, 0.47f, 0.5f);
-                    RenderSettings.ambientGroundColor = new Color(0.2f, 0.19f, 0.17f);
-                    RenderSettings.fogColor = new Color(0.7f, 0.76f, 0.84f);
-                    RenderSettings.fogDensity = 0.006f;
-                    if (LayoutOf(map) == ZahraLayout)
-                    {
-                        // Al-Zahra in spring: warm, soft Andalusian light, a clear sky and a light haze over the valley
-                        Sun.transform.rotation = Quaternion.Euler(52f, -150f, 0f);
-                        Sun.color = new Color(1f, 0.93f, 0.8f);
-                        Sun.intensity = 1.25f;
-                        RenderSettings.ambientSkyColor = new Color(0.6f, 0.7f, 0.86f);
-                        RenderSettings.ambientEquatorColor = new Color(0.56f, 0.53f, 0.48f);
-                        RenderSettings.ambientGroundColor = new Color(0.3f, 0.26f, 0.2f);
-                        RenderSettings.fogColor = new Color(0.8f, 0.84f, 0.9f);
-                        RenderSettings.fogDensity = 0.0045f;
-                    }
-                    else if (LayoutOf(map) == HillVillageLayout)
-                    {
-                        // an Aegean summer morning: a strong, clean sun from the south over the square, the
-                        // whitewash bright, soft blue shadows, a thin haze over the pine hill
-                        Sun.transform.rotation = Quaternion.Euler(50f, 25f, 0f);
-                        Sun.color = new Color(1f, 0.95f, 0.86f);
-                        Sun.intensity = 1.3f;
-                        RenderSettings.ambientSkyColor = new Color(0.58f, 0.68f, 0.84f);
-                        RenderSettings.ambientEquatorColor = new Color(0.56f, 0.53f, 0.48f);
-                        RenderSettings.ambientGroundColor = new Color(0.33f, 0.29f, 0.23f);
-                        RenderSettings.fogColor = new Color(0.78f, 0.84f, 0.91f);
-                        RenderSettings.fogDensity = 0.004f;
-                    }
-                    break;
-            }
-            // CityLord by day as in its own scene: its sun, a flat ambient light, no fog, the six-sided sky
-            bool cityLord = LayoutOf(map) == CityLordLayout;
-            bool ownSky = cityLord && preset == 0;
-            if (ownSky)
-            {
-                Sun.transform.rotation = new Quaternion(0.4082179f, -0.2345697f, 0.1093816f, 0.8754261f);
-                Sun.color = new Color(1f, 0.9568627f, 0.8392157f);
-                Sun.intensity = 1.2f;
-                RenderSettings.ambientSkyColor = new Color(0.7311321f, 0.8207548f, 1f);
-            }
-            Sun.shadowStrength = ownSky ? 1f : 0.85f;
-            RenderSettings.ambientMode = ownSky ? UnityEngine.Rendering.AmbientMode.Flat : UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.fog = !ownSky;
-            RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.sun = Sun;
-            if (ownSky && layout != null && layout.Sky != null) RenderSettings.skybox = layout.Sky;
-            else if (Skybox != null)
-            {
-                RenderSettings.skybox = Skybox;
-                Skybox.SetFloat("_Exposure", night ? 0.3f : preset == 1 ? 1.0f : 1.25f);
-                Skybox.SetFloat("_AtmosphereThickness", preset == 1 ? 1.6f : 1f);
-                Skybox.SetColor("_SkyTint", night ? new Color(0.36f, 0.3f, 0.8f) : new Color(0.5f, 0.55f, 0.62f));
-            }
+            Skies.Apply(Skies.For(LayoutOf(map), preset), Sun, Skybox, preset);
             this.night = night;
             if (loadedMap != null)
             {
@@ -387,12 +317,7 @@ namespace UA
                 foreach (var lamp in loadedMap.Lamps)
                     if (lamp != null) lamp.enabled = night;
             }
-            if (Camera.main != null)
-            {
-                Camera.main.backgroundColor = RenderSettings.fogColor;
-                // the CityLord ground reaches 250 m around the town: seen to its end without fog
-                Camera.main.farClipPlane = cityLord ? 450f : 260f;
-            }
+            if (Camera.main != null) Camera.main.farClipPlane = layout != null && layout.Far > 0f ? layout.Far : 420f;
         }
     }
 }

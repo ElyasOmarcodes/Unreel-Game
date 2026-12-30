@@ -13,6 +13,9 @@ namespace UA
         public Renderer[] NightLights = new Renderer[0];
         /// <summary>Real lights of the lamps (per vertex, on the players only): on at night only.</summary>
         public Light[] Lamps = new Light[0];
+        /// <summary>For every metre of the map: how much sky it sees and whether the sun reaches it by day, in the evening and at night (LightVolume).</summary>
+        public Texture3D Light;
+        public Vector3 LightMin, LightSize = Vector3.one;
 
         private void Start()
         {

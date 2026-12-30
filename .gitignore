@@ -79,3 +79,4 @@ DerivedDataCache/*
 !UnityGame/Models/Characters/*.obj
 __pycache__/
 *.pyc
+UnityGame/Tools/**/__pycache__/

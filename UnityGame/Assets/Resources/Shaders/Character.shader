@@ -26,10 +26,28 @@ Shader "UA/Character"
         LOD 200
 
         CGPROGRAM
-        #pragma surface surf Standard fullforwardshadows addshadow nofog
+        #pragma surface surf UACloth fullforwardshadows addshadow nofog nolightmap nometa nodynlightmap nodirlightmap finalcolor:fin
         #pragma multi_compile __ _NORMALMAP
         #pragma multi_compile __ _METALLICGLOSSMAP
+        #pragma multi_compile __ UA_LOW
         #pragma target 3.0
+        #include "../../Shaders/UACore.cginc"
+
+        // skin and cloth: the light creeps a little round the edge of the shadow (red first, as under skin), and
+        // cloth shows its nap against the light
+        inline void LightingUACloth_GI(SurfaceOutputStandard s, UnityGIInput data, inout UnityGI gi) { LightingUA_GI(s, data, gi); }
+        inline half4 LightingUACloth(SurfaceOutputStandard s, float3 viewDir, UnityGI gi)
+        {
+            half4 c = LightingUA(s, viewDir, gi);
+        #ifndef UA_LOW
+            half ndl = dot(s.Normal, gi.light.dir);
+            half3 creep = saturate((ndl + half3(0.38h, 0.22h, 0.16h)) / half3(1.38h, 1.22h, 1.16h)) - saturate(ndl);
+            half nap = 1.0h - saturate(dot(s.Normal, viewDir));
+            c.rgb += s.Albedo * gi.light.color * creep * (0.75h * (1.0h - s.Metallic));
+            c.rgb += s.Albedo * (gi.light.color * saturate(ndl + 0.3h) + gi.indirect.diffuse) * (nap * nap * nap * 0.35h * (1.0h - s.Smoothness));
+        #endif
+            return c;
+        }
 
         sampler2D _MainTex;
         sampler2D _BumpMap;
@@ -68,6 +86,16 @@ Shader "UA/Character"
             rim = rim * rim * rim;
             o.Emission = (_RimColor.rgb * rim * _RimStrength + c.rgb * _Lift) * far;
             o.Alpha = c.a;
+        }
+
+        // no fog on a body (a far one stays readable), only the film
+        void fin (Input IN, SurfaceOutputStandard o, inout fixed4 color)
+        {
+        #ifdef UNITY_PASS_FORWARDADD
+            color.rgb *= _UAGrade.x * 0.8h;
+        #else
+            color.rgb = UAFilm(color.rgb);
+        #endif
         }
         ENDCG
     }

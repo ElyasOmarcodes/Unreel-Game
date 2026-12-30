@@ -200,7 +200,7 @@ namespace UA
                 go.AddComponent<MeshFilter>().sharedMesh = BulletMesh();
                 var r = go.AddComponent<MeshRenderer>();
                 // a copper jacket: warm, metallic, polished
-                r.sharedMaterial = new Material(Shader.Find("Standard")) { color = new Color(0.8f, 0.48f, 0.26f) };
+                r.sharedMaterial = new Material(Shader.Find("UA/Surface")) { color = new Color(0.8f, 0.48f, 0.26f) };
                 r.sharedMaterial.SetFloat("_Metallic", 0.92f);
                 r.sharedMaterial.SetFloat("_Glossiness", 0.82f);
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

@@ -23,7 +23,7 @@ namespace UA
                 {
                     if (m == null || done.Contains(m)) continue;
                     done.Add(m);
-                    if (m.shader == null || m.shader.name != "Standard" || m.renderQueue >= 2450) continue;
+                    if (m.shader == null || (m.shader.name != "Standard" && m.shader.name != "UA/Surface") || m.renderQueue >= 2450) continue;
                     if (m.IsKeywordEnabled("_ALPHATEST_ON") || m.IsKeywordEnabled("_ALPHABLEND_ON") || m.IsKeywordEnabled("_ALPHAPREMULTIPLY_ON")) continue;
                     int queue = m.renderQueue;
                     m.shader = shader;

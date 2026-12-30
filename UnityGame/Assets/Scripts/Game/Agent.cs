@@ -591,7 +591,7 @@ namespace UA
             if (syringe != null) Destroy(syringe);
             Material M(ref Material m, Color c, float smooth, float metal)
             {
-                if (m == null) { m = new Material(Shader.Find("Standard")) { color = c }; m.SetFloat("_Glossiness", smooth); m.SetFloat("_Metallic", metal); }
+                if (m == null) { m = new Material(Shader.Find("UA/Surface")) { color = c }; m.SetFloat("_Glossiness", smooth); m.SetFloat("_Metallic", metal); }
                 return m;
             }
             barrelMat = M(ref barrelMat, new Color(0.86f, 0.9f, 0.92f), 0.85f, 0f);

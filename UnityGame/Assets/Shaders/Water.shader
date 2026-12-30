@@ -24,9 +24,10 @@ Shader "UA/Water"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma multi_compile_fog
-            #include "UnityCG.cginc"
-            #include "Lighting.cginc"
+            #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
+            #pragma target 3.0
+            #include "UACore.cginc"
+            #include "AutoLight.cginc"
 
             fixed4 _Deep, _Shallow;
             float _Scale, _Speed, _Strength;
@@ -38,15 +39,18 @@ Shader "UA/Water"
             {
                 float4 pos : SV_POSITION;
                 float3 world : TEXCOORD0;
-                UNITY_FOG_COORDS(1)
+                UNITY_SHADOW_COORDS(1)
             };
 
-            v2f vert (float4 vertex : POSITION)
+            struct vin { float4 vertex : POSITION; };
+
+            v2f vert (vin v)
             {
                 v2f o;
-                o.pos = UnityObjectToClipPos(vertex);
-                o.world = mul(unity_ObjectToWorld, vertex).xyz;
-                UNITY_TRANSFER_FOG(o, o.pos);
+                UNITY_INITIALIZE_OUTPUT(v2f, o);
+                o.pos = UnityObjectToClipPos(v.vertex);
+                o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
+                UNITY_TRANSFER_SHADOW(o, float2(0, 0));
                 return o;
             }
 
@@ -74,17 +78,20 @@ Shader "UA/Water"
                 float facing = saturate(dot(n, view));
                 float fresnel = 0.04 + 0.96 * pow(1 - facing, 5);
                 fixed3 body = lerp(_Deep.rgb, _Shallow.rgb, saturate(view.y * 1.2));
-                body *= unity_AmbientEquator.rgb * 1.4 + _LightColor0.rgb * saturate(dot(n, light)) * 0.35;
-                fixed3 sky = unity_AmbientSky.rgb * 1.25;
+                UALit lit = UASample(i.world, half3(0, 1, 0));
+                UNITY_LIGHT_ATTENUATION(atten, i, i.world);
+                half sun = UASun(atten, lit.sun, i.world);
+                half3 skyLight = ShadeSH9(half4(0, 1, 0, 1)) * lit.sky;
+                body *= skyLight * 1.1 + _LightColor0.rgb * (saturate(dot(n, light)) * 0.35 * sun);
+                fixed3 sky = lerp(skyLight, _UAFogColor.rgb, 0.5) * 1.1;
                 // the panorama in the reflected direction (upper half), lit like the scene's sky
                 float3 r = reflect(-view, n);
                 float2 uv = float2(atan2(r.x, r.z) * 0.15915 + 0.5, asin(clamp(r.y, 0.0, 1.0)) * 0.31831 + 0.5);
-                fixed3 pano = tex2D(_Sky, uv).rgb * (unity_AmbientSky.rgb * 1.6 + 0.1);
+                fixed3 pano = tex2D(_Sky, uv).rgb * (skyLight * 1.7 + 0.02);
                 sky = lerp(sky, pano, _SkyAmount);
                 float glint = pow(saturate(dot(reflect(-light, n), view)), 180) * 2.5;
-                fixed4 c = fixed4(lerp(body, sky, saturate(fresnel)) + _LightColor0.rgb * glint, 1);
-                UNITY_APPLY_FOG(i.fogCoord, c);
-                return c;
+                half3 c = lerp(body, sky, saturate(fresnel)) + _LightColor0.rgb * (glint * sun);
+                return fixed4(UAFinish(c, i.world), 1);
             }
             ENDCG
         }

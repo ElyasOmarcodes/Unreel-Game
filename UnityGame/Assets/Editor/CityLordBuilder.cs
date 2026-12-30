@@ -217,7 +217,6 @@ public static partial class CityLordBuilder
             Root = root.gameObject,
             Center = new Vector3(play.center.x, spawns.Count > 0 ? spawns.Average(s => s.y) : Lift, play.center.z),
             Radius = Mathf.Max(play.extents.x, play.extents.z),
-            Sky = Mat(S(D(D(scene["settings"])["render"])["skybox"])),
         };
         BuildNavigation(layout, play, spawns);
         var mapScene = root.gameObject.AddComponent<MapScene>();
@@ -359,7 +358,9 @@ public static partial class CityLordBuilder
         if (!D(scene["materials"]).TryGetValue(key, out var found) || found == null) { Debug.LogWarning("[Map] CityLord: no material " + key); return materials[key] = null; }
         var info = D(found);
         string shaderName = S(info["shader"]);
-        var shader = Shader.Find(shaderName);
+        // the game's own surface shader (light volume, film) in place of Unity's plain ones; its names are the same
+        bool cutoutKind = shaderName.Contains("Cutout"), sky = shaderName.StartsWith("Skybox");
+        var shader = Shader.Find(sky ? shaderName : "UA/Surface");
         if (shader == null) { Debug.LogWarning($"[Map] CityLord: no shader {shaderName}, Standard instead"); shader = Shader.Find("Standard"); }
         var m = new Material(shader) { name = S(info["name"]) };
         foreach (var kv in D(info["floats"]))
@@ -376,10 +377,37 @@ public static partial class CityLordBuilder
             m.SetTextureScale(kv.Key, V2(slot["scale"]));
             m.SetTextureOffset(kv.Key, V2(slot["offset"]));
         }
-        foreach (var k in S(info["keywords"]).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) m.EnableKeyword(k);
+        foreach (var k in S(info["keywords"]).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            if (k != "_EMISSION" && k != "_SPECGLOSSMAP") m.EnableKeyword(k);   // (their emission is black)
+        if (!sky)
+        {
+            if (cutoutKind)
+            {
+                m.EnableKeyword("_ALPHATEST_ON");
+                m.SetFloat("_Cull", 0f);
+                m.SetFloat("_Cutoff", cutoff);
+                m.renderQueue = (int)RenderQueue.AlphaTest;
+            }
+            // the plain ones had a colour picture only: their relief is made from it (Models/CityLord/normals), and
+            // steel shines a little where the brick and the concrete do not
+            if (shaderName != "Standard")
+            {
+                string n = m.name.ToLowerInvariant();
+                bool steel = n.Contains("hangar_v1") || n.Contains("hangar_v2") || n.Contains("hangar_v3") || n.Contains("tank") || n.Contains("container") || n.Contains("barrel") || n.Contains("pipe") || n.Contains("generator") || n.Contains("conditioner") || n.Contains("electric") || n.Contains("dumpster");
+                m.SetFloat("_Glossiness", steel ? 0.42f : n.Contains("asphalt") || n.Contains("road") ? 0.22f : 0.12f);
+                m.SetFloat("_Metallic", steel ? 0.25f : 0f);
+                var relief = Relief(D(D(info["textures"]).TryGetValue("_MainTex", out var main) && main != null ? D(main)["texture"] : null));
+                if (relief != null)
+                {
+                    m.SetTexture("_BumpMap", relief);
+                    m.SetTextureScale("_BumpMap", m.mainTextureScale);
+                    m.SetFloat("_BumpScale", 1f);
+                    m.EnableKeyword("_NORMALMAP");
+                }
+            }
+        }
         int queue = I(info["render_queue"]);
         if (queue >= 0) m.renderQueue = queue;   // -1: the shader's own
-        if (shaderName == "Standard" && m.IsKeywordEnabled("_EMISSION")) m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         m.enableInstancing = !shaderName.StartsWith("Skybox");
         string file = string.Concat(m.name.Select(ch => char.IsLetterOrDigit(ch) || ch == '_' ? ch : '_'));
         string path = $"{MatFolder}/{file}.mat";
@@ -387,6 +415,33 @@ public static partial class CityLordBuilder
         AssetDatabase.CreateAsset(m, path);
         return materials[key] = m;
     }
+
+    /// <summary>The relief made from a colour picture (Models/CityLord/normals), imported as a small normal map.</summary>
+    private static Texture2D Relief(Dictionary<string, object> info)
+    {
+        if (info == null) return null;
+        string name = S(info["name"]), from = Path.Combine(DataFolder, "normals", name + ".jpg"), path = $"{TexFolder}/{name}_relief.jpg";
+        if (!File.Exists(from)) return null;
+        var done = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        if (done != null && reliefs.Contains(name)) return done;
+        reliefs.Add(name);
+        File.Copy(from, path, true);
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        importer.textureType = TextureImporterType.NormalMap;
+        importer.maxTextureSize = 512;
+        importer.mipmapEnabled = true;
+        importer.anisoLevel = 1;
+        var android = importer.GetPlatformTextureSettings("Android");
+        android.overridden = true;
+        android.maxTextureSize = 512;
+        android.format = TextureImporterFormat.ASTC_8x8;
+        importer.SetPlatformTextureSettings(android);
+        importer.SaveAndReimport();
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+    }
+
+    private static readonly HashSet<string> reliefs = new HashSet<string>();
 
     /// <summary>A decoded texture into the project, imported with the settings it had in the game.</summary>
     private static Texture2D LoadTexture(Dictionary<string, object> info, string slot, float alphaTest)

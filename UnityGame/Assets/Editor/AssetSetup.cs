@@ -101,7 +101,10 @@ public static class AssetSetup
         string path = $"{Generated}/Materials/{name}.mat";
         var m = AssetDatabase.LoadAssetAtPath<Material>(path);
         bool create = m == null;
-        if (create) m = new Material(Shader.Find("Standard"));
+        // UA/Surface: Unity's Standard material by its names, lit through the map's light volume, finished as film
+        var surface = Shader.Find("UA/Surface") ?? Shader.Find("Standard");
+        if (create) m = new Material(surface);
+        else if (m.shader != surface) m.shader = surface;
         m.name = name;
         m.color = color;
         m.SetFloat("_Glossiness", smoothness);
@@ -142,7 +145,7 @@ public static class AssetSetup
         var shader = Shader.Find("UA/Water");
         if (m == null)
         {
-            m = new Material(shader ?? Shader.Find("Standard"));
+            m = new Material(shader ?? Shader.Find("UA/Surface"));
             AssetDatabase.CreateAsset(m, path);
         }
         else if (shader != null) m.shader = shader;

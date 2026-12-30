@@ -19,8 +19,7 @@ Shader "UA/GlowPool"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma multi_compile_fog
-            #include "UnityCG.cginc"
+            #include "UACore.cginc"
 
             fixed4 _Color;
 
@@ -28,7 +27,7 @@ Shader "UA/GlowPool"
             {
                 float4 pos : SV_POSITION;
                 float2 uv : TEXCOORD0;
-                UNITY_FOG_COORDS(1)
+                float3 world : TEXCOORD1;
             };
 
             v2f vert (float4 vertex : POSITION)
@@ -36,7 +35,7 @@ Shader "UA/GlowPool"
                 v2f o;
                 o.pos = UnityObjectToClipPos(vertex);
                 o.uv = vertex.xy * 2;
-                UNITY_TRANSFER_FOG(o, o.pos);
+                o.world = mul(unity_ObjectToWorld, float4(vertex.xyz, 1)).xyz;
                 return o;
             }
 
@@ -44,7 +43,8 @@ Shader "UA/GlowPool"
             {
                 float d = saturate(1 - length(i.uv));
                 fixed4 c = _Color * (d * d);
-                UNITY_APPLY_FOG_COLOR(i.fogCoord, c, fixed4(0, 0, 0, 0));
+                float dist = _UAFogP.x * distance(_WorldSpaceCameraPos, i.world);
+                c.rgb *= exp(-dist * dist * 0.5);
                 return c;
             }
             ENDCG

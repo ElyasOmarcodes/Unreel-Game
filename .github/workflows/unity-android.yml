@@ -11,6 +11,7 @@ on:
       - UnityGame/**
       - .github/workflows/unity-android.yml
       - .github/scripts/lan-test.sh
+      - .github/scripts/look.sh
       - .github/scripts/fetch-assets.sh
 
 # one build at a time (they share the Unity license): a newer push cancels the running build
@@ -24,7 +25,19 @@ jobs:
     timeout-minutes: 150
     permissions:
       contents: write   # the screenshot copies go to a branch of their own
+    outputs:
+      look: ${{ steps.what.outputs.look }}
     steps:
+      # "[look: village,oldtown]" in a commit message: only a quick look at those maps (steelcity, zahra, village,
+      # oldtown, hill or all): the desktop build photographs them, no APK, no match, no release
+      - name: What to build
+        id: what
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          look=$(printf '%s' "$MESSAGE" | grep -oiE '\[look:[^]]*\]' | head -1 | sed -E 's/\[look: *//I; s/\]//; s/ //g' | tr -cd 'a-z,')
+          echo "look=$look" >> "$GITHUB_OUTPUT"; echo "look: '$look'"
+
       - name: Free disk space (the Unity editor with Android tools needs ~15 GB)
         uses: endersonmenezes/free-disk-space@7901478139cff6e9d44df5972fd8ab8fcade4db1 # v3.2.2
         with:
@@ -110,6 +123,7 @@ jobs:
       - name: Build the APK and the desktop test build
         env:
           BUILD_LINUX: "1"
+          UA_LOOK: ${{ steps.what.outputs.look }}
         run: |
           set +e
           mkdir -p UnityGame/Builds/Logs
@@ -119,9 +133,14 @@ jobs:
           echo "Unity exit code: ${PIPESTATUS[0]}"
           tail -40 UnityGame/Builds/Logs/Build.log
           ls -la UnityGame/Builds/Android UnityGame/Builds/Linux 2>/dev/null
-          test -f UnityGame/Builds/Android/AgentWarfare.apk
+          if [ -n "$UA_LOOK" ]; then test -f UnityGame/Builds/Linux/AgentWarfare.x86_64; else test -f UnityGame/Builds/Android/AgentWarfare.apk; fi
+
+      - name: Photograph the maps (quick look)
+        if: steps.what.outputs.look != ''
+        run: bash .github/scripts/look.sh UnityGame/Builds/Linux shots "${{ steps.what.outputs.look }}"
 
       - name: Play a LAN match on the runner (host + client) and take screenshots
+        if: steps.what.outputs.look == ''
         run: bash .github/scripts/lan-test.sh UnityGame/Builds/Linux shots
 
       # the films of the match (one JPEG a frame, 30 a second) as MP4 videos
@@ -149,6 +168,7 @@ jobs:
           done
           cp shots/*.mp4 "$out/" 2>/dev/null || true
           grep -hE "\[UA\]|Exception" shots/*.log > "$out/log.txt" 2>/dev/null || true
+          grep -hE "\[Map\]|\[Setup\]|\[CiBuild\]|error CS|rror:" UnityGame/Builds/Logs/Build.log > "$out/build.txt" 2>/dev/null || true
           cd "$out"
           git init -q -b shots
           git config user.name "ci"
@@ -158,6 +178,7 @@ jobs:
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "HEAD:refs/heads/ci-shots/${{ github.ref_name }}"
 
       - uses: actions/upload-artifact@v4
+        if: steps.what.outputs.look == ''
         with:
           name: apk
           path: UnityGame/Builds/Android/AgentWarfare.apk
@@ -176,6 +197,7 @@ jobs:
 
   release:
     needs: build
+    if: needs.build.outputs.look == ''
     runs-on: ubuntu-latest
     permissions:
       contents: write

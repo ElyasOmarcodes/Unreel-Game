@@ -123,7 +123,7 @@ namespace UA
             v.Strobe.transform.localScale = Vector3.one * 0.12f;
             if (strobeMat == null)
             {
-                strobeMat = new Material(Shader.Find("Standard")) { color = new Color(1f, 0.1f, 0.05f) };
+                strobeMat = new Material(Shader.Find("UA/Surface")) { color = new Color(1f, 0.1f, 0.05f) };
                 strobeMat.EnableKeyword("_EMISSION");
                 strobeMat.SetColor("_EmissionColor", new Color(1f, 0.15f, 0.05f) * 4f);
             }

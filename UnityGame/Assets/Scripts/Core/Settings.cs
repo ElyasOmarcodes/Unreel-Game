@@ -199,6 +199,9 @@ namespace UA
                     QualitySettings.skinWeights = SkinWeights.FourBones;
                     break;
             }
+            // weak phones: plain light, no normal maps, the sun's shadows from the map's light volume
+            if (Quality == 0) Shader.EnableKeyword("UA_LOW"); else Shader.DisableKeyword("UA_LOW");
+            Skies.Refresh();
             ApplyResolution();
             if (Camera.main != null) ApplyCamera(Camera.main);
         }

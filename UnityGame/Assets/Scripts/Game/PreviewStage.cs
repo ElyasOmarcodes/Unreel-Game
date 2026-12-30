@@ -73,7 +73,7 @@ namespace UA
             floor.transform.SetParent(transform, false);
             floor.transform.position = Origin + new Vector3(0, -0.05f, 0);
             floor.transform.localScale = new Vector3(1.8f, 0.05f, 1.8f);
-            var floorMat = new Material(Shader.Find("Standard")) { color = new Color(0.12f, 0.14f, 0.17f) };
+            var floorMat = new Material(Shader.Find("UA/Surface")) { color = new Color(0.12f, 0.14f, 0.17f) };
             floor.GetComponent<Renderer>().sharedMaterial = floorMat;
             gunPivot = new GameObject("GunPivot").transform;
             gunPivot.SetParent(transform, false);

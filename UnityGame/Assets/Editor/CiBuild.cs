@@ -17,10 +17,11 @@ public static class CiBuild
         {
             ConfigurePlayer();
             AssetSetup.Run();
+            CheckShaders();
             MapBuilder.BuildScene();
             bool ok = true;
             if (Environment.GetEnvironmentVariable("BUILD_LINUX") == "1") ok &= BuildLinux();
-            ok &= BuildAndroid();
+            if (Look.Length == 0) ok &= BuildAndroid();   // a quick look at some maps: no APK
             code = ok ? 0 : 1;
         }
         catch (Exception e)
@@ -28,6 +29,26 @@ public static class CiBuild
             Debug.LogError("[CiBuild] failed: " + e);
         }
         EditorApplication.Exit(code);
+    }
+
+    /// <summary>
+    /// The maps of a quick look (UA_LOOK=village,oldtown): only they are built and photographed, no APK is made.
+    /// Empty: the whole game.
+    /// </summary>
+    private static string[] Look => (Environment.GetEnvironmentVariable("UA_LOOK") ?? "").Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+    public static bool Wanted(string map) => Look.Length == 0 || Look.Contains(map) || Look.Contains("all");
+
+    /// <summary>Errors in the game's shaders, said early and plainly (a broken shader is pink on the phone).</summary>
+    private static void CheckShaders()
+    {
+        foreach (var guid in AssetDatabase.FindAssets("t:Shader", new[] { "Assets/Shaders", "Assets/Resources/Shaders" }))
+        {
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>(AssetDatabase.GUIDToAssetPath(guid));
+            if (shader == null) continue;
+            foreach (var m in ShaderUtil.GetShaderMessages(shader))
+                Debug.Log($"[CiBuild] shader {shader.name}: {m.severity} {m.message} ({m.file}:{m.line}, {m.platform})");
+            if (ShaderUtil.ShaderHasError(shader)) Debug.LogError($"[CiBuild] Error: the shader {shader.name} does not compile");
+        }
     }
 
     /// <summary>The Agent Warfare badge as the app icon: legacy, round and adaptive (badge over a dark layer).</summary>

@@ -5,7 +5,7 @@ using UnityEngine;
 public class ImportRules : AssetPostprocessor
 {
     // bump to re-import everything with changed rules (Library caches keep old imports otherwise)
-    public override uint GetVersion() => 4;
+    public override uint GetVersion() => 5;
 
     private void OnPreprocessModel()
     {
@@ -57,6 +57,23 @@ public class ImportRules : AssetPostprocessor
 
     private void OnPreprocessTexture()
     {
+        if (assetPath.Contains("Resources/Sky/"))
+        {
+            // the skies: one big picture each, no smaller copies (always seen at the same size)
+            var sky = (TextureImporter)assetImporter;
+            sky.maxTextureSize = 4096;
+            sky.mipmapEnabled = false;
+            sky.wrapModeU = TextureWrapMode.Repeat;
+            sky.wrapModeV = TextureWrapMode.Clamp;
+            sky.anisoLevel = 0;
+            var phoneSky = sky.GetPlatformTextureSettings("Android");
+            phoneSky.overridden = true;
+            phoneSky.maxTextureSize = 4096;
+            phoneSky.format = TextureImporterFormat.ASTC_8x8;
+            phoneSky.compressionQuality = 100;
+            sky.SetPlatformTextureSettings(phoneSky);
+            return;
+        }
         if (assetPath.Contains("Resources/Icons/"))
         {
             var icon = (TextureImporter)assetImporter;

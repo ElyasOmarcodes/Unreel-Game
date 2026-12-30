@@ -37,11 +37,8 @@ public static class MapBuilder
         camGo.AddComponent<CameraRig>().Cam = cam;
         camGo.transform.position = new Vector3(0, 30, -60);
 
-        var skybox = new Material(Shader.Find("Skybox/Procedural"));
-        skybox.SetFloat("_SunSize", 0.035f);
-        skybox.SetFloat("_AtmosphereThickness", 1f);
-        skybox.SetColor("_SkyTint", new Color(0.5f, 0.55f, 0.62f));
-        skybox.SetColor("_GroundColor", new Color(0.35f, 0.33f, 0.3f));
+        // the photographed skies (Skies chooses the picture and turns it to the sun)
+        var skybox = new Material(Shader.Find("UA/Sky"));
         AssetDatabase.DeleteAsset("Assets/Generated/Sky.mat");
         AssetDatabase.CreateAsset(skybox, "Assets/Generated/Sky.mat");
         RenderSettings.skybox = skybox;
@@ -50,23 +47,29 @@ public static class MapBuilder
         MeshGen.Reset();
         // the CityLord pieces (ammo box, wooden boxes, containers, tanks, the asphalt...) are used in every map
         CityLordBuilder.Load(true);
-        // each map is built while the others are switched off so their colliders do not mix
-        var village = VillageBuilder.Build();
-        village.Root.SetActive(false);
-        var town = TownBuilder.Build();
-        town.Root.SetActive(false);
-        var zahra = ZahraBuilder.Build();
-        zahra.Root.SetActive(false);
-        var cityLord = CityLordBuilder.Build();
-        cityLord.Root.SetActive(false);
-        var hill = HillVillageBuilder.Build();
-        hill.Root.SetActive(false);
+        // each map is built while the others are switched off so their colliders do not mix; then its light is worked
+        // out (LightVolume). For a quick look only the maps asked for are built (UA_LOOK, see CiBuild).
+        var makers = new (string name, System.Func<MapLayout> build)[]   // the order of MatchConfig.MapNames
+        {
+            ("steelcity", CityLordBuilder.Build), ("zahra", ZahraBuilder.Build), ("village", VillageBuilder.Build), ("oldtown", TownBuilder.Build), ("hill", HillVillageBuilder.Build),
+        };
+        var layouts = new MapLayout[makers.Length];
+        for (int i = 0; i < makers.Length; i++)
+        {
+            if (!CiBuild.Wanted(makers[i].name)) { layouts[i] = Empty(makers[i].name); continue; }
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            LightVolume.Crowns.Clear();
+            layouts[i] = makers[i].build();
+            LightVolume.Bake(layouts[i], i);
+            layouts[i].Root.SetActive(false);
+            Debug.Log($"[Map] {makers[i].name} ready in {watch.ElapsedMilliseconds / 1000f:0.0} s");
+        }
 
         var worldGo = new GameObject("World");
         var world = worldGo.AddComponent<World>();
         world.Sun = sun;
         world.Skybox = skybox;
-        world.Layouts = new[] { cityLord, zahra, village, town, hill };   // the order of MatchConfig.MapNames
+        world.Layouts = layouts;
 
         new GameObject("App").AddComponent<App>();
 
@@ -93,5 +96,17 @@ public static class MapBuilder
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene, ScenePath);
         EditorBuildSettings.scenes = buildScenes.ToArray();
+    }
+
+    /// <summary>A bare floor in place of a map that is left out of a quick look.</summary>
+    private static MapLayout Empty(string name)
+    {
+        var root = new GameObject("Map_" + name);
+        var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        floor.transform.SetParent(root.transform, false);
+        floor.transform.localScale = Vector3.one * 10f;
+        root.AddComponent<MapScene>();
+        root.SetActive(false);
+        return new MapLayout { Name = name.ToUpperInvariant(), Root = root, Spawns = new[] { Vector3.zero, new Vector3(5, 0, 5) }, Waypoints = new[] { Vector3.zero, new Vector3(5, 0, 5) }, Links = new[] { new Vector2Int(0, 1) } };
     }
 }
