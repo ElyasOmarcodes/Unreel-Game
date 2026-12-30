@@ -39,6 +39,9 @@ def material(name, extra=None):
     b.inputs['Roughness'].default_value = 0.92
     b.inputs['Specular IOR Level'].default_value = 0.2
     face, tile, under, utile = LAYERS.get(name, (None, 1, None, 1))
+    if name.startswith('CL_'):
+        import cityparts
+        return picture_material(name, cityparts.picture(name[3:]))
     if face is None:
         b.inputs['Base Color'].default_value = dict(Iron=(0.08, 0.08, 0.09, 1), Gold=(0.80, 0.52, 0.16, 1)).get(name, (0.4, 0.35, 0.3, 1))
         return m

@@ -106,12 +106,13 @@ public class ImportRules : AssetPostprocessor
             // seen at a slant; relief smaller; the big picture of the ground and the sheets do not repeat
             var map = (TextureImporter)assetImporter;
             string name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
-            bool relief = name.EndsWith("_n"), leafy = name == "Leaves" || name == "Blooms", sheet = leafy || name.StartsWith("Props"), ground = name.EndsWith("_ground");
+            bool relief = name.EndsWith("_n"), leafy = name == "Leaves" || name == "Blooms", sheet = leafy || name.StartsWith("Props"), ground = name.EndsWith("_ground") || name.EndsWith("_country"), grey = name == "Crowns" || name == "Cliff" || name == "Slopes";
             map.maxTextureSize = 2048;
             map.mipmapEnabled = true;
             map.anisoLevel = sheet ? 1 : relief ? 2 : 6;
             map.wrapMode = sheet || ground ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             if (relief) map.textureType = TextureImporterType.NormalMap;
+            if (grey) map.sRGBTexture = false;                          // (how much lighter or darker, not a colour)
             if (leafy)
             {
                 map.alphaIsTransparency = true;
@@ -121,7 +122,7 @@ public class ImportRules : AssetPostprocessor
             var phone = map.GetPlatformTextureSettings("Android");
             phone.overridden = true;
             phone.maxTextureSize = name.StartsWith("Props_n") ? 1024 : relief ? 512 : 2048;
-            phone.format = relief && !sheet && !name.StartsWith("Props") ? TextureImporterFormat.ASTC_8x8 : TextureImporterFormat.ASTC_6x6;
+            phone.format = grey || relief && !sheet && !name.StartsWith("Props") ? TextureImporterFormat.ASTC_8x8 : TextureImporterFormat.ASTC_6x6;
             phone.compressionQuality = 60;
             map.SetPlatformTextureSettings(phone);
             return;

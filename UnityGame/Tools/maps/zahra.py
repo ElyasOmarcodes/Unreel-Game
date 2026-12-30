@@ -15,6 +15,7 @@ from crisp import Block, CLEAN
 from andalus import Skin
 import alhambra as H
 import palaces as P_
+import country
 import land as L
 import plants
 import village as V
@@ -33,17 +34,31 @@ def terrace(z):
     return np.where(z > Z2, Y2, np.where(z > Z1, Y1, 0.0))
 
 
-def lie(x, z):
-    """The ground before anything stands on it, and the country round it: a green valley in the south, foothills in the north."""
+def home(x, z):
+    """The ground before anything stands on it."""
     x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float))
     y = terrace(z)
     r = np.maximum(np.abs(x), np.abs(z))
     even = np.interp(z, (-90, -30, 30, 90, 140), (-0.6, 1.2, 6.2, 8.0, 12.0))
-    y = np.where(r > WALL, y + (even - y) * smooth(WALL + 0.5, WALL + 13, r), y)
-    rise = smooth(98, 330, np.hypot(x, z))
-    north = np.clip((z + 70) / 190, 0, 1.6)
-    side = 14.0 * smooth(120, 260, np.abs(x)) * (0.6 + 0.4 * L.n2(x, z, 60.0, seed=8))
-    return y + rise * (40 * north ** 1.3 * (0.85 + 0.20 * L.n2(x, z, 62.0, seed=3)) + 2.6 * L.n2(x, z, 30.0, seed=5) * (0.35 + north) + side - 9 * (1 - np.clip(north, 0, 1)))
+    return np.where(r > WALL, y + (even - y) * smooth(WALL + 0.5, WALL + 13, r), y)
+
+
+COUNTRY = None
+
+
+def country_():
+    """Round it the hills of al-Andalus: olive groves, holm oaks and pines, pale limestone, and the snows of the Sierra Nevada far off."""
+    global COUNTRY
+    COUNTRY = COUNTRY or country.get('Zahra', home, HALF)
+    return COUNTRY
+
+
+def lie(x, z):
+    """The ground everywhere, before anything stands on it."""
+    x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float))
+    y = home(x, z)
+    out = np.maximum(np.abs(x), np.abs(z)) > HALF
+    return np.where(out, country_().y(x, z), y) if out.any() else y
 
 
 # ---------------------------------------------------------------- what stands on it
@@ -444,7 +459,7 @@ VIEWS = [      # name, time of day, from, to (height None: a man's eyes there)
     ('patio', 0, (-70.8, None, -34.9), (-76.6, 2.7, -39.4)), ('silk-market', 0, (32.4, None, -36.4), (52, 2.0, -36.7)), ('market-square', 0, (29.0, None, -75), (38, 2.4, -56)), ('merchants-court', 0, (51, None, -69), (66, 4.4, -56)), ('south-gate', 0, (-28.6, None, -68), (-30.2, 5.0, -84)),
     ('upper-garden', 0, (17, None, -22.4), (-3, 8.0, 14)), ('hall-front', 0, (-8.5, None, 7.6), (2, 8.0, 16)), ('hall', 0, (1.2, 6.3, 18.6), (-1.0, 7.3, 28)), ('garden-palace', 0, (47.2, None, -14.6), (45, 7.0, 14)), ('garden-porch', 0, (39.0, None, 16.2), (48, 6.2, 2)),
     ('street-of-baths', 0, (-33, None, -8.4), (-72, 7.2, -9.0)), ('palace-gate', 0, (-10.5, None, 30.6), (0, 13.5, 35)), ('court-of-myrtles', 0, (2.6, None, 41.0), (-0.5, 14.0, 66)), ('throne', 0, (2.2, 10.2, 70.0), (-0.6, 11.4, 77)), ('court-of-lions', 0, (31.2, None, 49.2), (43, 10.9, 54.4)),
-    ('lions-gallery', 0, (50.6, None, 61), (36, 11.0, 50)), ('two-sisters', 0, (43.4, 10.1, 63.6), (40.4, 14.4, 67)), ('fortress', 0, (-41.6, None, 68), (-72, 13.0, 50)), ('from-the-tower', 0, (-68.4, 22.8, 46.6), (0, 3, -20)), ('viewpoint', 0, (-52.0, None, 44.2), (-53.6, 10.4, 31)), ('viziers', 0, (64.4, None, 66.4), (67.6, 11.4, 50)),
+    ('lions-gallery', 0, (50.6, None, 61), (36, 11.0, 50)), ('two-sisters', 0, (43.4, 10.1, 63.6), (40.4, 14.4, 67)), ('fortress', 0, (-41.6, None, 68), (-72, 13.0, 50)), ('from-the-tower', 0, (-68.4, 22.8, 46.6), (0, 3, -20)), ('viewpoint', 0, (-52.0, None, 44.2), (-53.6, 10.4, 31)), ('viziers', 0, (61.6, None, 67.6), (68.2, 11.0, 50)),
     ('north-gate', 0, (31.5, None, 66 + 7), (29.8, 13.0, 84)), ('wall-walk', 0, (8.4, 6.3, -82.8), (60, 5.4, -83)), ('water-tunnel', 0, (-49.0, 1.7, -24), (-48.8, 1.6, -9)), ('sunset-garden', 1, (-17, None, -21), (4, 8.0, 16)), ('sunset-myrtles', 1, (-2.6, None, 41.0), (0.5, 14, 66)), ('night-lions', 2, (31.2, None, 49.2), (43, 10.9, 54.4)), ('all', 0, (84, 78, -128), (-4, 0, 0)),
 ]
 AMMO = [(-39.4, -62.4), (22.4, -44.6), (-66.0, -45.2), (29.4, -70), (62, -28.6), (-34.6, -9.6), (18.4, -20.8), (31, 6), (62, -23.0), (-31, 10.4), (-66.2, 36.4), (19.2, 44), (61.8, 58.4), (-36.8, 52.4), (0, 31.4), (74, -79)]
@@ -489,8 +504,8 @@ def write(R):
         f.mesh(f'Pool_{a}_{b}', m, 'Pool', lod=-1, collide=False, cast=False)
     for (a, b), mt, m in V.pieces(dict(R['ter'], m=np.zeros(len(R['ter']['f']), int)), 32.0):
         f.mesh(f'Land_{a}_{b}', m, 'Land', lod=-1, cast=False)
-    f.mesh('Hills', L.far_land(lie, HALF, 560.0, grow=1.09, tile=74.0, bare=lambda x, z: 0.02 + 0.16 * L.n2(x, z, 30.0, seed=13) + 0.08 * L.n2(x, z, 9.0, seed=14)), 'MeadowGreen', lod=-1, cast=False)
-    f.mesh('Peaks', L.ranges(37, height=235.0, north=2.4, snow=(95, 150)), 'MeadowPeaks', lod=-1, collide=False, cast=False)
+    for nm, m, solid in country_().parts():
+        f.mesh(nm, m, 'Country', lod=-1, collide=solid, cast=False)
     ham = hamlets()
     for mt in np.unique(ham['m']):
         f.mesh(f'Hamlets_{MATERIALS[mt]}', dict(ham, f=ham['f'][ham['m'] == mt], m=ham['m'][ham['m'] == mt]), MATERIALS[mt], lod=-1, collide=False, cast=False)
@@ -517,7 +532,9 @@ def write(R):
             pt('lamp', p[0], p[2], 0, p[1])
     f.info['size'] = [HALF, PLAY]
     f.save(os.path.join(OUT, 'Zahra.bytes'))
+    country_().join(R['paint'])
     R['paint'].save(os.path.join(OUT, 'textures', 'Zahra_ground'))
+    country_().save(os.path.join(OUT, 'textures', 'Zahra_country'))
     print('file %.2f MB, meshes %d, places %d' % (os.path.getsize(os.path.join(OUT, 'Zahra.bytes')) / 1e6, len(f.info['meshes']), len(f.info['places'])))
 
 

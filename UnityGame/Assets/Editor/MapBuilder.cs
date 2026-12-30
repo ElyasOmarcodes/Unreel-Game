@@ -112,16 +112,17 @@ public static class MapBuilder
         }, p => Mathf.Abs(p.z - Stream(p.x)) > 7f);
     }
 
-    /// <summary>Shahr-e Kohna, the old city on its four terraces (Tools/maps/city.py).</summary>
+    /// <summary>The Old City: brick and render round a clock tower, a canal, a cotton mill, a railway station in the upper town (Tools/maps/city.py).</summary>
     private static MapLayout Shahr()
     {
         return MapImporter.Build("City", "OLD CITY", new[]
         {
-            (-1.2f, 3.2f, new Vector3(8f, 0, 0f), "السوق المسقوف", "THE COVERED BAZAAR"), (38.4f, 0.4f, new Vector3(30f, 0, 0f), "الخان", "THE CARAVANSERAI"),
-            (-15f, 60.5f, new Vector3(-4f, 0, 55f), "القلعة", "THE CITADEL"), (13.6f, 44.2f, new Vector3(10f, 0, 36f), "الحديقة", "THE GARDEN"),
-            (30f, -46.6f, new Vector3(33f, 0, -38f), "القناة الجافة", "THE DRY CANAL"), (-61.4f, -41.6f, new Vector3(-52f, 0, -46f), "السينما", "THE CINEMA"),
-            (-43.4f, 37.6f, new Vector3(-40f, 0, 33f), "الصهريج", "THE CISTERN"),
-        }, p => p.z > -48.5f || p.z < -61.5f, grain: "Paving");
+            (-5.4f, 20.6f, new Vector3(-2f, 0, 15f), "ساحة الساعة", "THE CLOCK SQUARE"), (21.2f, 11.4f, new Vector3(15f, 0, 8f), "الفندق الكبير", "THE GRAND HOTEL"),
+            (48.6f, -2.4f, new Vector3(47f, 0, 3f), "السوق المسقوف", "THE MARKET HALL"), (-60f, -14.6f, new Vector3(-55f, 0, -13f), "مساكن العمال", "THE TENEMENTS"),
+            (-20f, -42.4f, new Vector3(-18f, 0, -47f), "القناة", "THE CANAL"), (-42.6f, 39.6f, new Vector3(-40f, 0, 34f), "مصنع القطن", "THE COTTON MILL"),
+            (12.6f, 41.4f, new Vector3(8f, 0, 36f), "محطة القطار", "THE RAILWAY STATION"), (9.6f, -52.6f, new Vector3(8f, 0, -47f), "حديقة المدينة", "THE CITY PARK"),
+            (49.6f, -54.4f, new Vector3(46f, 0, -52f), "بيت المراجل", "THE BOILER HOUSE"),
+        }, p => p.z < -42f || p.z > -30f, grain: "Paving", first: "Asphalt");
     }
 
     /// <summary>Madinat al-Zahra at the height of its glory, the Andalusian palace city on its three terraces (Tools/maps/zahra.py).</summary>
@@ -129,10 +130,10 @@ public static class MapBuilder
     {
         return MapImporter.Build("Zahra", "AL-ZAHRA", new[]
         {
-            (-5.4f, 31.9f, new Vector3(-1f, 0, 30.6f), "قصر قمارش - بهو الريحان", "COMARES PALACE - COURT OF THE MYRTLES"), (36.4f, 32.8f, new Vector3(39f, 0, 30.8f), "بهو السباع", "COURT OF THE LIONS"),
+            (-6.6f, 33f, new Vector3(-6.6f, 0, 29f), "قصر قمارش - بهو الريحان", "COMARES PALACE - COURT OF THE MYRTLES"), (36.4f, 32.8f, new Vector3(39f, 0, 30.8f), "بهو السباع", "COURT OF THE LIONS"),
             (-10.4f, 11.2f, new Vector3(-8f, 0, 8.4f), "قاعة عبد الرحمن الناصر", "SALON RICO - HALL OF ABD AL-RAHMAN III"), (40.6f, -23.2f, new Vector3(43f, 0, -25.4f), "جنة العريف", "GENERALIFE - THE GARDEN PALACE"),
             (-42.6f, 43.9f, new Vector3(-45.4f, 0, 42f), "القصبة", "ALCAZABA - THE FORTRESS"), (-18.6f, -42.4f, new Vector3(-16f, 0, -40.4f), "برج السيدات", "THE LADIES' TOWER AND ITS POOL"),
-            (-35f, -60.2f, new Vector3(-31f, 0, -61.6f), "حي البيازين", "THE WHITE QUARTER - ALBAICIN"), (28.8f, -34.2f, new Vector3(25.6f, 0, -36.2f), "القيسارية - سوق الحرير", "ALCAICERIA - THE SILK MARKET"),
+            (-32.8f, -62f, new Vector3(-30f, 0, -64f), "حي البيازين", "THE WHITE QUARTER - ALBAICIN"), (28.8f, -34.2f, new Vector3(25.6f, 0, -36.2f), "القيسارية - سوق الحرير", "ALCAICERIA - THE SILK MARKET"),
             (41.8f, -57.4f, new Vector3(38.4f, 0, -59.6f), "فندق التجار", "THE MERCHANTS' COURT"), (-25.6f, -73f, new Vector3(-29.6f, 0, -70.6f), "مدينة الزهراء - سنة 325 للهجرة", "MADINAT AL-ZAHRA - FOUNDED 936 CE"),
         }, p => Mathf.Abs(p.x) < 81f && Mathf.Abs(p.z) < 81f, grain: "Paving", gilt: true);
     }

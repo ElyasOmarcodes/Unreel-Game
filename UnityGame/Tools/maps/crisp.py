@@ -19,8 +19,22 @@ class Atlas:
         self.mat, self.r, self.w, self.h, self.flip = mat, (u0, v0, u1, v1), w, h, flip
 
 
+class Tile:
+    """One of Steel City's pictures that goes on without end, so many metres wide (and high)."""
+    def __init__(self, mat, w, h=None):
+        self.mat, self.w, self.h = mat, w, h or w
+
+
 def _plain(mat):
-    return mat.mat if isinstance(mat, Atlas) else mat
+    return mat.mat if isinstance(mat, (Atlas, Tile)) else mat
+
+
+def _solid(mat):
+    """What the edges of a thing are made of whose faces are a picture in an atlas (that knows no metres)."""
+    return EDGE if isinstance(mat, (Atlas, Tile)) else mat
+
+
+EDGE = 'WarConcrete'
 
 
 class Hole:
@@ -95,6 +109,10 @@ class Block:
 
     def _uv(self, mat, L, y0, flip):
         """Where a picture is cut (lines along the wall and up it) and how it lies: (u lines, y lines, uv(u, y, middle))."""
+        if isinstance(mat, Tile):
+            o = self.rng.uniform(0, 7)
+            sg = -1.0 if flip else 1.0
+            return [], [], lambda u, y, mu, my: ((o + sg * u) / mat.w, y / mat.h)
         if not isinstance(mat, Atlas):
             o = self.rng.uniform(0, 7)
             sg = -1.0 if flip else 1.0
@@ -109,7 +127,7 @@ class Block:
             if (k % 2 == 1) == mat.flip:
                 f = 1 - f
             return x0 + (x1 - x0) * f, v0 + (v1 - v0) * min(1.0, max(0.0, (y - y0) / mat.h - j))
-        return [w * i for i in range(1, int(L / w) + 1)], [y0 + mat.h * i for i in range(1, 9)], uv
+        return [w * i for i in range(1, int(L / w) + 1)], [y0 + mat.h * i for i in range(0, 9)], uv
 
     # ------------------------------------------------ walls
     def wall(self, a, b, y1, y0=-0.5, t=0.4, out='Lime', inn=None, holes=(), cap=None, ends=(True, True), outs=(), inns=(), reveal=None, top=None, under=False, grid=2.6, solid=True, only=None, foot=None, far=True):
@@ -122,7 +140,7 @@ class Block:
         e = (b - a) / L
         n = np.array((e[1], -e[0]))
         inn = inn or out
-        reveal = reveal or _plain(inn if not isinstance(inn, Atlas) else out)
+        reveal = reveal or _solid(inn if not isinstance(inn, (Atlas, Tile)) else out)
         foot = y0 if foot is None else foot
         P = lambda u, y, v: (a[0] + e[0] * u + n[0] * v, y, a[1] + e[1] * u + n[1] * v)
         E, N3 = np.array((e[0], 0, e[1])), np.array((n[0], 0, n[1]))
@@ -248,7 +266,7 @@ class Block:
                             lo = max(lo, y0)
                             if hi - lo > 1e-3:
                                 sk.face([P(x, lo, -half), P(x, hi, -half), P(x, hi, half), P(x, lo, half)], E * sg, [(-half, lo), (-half, hi), (half, hi), (half, lo)], rv, CLEAN)
-            capm = cap or _plain(out)
+            capm = cap or _solid(out)
             for u0, u1 in zip(tu[:-1], tu[1:]):
                 p, q = head(u0), head(u1)
                 d = np.array((0, 1.0, 0)) * (u1 - u0) - E * (q - p)
@@ -297,7 +315,7 @@ class Block:
     # ------------------------------------------------ floors, boxes, stairs
     def slab(self, x0, x1, z0, z1, y, thick=0.25, mat='Terracotta', under=None, side=None, holes=(), grid=3.2, solid=True, far=True):
         """A floor whose top is at y. holes: (x0, x1, z0, z1)."""
-        side = side or _plain(mat)
+        side = side or _solid(mat)
         for lod in (0, 1):
             if lod and not far:
                 continue
@@ -331,6 +349,8 @@ class Block:
                             sk.face([(p[0], y - thick, p[1]), (r[0], y - thick, r[1]), (r[0], y, r[1]), (p[0], y, p[1])], (d[0], 0, d[1]), [(0, 0), (l, 0), (l, thick), (0, thick)], side, CLEAN)
 
     def _flat(self, mat, q, mx, mz):
+        if isinstance(mat, Tile):
+            return [(a / mat.w, b / mat.h) for a, b in q]
         if not isinstance(mat, Atlas):
             return [(a, b) for a, b in q]
         u0, v0, u1, v1 = mat.r
@@ -373,7 +393,8 @@ class Block:
                     sk.face([P(u0, bot, q), P(u1, bot, q), P(u1, y, q), P(u0, y, q)], R * q, [(u0, bot), (u1, bot), (u1, y), (u0, y)], side, CLEAN)
                 if not solid:
                     sk.face([P(u0, bot, -1), P(u0, bot, 1), P(u1, bot, 1), P(u1, bot, -1)], (0, -1, 0), [(0, u0), (w, u0), (w, u1), (0, u1)], side, CLEAN)
-            sk.face([P(L, low, -1), P(L, low, 1), P(L, y1, 1), P(L, y1, -1)], E, [(0, low), (w, low), (w, y1), (0, y1)], side, CLEAN)
+            end = low if solid else max(low, y1 - (y1 - y0) / m - 0.35)
+            sk.face([P(L, end, -1), P(L, end, 1), P(L, y1, 1), P(L, y1, -1)], E, [(0, end), (w, end), (w, y1), (0, y1)], side, CLEAN)
         if solid:
             c = a + e * L / 2
             self.prints.append((c[0], c[1], w, L, float(np.degrees(np.arctan2(e[0], e[1])))))

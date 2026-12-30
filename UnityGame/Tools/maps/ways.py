@@ -10,6 +10,7 @@ import trimesh
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from mapfile import load
+import cityparts
 
 CELL, STEP = 0.75, 0.48
 SHIFTS = ((0.25, 0), (-0.25, 0), (0, 0.25), (0, -0.25), (0.25, 0.25), (-0.25, 0.25), (0.25, -0.25), (-0.25, -0.25))
@@ -25,6 +26,14 @@ def scene(info, bags=True):
         P.append(d['p'])
         F.append(d['f'] + at)
         at += len(d['p'])
+    for q in info['places']:                       # Steel City's pieces
+        if q['model'].startswith('CL:'):
+            p, f = cityparts.piece(q['model'][3:].rstrip('~'))['solid']
+            a = np.radians(q['yaw'])
+            R = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
+            P.append((R @ (p * q['scale']).T).T + q['at'])
+            F.append(f + at)
+            at += len(p)
     for q in info['points']:                       # what is walled up stands
         if q['kind'] in ('break', 'boards', 'fence'):
             w, h, t = q['size']

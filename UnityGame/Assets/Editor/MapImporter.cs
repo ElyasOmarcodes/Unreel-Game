@@ -223,19 +223,21 @@ public static class MapImporter
     };
 
     /// <summary>What the ground is made of where its picture's alpha says so: weeds, or a city's paving.</summary>
-    private static string secondGrain = "Weeds";
+    private static string firstGrain = "Dust", secondGrain = "Weeds";
 
     private static bool Leafy(string material) => material == "Leaves" || material == "Blooms";
-    private static bool Bumpy(string material) => !Leafy(material) && material != "Water" && material != "Pool";   // needs tangents
+    private static bool Bumpy(string material) => !Leafy(material) && material != "Water" && material != "Pool" && material != "Country";   // needs tangents
 
     private static Material MakeMaterial(string map, string name)
     {
-        string key = name == "Land" ? map + "_Land" : name;
+        string key = name == "Land" || name == "Country" ? $"{map}_{name}" : name;
         if (materials.TryGetValue(key, out var made) && made != null) return made;
+        // Steel City's own materials, for the Old Town
+        if (name.StartsWith("CL_")) return materials[key] = CityLordBuilder.MaterialNamed(name.Substring(3)) ?? throw new Exception("[Map] Steel City has no material " + name);
         if (name == "Water") return materials[key] = AssetSetup.WaterMat("Maps_Stream", new Color(0.060f, 0.105f, 0.085f), new Color(0.23f, 0.27f, 0.19f), 2.2f, 0.10f, new Vector3(1f, 0.55f, 0.1f));
         if (name == "Pool") return materials[key] = AssetSetup.WaterMat("Maps_Pool", new Color(0.030f, 0.125f, 0.130f), new Color(0.16f, 0.38f, 0.36f), 2.4f, 0.10f);
         string path = $"{AssetSetup.Generated}/Materials/Maps_{key}.mat";
-        string shader = name == "Land" ? "UA/Terrain" : Leafy(name) ? "UA/Foliage" : Layered.ContainsKey(name) || Clean.ContainsKey(name) ? "UA/Layers" : "UA/Surface";
+        string shader = name == "Land" ? "UA/Terrain" : name == "Country" ? "UA/Country" : Leafy(name) ? "UA/Foliage" : Layered.ContainsKey(name) || Clean.ContainsKey(name) ? "UA/Layers" : "UA/Surface";
         var m = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (m == null) AssetDatabase.CreateAsset(m = new Material(Shader.Find(shader)), path);
         else m.shader = Shader.Find(shader);
@@ -244,14 +246,23 @@ public static class MapImporter
         {
             m.enableInstancing = false;
             m.mainTexture = Pic(map + "_ground", map + "_ground_a");
-            m.SetTexture("_GrainA", Pic("Dust"));
-            m.SetTexture("_GrainAN", Pic("Dust_n"));
+            m.SetTexture("_GrainA", Pic(firstGrain));
+            m.SetTexture("_GrainAN", Pic(firstGrain + "_n"));
             m.SetTexture("_GrainB", Pic(secondGrain));
             m.SetTexture("_GrainBN", Pic(secondGrain + "_n"));
-            m.SetVector("_Tiles", new Vector4(3f, secondGrain == "Paving" ? 3f : 2.5f, 0.9f, 1.1f));
-            m.SetVector("_MeanA", OverMean("Dust"));
+            m.SetVector("_Tiles", new Vector4(firstGrain == "Asphalt" ? 4f : 3f, secondGrain == "Paving" ? 3f : 2.5f, 0.9f, 1.1f));
+            m.SetVector("_MeanA", OverMean(firstGrain));
             m.SetVector("_MeanB", OverMean(secondGrain));
             m.SetFloat("_Smooth", 0.06f);
+        }
+        else if (name == "Country")
+        {
+            m.enableInstancing = false;
+            m.mainTexture = Pic(map + "_country", map + "_country_a");
+            bool dry = map == "Village";
+            m.SetTexture("_Crowns", Pic(dry ? "Slopes" : "Crowns"));
+            m.SetTexture("_Cliff", Pic("Cliff"));
+            m.SetVector("_Tiles", new Vector4(dry ? 110f : 62f, 120f, 0.8f, 0f));
         }
         else if (Leafy(name))
         {
@@ -533,6 +544,12 @@ public static class MapImporter
         var missing = new HashSet<string>();
         foreach (var p in info.places)
         {
+            if (p.model.StartsWith("CL:"))
+            {
+                // one of Steel City's pieces
+                if (CityLordBuilder.Place(p.model.Substring(3), stuff, V(p.at), p.yaw, true, p.scale) == null) missing.Add(p.model);
+                continue;
+            }
             if (!models.TryGetValue(p.model, out var parts)) { missing.Add(p.model); continue; }
             var t = new GameObject(p.model).transform;
             t.SetParent(p.tree ? nature : stuff, false);
@@ -660,8 +677,9 @@ public static class MapImporter
     /// <summary>One of the maps' materials for another map (a striped cloth, a wall of brick).</summary>
     public static Material Shared(string name) => MakeMaterial("Zahra", name);
 
-    public static MapLayout Build(string map, string title, (float x, float z, Vector3 readers, string arabic, string english)[] boards, Func<Vector3, bool> spawn, float far = 1150f, string grain = "Weeds", bool gilt = false)
+    public static MapLayout Build(string map, string title, (float x, float z, Vector3 readers, string arabic, string english)[] boards, Func<Vector3, bool> spawn, float far = 1150f, string grain = "Weeds", bool gilt = false, string first = "Dust")
     {
+        firstGrain = first;
         secondGrain = grain;
         var night = new List<Renderer>();
         var own = new HashSet<Renderer>();

@@ -63,8 +63,64 @@ def land_material():
     return m
 
 
+def country_material():
+    """The great picture of the country with the grains of crowns and cracks (UA/Country)."""
+    grain = dict(Village='Slopes').get(name, 'Crowns')
+    m = look.picture_material('Country', os.path.join(T, name + '_country.jpg'))
+    N, L = m.node_tree.nodes, m.node_tree.links
+    b = N['Principled BSDF']
+    big = b.inputs['Base Color'].links[0].from_node
+    al = N.new('ShaderNodeTexImage')
+    al.image = bpy.data.images.load(os.path.join(T, name + '_country_a.jpg'))
+    geo = N.new('ShaderNodeNewGeometry')
+    g = []
+    for f, metres in ((grain, 62.0 if grain == 'Crowns' else 110.0), ('Cliff', 120.0)):
+        mp = N.new('ShaderNodeMapping')
+        mp.inputs['Scale'].default_value = (1 / metres,) * 3
+        L.new(geo.outputs['Position'], mp.inputs[0])
+        t = N.new('ShaderNodeTexImage')
+        t.image = bpy.data.images.load(os.path.join(T, f + '.jpg'), check_existing=True)
+        L.new(mp.outputs[0], t.inputs[0])
+        g.append(t)
+    for t in g + [al]:
+        t.image.colorspace_settings.name = 'Non-Color'
+    x, y = N.new('ShaderNodeMix'), N.new('ShaderNodeMix')
+    x.data_type = y.data_type = 'RGBA'
+    y.blend_type, y.inputs[0].default_value, y.clamp_result = 'MULTIPLY', 1.0, False
+    rng = []
+    for a1 in (0.0, 1.0):                                            # below a half: crowns, above: rock
+        q = N.new('ShaderNodeMapRange')
+        q.inputs[1].default_value, q.inputs[2].default_value = .5, a1
+        L.new(al.outputs[0], q.inputs[0])
+        rng.append(q.outputs[0])
+    z = N.new('ShaderNodeMix')
+    z.data_type = 'RGBA'
+    z.inputs[6].default_value = (.5, .5, .5, 1)
+    L.new(rng[0], z.inputs[0])
+    L.new(g[0].outputs[0], z.inputs[7])
+    L.new(z.outputs[2], x.inputs[6])
+    L.new(rng[1], x.inputs[0])
+    L.new(g[1].outputs[0], x.inputs[7])
+    v = N.new('ShaderNodeMix')                                       # 1 + (2 g - 1) * strength
+    v.data_type, v.blend_type, v.clamp_result = 'RGBA', 'MIX', False
+    v.inputs[0].default_value = 0.8
+    v.inputs[6].default_value = (.5, .5, .5, 1)
+    L.new(x.outputs[2], v.inputs[7])
+    d = N.new('ShaderNodeMix')
+    d.data_type, d.blend_type, d.clamp_result = 'RGBA', 'MULTIPLY', False
+    d.inputs[0].default_value = 1.0
+    d.inputs[7].default_value = (2, 2, 2, 1)
+    L.new(v.outputs[2], d.inputs[6])
+    L.new(big.outputs[0], y.inputs[6])
+    L.new(d.outputs[2], y.inputs[7])
+    L.new(y.outputs[2], b.inputs['Base Color'])
+    return m
+
+
 mats = dict(Land=land_material(), Leaves=look.picture_material('Leaves', os.path.join(out, 'Leaves.png'), alpha=True), Props=look.picture_material('Props', os.path.join(T, 'Props.jpg')),
             Bark=look.picture_material('Bark', os.path.join(T, 'Bark.jpg')), Hills=look.picture_material('Hills', os.path.join(T, 'Hillside.jpg')), Water=look.picture_material('Water', None, colour=(0.05, 0.075, 0.06, 1)))
+if os.path.exists(os.path.join(T, name + '_country.jpg')):
+    mats['Country'] = country_material()
 mats['Blooms'] = look.picture_material('Blooms', os.path.join(out, 'Blooms.png'), alpha=True)
 mats['Pool'] = look.picture_material('Pool', None, colour=(0.05, 0.13, 0.13, 1))
 mats['Pool'].node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.04
@@ -85,6 +141,15 @@ for src in (info, props):
         elif m['lod'] != 1:
             S.add(m['name'], m['data'], mats=mt)
 from mathutils import Matrix
+import cityparts
+for name_ in {p['model'] for p in info['places'] if p['model'].startswith('CL:')}:       # Steel City's pieces
+    for j, (mat, p_, n_, uv_, f_) in enumerate(cityparts.piece(name_[3:].rstrip('~'))['parts']):
+        k_ = 'CL_' + mat
+        if k_ not in mats:
+            mats[k_] = look.material(k_)
+        ob = S.add(f'{name_}{j}', dict(p=p_, n=n_, uv=uv_, f=f_, c=None), mats=mats[k_])
+        ob.hide_render = True
+        models.setdefault(name_, []).append(ob)
 for p in info['places']:
     for ob in models.get(p['model'], []):
         o = bpy.data.objects.new('i', ob.data)

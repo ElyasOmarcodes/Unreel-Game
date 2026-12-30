@@ -283,11 +283,12 @@ namespace UA
                         Sky = "Clear", Azimuth = day, Height = 41f, Sun = new Color(1f, 0.90f, 0.74f), Power = 2.8f, Ground = new Color(0.50f, 0.41f, 0.30f), Fog = new Color(0.70f, 0.68f, 0.64f),
                         FogSun = new Color(1.15f, 0.98f, 0.72f), FogDensity = 0.0030f, FogTop = 26f, Exposure = 0.45f, Contrast = 1.06f, Saturation = 1.02f, Dark = new Color(0.98f, 0.99f, 1.03f), Bright = new Color(1.03f, 1f, 0.95f),
                     };
-                default:                      // the old city: broken clouds, dust in the streets
+                default:                      // the old city: Steel City's own way (its sun, its even sky light, the textures' own colours), the sun a little lower and warmer
                     return new Look
                     {
-                        Sky = "Cumulus", Azimuth = day, Height = 44f, Sun = new Color(1f, 0.92f, 0.79f), Power = 2.8f, Ground = new Color(0.44f, 0.38f, 0.30f), Fog = new Color(0.64f, 0.65f, 0.67f),
-                        FogSun = new Color(1.1f, 0.95f, 0.72f), FogDensity = 0.0032f, FogTop = 24f, Exposure = 0.48f, Contrast = 1.07f, Saturation = 0.98f,
+                        Sky = "Cumulus", Azimuth = day, Height = 47f, Sun = new Color(1f, 0.905f, 0.70f), Power = 1.52f, Ambient = 0.58f, Even = new Color(0.27f, 0.35f, 0.52f), Plain = 1f,
+                        Ground = new Color(0.23f, 0.22f, 0.20f), Fog = new Color(0.60f, 0.71f, 0.86f), FogSun = new Color(0.88f, 0.86f, 0.80f), FogDensity = 0.0011f, Exposure = 1f, Contrast = 1f,
+                        Saturation = 1.04f, Dark = Color.white, Bright = Color.white, Haze = 0.45f, HazeUp = 0.07f, Darkest = 0.42f,
                     };
             }
         }

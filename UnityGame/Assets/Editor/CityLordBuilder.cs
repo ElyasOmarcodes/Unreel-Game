@@ -383,7 +383,9 @@ public static partial class CityLordBuilder
             m.SetTextureOffset(kv.Key, V2(slot["offset"]));
         }
         foreach (var k in S(info["keywords"]).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
-            if (k != "_EMISSION" && k != "_SPECGLOSSMAP") m.EnableKeyword(k);   // (their emission is black)
+            if (k != "_EMISSION" && k != "_SPECGLOSSMAP") m.EnableKeyword(k);
+        // (nearly all give no light of their own; the ammunition chest has its green from it)
+        if (!sky && D(info["colors"]).TryGetValue("_EmissionColor", out var glow) && C(glow).maxColorComponent > 0.01f) m.EnableKeyword("_EMISSION");
         if (!sky)
         {
             if (cutoutKind)

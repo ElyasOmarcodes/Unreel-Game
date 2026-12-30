@@ -38,12 +38,22 @@ S = look.Scene(samples=int(one.get('samples', 8)), w=w, h=h, sun=(float(one.get(
 src = F if 'far' in one else A
 for m in np.unique(src['m']):
     S.add(MATERIALS[m], dict(src, f=src['f'][src['m'] == m]), mats=look.material(MATERIALS[m]))
-S.add('ground', ter, mats=look.material('Paving'))
+S.add('ground', ter, mats=look.material('Paving' if mod != 'quarter' else 'WarConcrete'))
+import cityparts
+from mathutils import Matrix
+import bpy
+for what, p, yaw, scale in s.props:                      # Steel City's pieces
+    if what.startswith('CL:'):
+        for j, (mat, p_, n_, uv_, f_) in enumerate(cityparts.piece(what[3:].rstrip('~'))['parts']):
+            o = S.add(what, dict(p=p_, n=n_, uv=uv_, f=f_, c=None), mats=look.material('CL_' + mat))
+            o.matrix_world = Matrix.Translation((p[0], p[2], p[1])) @ Matrix.Rotation(-np.radians(yaw), 4, 'Z') @ Matrix.Scale(scale, 4)
 if pools:
     P = V.join(pools)
     m = look.picture_material('Pool', None, colour=(0.05, 0.13, 0.13, 1))
     m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.05
     S.add('pool', P, mats=m)
+if 'ex' in one:
+    S.sc.view_settings.exposure = float(one['ex'])
 eyes, tos = [[float(q) for q in v.split(',')] for k_, v in opt if k_ == 'eye'], [[float(q) for q in v.split(',')] for k_, v in opt if k_ == 'to']
 for n, (e, t) in enumerate(zip(eyes, tos)):
     S.shot(out.replace('.jpg', f'{n}.jpg'), e, t, fov=62)

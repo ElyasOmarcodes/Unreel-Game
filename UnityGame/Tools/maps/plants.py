@@ -179,7 +179,7 @@ def tree(kind, seed, lod=0):
         return dict(palm=palm, cypress=cypress, orange=orange)[kind](seed, lod)
     rng = np.random.default_rng(seed * 101 + hash_(kind))
     bark, leaf = Mesh(), Mesh()
-    K = dict(mulberry=(6.8, 3.1, 0.22, 'mulberry', 130, 1.75, 1.7), chinar=(14.5, 6.4, 0.62, 'mulberry', 290, 2.7, 4.0), apricot=(4.4, 2.3, 0.13, 'almond', 100, 1.25, 1.0),
+    K = dict(mulberry=(6.8, 3.1, 0.22, 'mulberry', 130, 1.75, 1.7), chinar=(14.5, 6.4, 0.62, 'mulberry', 290, 2.7, 4.0), avenue=(7.4, 2.2, 0.15, 'mulberry', 104, 1.45, 3.1), apricot=(4.4, 2.3, 0.13, 'almond', 100, 1.25, 1.0),
              poplar=(13.5, 1.35, 0.20, 'poplar', 96, 1.8, 1.6), almond=(5.4, 2.6, 0.15, 'almond', 110, 1.4, 1.2), dead=(6.0, 2.6, 0.20, None, 0, 0, 1.6))[kind]
     H, R, r0, cell, count, size, clear = K
     H *= rng.uniform(0.92, 1.08)

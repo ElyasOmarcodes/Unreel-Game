@@ -9,6 +9,7 @@ from multiprocessing import get_context
 import numpy as np
 from kit import Site, noise, smooth, turn, M, MATERIALS
 import houses as H
+import country
 import land as L
 import plants
 from mapfile import MapFile, load
@@ -26,19 +27,10 @@ def stream(x):
 WATER = -3.25
 
 
-def lie(x, z):
-    """The height of the country everywhere, before anything was built."""
+def home(x, z):
+    """The height of the land before anything was built."""
     x, z = np.asarray(x, float), np.asarray(z, float)
     y = 0.55 * L.n2(x, z, 4.2) + 0.12 * L.n2(x, z, 1.0, seed=2)
-    # hills all round, bare loess cut by gullies; the valley of the stream runs out between them
-    r = np.maximum(np.abs(x) * 0.97, np.abs(z) + 0.12 * np.abs(x))
-    far = np.hypot(x, z)
-    valley = np.exp(-((z - stream(x) - 8) / 58) ** 2)
-    ridge = L.n2(x, z, 17.0, seed=3)
-    folds = L.n2(x, z, 6.0, seed=4)
-    rise = smooth(100, 360, r)
-    y = y + rise * (1 - 0.92 * valley) * (34 + 17 * ridge + 4.5 * folds + 20 * np.clip((far - 150) / 400, 0, 1) - 3.0 * np.exp(-np.abs(L.n2(x, z, 3.4, seed=9)) * 5))
-    y = y + smooth(94, 135, r) * (1 - valley) * (3.0 + 1.0 * ridge)
     # the hill of the watch tower
     q = np.hypot((x - 64) / 27, (z - 63) / 25)
     y = y + 13.0 * np.exp(-(q ** 2) * 1.35) * (1 + 0.10 * L.n2(x, z, 1.9, seed=5) * np.clip(q * 1.6, 0, 1))
@@ -48,6 +40,25 @@ def lie(x, z):
     k = smooth(15.0, 4.4, d)
     y = y * (1 - k) + bed * k
     return y
+
+
+COUNTRY = None
+
+
+def country_():
+    """Round it the Hindu Kush: bare slopes cut by gullies, dark ribs of rock, snow far up; the valley of the stream runs out between them."""
+    global COUNTRY
+    COUNTRY = COUNTRY or country.get('Village', home, HALF, keep=lambda x, z: smooth(74, 30, np.abs(z - stream(x) - 4)) * smooth(WATER_X + 130, WATER_X + 40, np.abs(x)),
+                                     lush=lambda x, z: .75 * smooth(26, 9, np.abs(z - stream(x)) + 7 * L.n2(x, z, 9.0, seed=31)) * smooth(WATER_X + 60, WATER_X, np.abs(x)))
+    return COUNTRY
+
+
+def lie(x, z):
+    """The ground everywhere, before anything was built."""
+    x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float))
+    y = home(x, z)
+    out = np.maximum(np.abs(x), np.abs(z)) > HALF
+    return np.where(out, country_().y(x, z), y) if out.any() else y
 
 
 # name, builder, (x, z), yaw, size of the field (w, d), high, level (None: as the land lies), level ground (w, d), seed, arguments
@@ -648,7 +659,7 @@ def join(ms):
 VIEWS = [      # name, time of day, from, to (height None: a man's eyes there)
     ('great-fort', 0, (-20.5, None, -8.5), (-42, 4.0, 8)), ('fort-gate', 0, (-13, None, 14.5), (-27, 3.6, 18.5)), ('fort-court', 0, (-30, 2.4, 13), (-58, 3.5, 31)), ('fort-walls', 0, (-68.0, 8.0, 0.0), (-40, 1, 24)),
     ('bazaar', 0, (-11, None, 7.5), (14, 1.6, 6.0)), ('bazaar-roofs', 0, (15.5, 5.0, 15), (-20, 2, 8)), ('lane', 0, (-19.5, None, 19.6), (8, 1.6, 19.2)), ('houses', 0, (26, 9.5, 12), (2, 0, 33)),
-    ('ruined-fort', 0, (36, None, -40), (56, 3.0, -14)), ('ruin-court', 0, (47, 2.3, -24), (58, 3, 2)), ('stream', 0, (-27, None, -52.5), (-4, -1.2, -58)), ('bridge', 0, (10, None, -52), (-7, -1.6, -58)), ('fields', 0, (-34, 3.6, -70), (10, -0.5, -84)),
+    ('ruined-fort', 0, (36, None, -40), (56, 3.0, -14)), ('ruin-court', 0, (47, 2.3, -24), (58, 3, 2)), ('stream', 0, (-27, None, -52.5), (-4, -1.2, -58)), ('bridge', 0, (10, None, -52), (-7, -1.6, -58)), ('fields', 0, (-46, 3.2, -72), (4, -0.8, -82)),
     ('karez', 0, (-41.85, -1.8, -30), (-41.85, -2.0, -8)), ('watch-tower', 0, (47, None, 38), (64, 14, 63)), ('from-the-hill', 0, (58, 22.5, 56), (0, 0, 0)), ('road', 0, (-70, None, -36.5), (-20, 1.5, -34)), ('orchard', 0, (-19.5, 5.2, 84), (-48, 0.5, 66)),
     ('sunset-fort', 1, (-7.5, None, -9.5), (-34, 4.5, 6)), ('sunset-stream', 1, (18, None, -50), (-20, -0.6, -58)), ('night-bazaar', 2, (-11, None, 7.5), (14, 1.6, 6.0)), ('all', 0, (70, 62, -110), (-5, 0, 0)),
 ]
@@ -811,9 +822,8 @@ def write(R):
     ter = dict(R['ter'], m=np.zeros(len(R['ter']['f']), int))
     for (a, b), mt, m in pieces(ter, 32.0):
         f.mesh(f'Land_{a}_{b}', m, 'Land', lod=-1, cast=False)
-    far = L.far_land(lie, HALF, 560.0, fine=(('z', -80, -34, 3.0),))
-    f.mesh('Hills', far, 'Hills', lod=-1, cast=False)
-    f.mesh('Peaks', L.ranges(11), 'Peaks', lod=-1, collide=False, cast=False)
+    for nm, m, solid in country_().parts():
+        f.mesh(nm, m, 'Country', lod=-1, collide=solid, cast=False)
     # the water
     xs = np.arange(-WATER_X, WATER_X + 1, 4.0)
     w = 5.0 + 0.5 * np.sin(xs / 9)
@@ -857,7 +867,9 @@ def write(R):
     breaks(f, R['built'])
     f.info['size'] = [HALF, PLAY]
     f.save(os.path.join(OUT, 'Village.bytes'))
+    country_().join(R['paint'], 10.0)
     R['paint'].save(os.path.join(OUT, 'textures', 'Village_ground'))
+    country_().save(os.path.join(OUT, 'textures', 'Village_country'))
     print('file %.2f MB, meshes %d, places %d' % (os.path.getsize(os.path.join(OUT, 'Village.bytes')) / 1e6, len(f.info['meshes']), len(f.info['places'])))
 
 
