@@ -17,8 +17,10 @@ namespace UA
         public Texture3D Light;
         public Vector3 LightMin, LightSize = Vector3.one;
 
-        private void Start()
+        private System.Collections.IEnumerator Start()
         {
+            // its meshes first, if they came packed
+            if (TryGetComponent<MeshPack>(out var pack)) yield return pack.Unpack();
             if (World.I != null) World.I.OnMapLoaded(this);
         }
     }

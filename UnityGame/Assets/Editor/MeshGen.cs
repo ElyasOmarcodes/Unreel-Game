@@ -11,8 +11,11 @@ public static class MeshGen
     private const string Folder = "Assets/Generated/Meshes";
     private static readonly Dictionary<string, Mesh> cache = new Dictionary<string, Mesh>();
 
+    private static Mesh shelf;
+
     public static void Reset()
     {
+        shelf = null;
         cache.Clear();
         AssetDatabase.DeleteAsset(Folder);
         AssetSetup.Folder(Folder);
@@ -24,7 +27,9 @@ public static class MeshGen
         mesh.RecalculateBounds();
         mesh.RecalculateTangents();
         MeshUtility.SetMeshCompression(mesh, ModelImporterMeshCompression.Medium);
-        AssetDatabase.CreateAsset(mesh, $"{Folder}/{key}.asset");
+        // all in one file: a file each (thousands of them) took minutes of every build
+        if (shelf == null) AssetDatabase.CreateAsset(shelf = mesh, $"{Folder}/Meshes.asset");
+        else AssetDatabase.AddObjectToAsset(mesh, shelf);
         cache[key] = mesh;
         return mesh;
     }

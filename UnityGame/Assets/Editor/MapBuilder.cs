@@ -83,6 +83,7 @@ public static class MapBuilder
             var go = layout.Root;
             go.SetActive(true);
             go.GetComponent<MapScene>().Layout = i;
+            MeshPacker.Pack(go, names[i]);
             var mapScene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, mapScene);
             string path = $"Assets/Scenes/{names[i]}.unity";

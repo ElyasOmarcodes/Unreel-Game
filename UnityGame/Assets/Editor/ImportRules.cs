@@ -5,7 +5,7 @@ using UnityEngine;
 public class ImportRules : AssetPostprocessor
 {
     // bump to re-import everything with changed rules (Library caches keep old imports otherwise)
-    public override uint GetVersion() => 6;
+    public override uint GetVersion() => 7;
 
     private void OnPreprocessModel()
     {
@@ -121,7 +121,7 @@ public class ImportRules : AssetPostprocessor
             var phone = map.GetPlatformTextureSettings("Android");
             phone.overridden = true;
             phone.maxTextureSize = name.StartsWith("Props_n") ? 1024 : relief ? 512 : 2048;
-            phone.format = relief ? TextureImporterFormat.ASTC_6x6 : ground ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6;
+            phone.format = relief && !sheet && !name.StartsWith("Props") ? TextureImporterFormat.ASTC_8x8 : TextureImporterFormat.ASTC_6x6;
             phone.compressionQuality = 60;
             map.SetPlatformTextureSettings(phone);
             return;
@@ -165,8 +165,8 @@ public class ImportRules : AssetPostprocessor
             var phone = koy.GetPlatformTextureSettings("Android");
             phone.overridden = true;
             phone.maxTextureSize = normal ? 512 : 1024;
-            phone.format = normal ? TextureImporterFormat.ASTC_8x8 : TextureImporterFormat.ASTC_6x6;
-            phone.compressionQuality = 50;
+            phone.format = atlas ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_8x8;
+            phone.compressionQuality = 80;
             koy.SetPlatformTextureSettings(phone);
             return;
         }
