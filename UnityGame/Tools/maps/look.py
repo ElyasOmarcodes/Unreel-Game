@@ -12,7 +12,11 @@ TEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Models/Map
 # face, metres it covers, what is under it, metres of that
 LAYERS = dict(Kahgel=('Kahgel', 3.0, 'MudBrick', 2.0), Pakhsa=('Pakhsa', 4.5, 'Pakhsa', 2.8), MudBrick=('MudBrick', 2.0, 'Kahgel', 3.0), RiverStone=('RiverStone', 3.0, 'Pakhsa', 4.0),
               MudRoof=('MudRoof', 4.0, 'Dust', 3.0), Rubble=('Pakhsa', 2.6, 'Dust', 3.0), WarPlaster=('WarPlaster', 3.5, 'MudBrick', 2.0), WarConcrete=('WarConcrete', 4.0, 'Dust', 3.0),
-              Paving=('Paving', 3.0, 'Dust', 3.0), Wood=('OldWood', 2.6, None, 1), Door=('Door', 1.0, None, 1), Carpet=('Carpet', 1.0, None, 1), Floor=('Dust', 3.0, None, 1), Cloth=('Cloth', 1.0, None, 1), DoorBlue=('DoorBlue', 1.0, None, 1), DoorGreen=('DoorGreen', 1.0, None, 1), Awning=('Awning', 1.0, None, 1), Peaks=('Hillside', 1.0, 'Snow', 1.0), Reed=('OldWood', 1.3, None, 1), Iron=(None, 1, None, 1))
+              Paving=('Paving', 3.0, 'Dust', 3.0), Wood=('OldWood', 2.6, None, 1), Door=('Door', 1.0, None, 1), Carpet=('Carpet', 1.0, None, 1), Floor=('Dust', 3.0, None, 1), Cloth=('Cloth', 1.0, None, 1), DoorBlue=('DoorBlue', 1.0, None, 1), DoorGreen=('DoorGreen', 1.0, None, 1), Awning=('Awning', 1.0, None, 1), Peaks=('Hillside', 1.0, 'Snow', 1.0), PlasterBlue=('WarPlaster', 3.5, 'MudBrick', 2.0), PlasterOchre=('WarPlaster', 3.5, 'MudBrick', 2.0), PlasterRose=('WarPlaster', 3.5, 'MudBrick', 2.0), CityBrick=('MudBrick', 1.7, 'WarPlaster', 3.0), Reed=('OldWood', 1.3, None, 1), Iron=(None, 1, None, 1))
+
+
+# the coloured washes of the city's plaster (linear)
+TINTS = dict(PlasterBlue=(0.50, 0.80, 0.86), PlasterOchre=(1.0, 0.76, 0.42), PlasterRose=(0.98, 0.66, 0.54), CityBrick=(0.95, 0.80, 0.68))
 
 
 def _img(name, data=False):
@@ -82,6 +86,8 @@ def material(name, extra=None):
         k = N.new('ShaderNodeClamp').outputs[0] if False else math_('MINIMUM', math_('MAXIMUM', math_('MULTIPLY', k, 6.0), 0.0), 1.0)
         col = mix(col, tex(under, utile).outputs[0], k)
         nr = mix(nr, tex(under + '_n', utile, True).outputs[0], k)
+    if name in TINTS:
+        col = mix(col, tuple(TINTS[name]) + (1,), 1.0, 'MULTIPLY')
     col = mix(col, (0.32, 0.27, 0.23, 1), sep.outputs[1], 'MULTIPLY')
     col = mix(col, (0.46, 0.36, 0.25, 1), math_('MULTIPLY', vc.outputs[1], 0.45))
     L.new(col, b.inputs['Base Color'])

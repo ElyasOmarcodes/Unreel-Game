@@ -76,7 +76,7 @@ def turn(yaw):
 
 
 # materials of a mesh, by number (the names go out with the map)
-MATERIALS = ['Kahgel', 'Pakhsa', 'MudBrick', 'RiverStone', 'MudRoof', 'Rubble', 'WarPlaster', 'WarConcrete', 'Paving', 'Wood', 'Door', 'Carpet', 'Floor', 'Cloth', 'Reed', 'Iron', 'DoorBlue', 'DoorGreen', 'Awning']
+MATERIALS = ['Kahgel', 'Pakhsa', 'MudBrick', 'RiverStone', 'MudRoof', 'Rubble', 'WarPlaster', 'WarConcrete', 'Paving', 'Wood', 'Door', 'Carpet', 'Floor', 'Cloth', 'Reed', 'Iron', 'DoorBlue', 'DoorGreen', 'Awning', 'PlasterBlue', 'PlasterOchre', 'PlasterRose', 'CityBrick']
 M = {n: i for i, n in enumerate(MATERIALS)}
 
 
