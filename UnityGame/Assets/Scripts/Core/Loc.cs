@@ -427,6 +427,15 @@ BATTLE|نبرد|المعركة|BATALLA
 DOMINATION|تصرف مناطق|السيطرة|DOMINIO
 GUN GAME|نردبان سلاح|سلم الأسلحة|CARRERA DE ARMAS
 LAST STAND|آخرین بازمانده|الصمود الأخير|ÚLTIMO EN PIE
+STRONGHOLD|سنگر|الحصن|BASTIÓN
+HOLD THE STRONGHOLD - IT MOVES EVERY MINUTE|سنگر را نگه دار - هر دقیقه جا عوض می کند|احتفظ بالحصن - ينتقل كل دقيقة|DEFIENDE EL BASTIÓN - SE MUEVE CADA MINUTO
+THE STRONGHOLD|سنگر|الحصن|EL BASTIÓN
+THE STRONGHOLD HAS MOVED|سنگر جا عوض کرد|انتقل الحصن|EL BASTIÓN SE HA MOVIDO
+GO TO THE NEW PLACE|به جای نو برو|اذهب إلى المكان الجديد|VE AL NUEVO LUGAR
+IT MOVES IN|جا عوض می کند در|ينتقل بعد|SE MUEVE EN
+CONTESTED|در جنگ است|متنازع عليه|EN DISPUTA
+NOBODY HOLDS IT|در دست هیچکس نیست|لا يسيطر عليه أحد|NADIE LO TIENE
+YOU HOLD IT|در دست شماست|أنتم تسيطرون عليه|ES VUESTRO
 THE MOST KILLS WINS|بیشترین کشتن می برد|الأكثر قتلا يفوز|GANA QUIEN MÁS ELIMINE
 TAKE AND HOLD THE THREE ZONES|سه منطقه را بگیر و نگه دار|استول على المناطق الثلاث واحتفظ بها|TOMA Y DEFIENDE LAS TRES ZONAS
 EVERY KILL GIVES THE NEXT WEAPON|هر کشتن سلاح بعدی را می دهد|كل قتلة تعطيك السلاح التالي|CADA BAJA DA LA SIGUIENTE ARMA

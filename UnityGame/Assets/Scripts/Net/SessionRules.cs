@@ -9,19 +9,24 @@ namespace UA
     /// The rules a match can be played by (with SIMPLE or ADVANCED weapons, in teams or everyone alone):
     /// BATTLE (the most kills when the time is over), DOMINATION (three zones to take and hold), GUN GAME (every
     /// kill gives the next weapon of the ladder, the first through all of them wins), LAST STAND (one life a
-    /// round, a burning ring closes on the map, the last side standing takes the round; three rounds win).
+    /// round, a burning ring closes on the map, the last side standing takes the round; three rounds win), STRONGHOLD
+    /// (one place that brings points only while one stands in it, and that moves across the map every minute).
     /// </summary>
     public static class Rules
     {
-        public const byte Battle = 0, Domination = 1, GunGame = 2, LastStand = 3;
-        public const int Count = 4;
-        public static readonly string[] Names = { "BATTLE", "DOMINATION", "GUN GAME", "LAST STAND" };
-        public static readonly string[] Goals = { "THE MOST KILLS WINS", "TAKE AND HOLD THE THREE ZONES", "EVERY KILL GIVES THE NEXT WEAPON", "ONE LIFE A ROUND - THE RING CLOSES" };
+        public const byte Battle = 0, Domination = 1, GunGame = 2, LastStand = 3, Stronghold = 4;
+        public const int Count = 5;
+        public static readonly string[] Names = { "BATTLE", "DOMINATION", "GUN GAME", "LAST STAND", "STRONGHOLD" };
+        public static readonly string[] Goals = { "THE MOST KILLS WINS", "TAKE AND HOLD THE THREE ZONES", "EVERY KILL GIVES THE NEXT WEAPON", "ONE LIFE A ROUND - THE RING CLOSES", "HOLD THE STRONGHOLD - IT MOVES EVERY MINUTE" };
         /// <summary>The weapons of GUN GAME, from easy to hard: the last kills are made with the pistols.</summary>
         public static readonly byte[] Ladder = { 6, 10, 2, 9, 1, 0, 8, 7, 11, 3, 5, 4 };
         public const int RoundsToWin = 3;
         public const float ZoneRadius = 6.5f, ZoneHeight = 3.6f, ZoneTime = 6f;
         public static readonly string[] ZoneNames = { "A", "B", "C" };
+        /// <summary>STRONGHOLD: how long it stays in one place, how fast it is taken, how many places it goes round.</summary>
+        public const float StrongholdStay = 60f, StrongholdTime = 3.5f;
+        public const int StrongholdPlaces = 6;
+        public static string ZoneLetter(byte rule, int i) => rule == Stronghold ? "S" : ZoneNames[i % ZoneNames.Length];
 
         // the rewards of a streak of kills without dying (bits of PlayerState.Rewards)
         public const byte Scan = 1, Strike = 2;
@@ -29,8 +34,8 @@ namespace UA
         public const float ScanTime = 18f, StrikeDelay = 4.2f, StrikeStep = 0.24f;
         public const int StrikeBombs = 5;
 
-        /// <summary>Points that win DOMINATION before the time is over.</summary>
-        public static int ScoreToWin(MatchConfig c) => Mathf.Clamp(c.Minutes * 40, 120, 1200);
+        /// <summary>Points that win DOMINATION and STRONGHOLD before the time is over.</summary>
+        public static int ScoreToWin(MatchConfig c) => c.Rule == Stronghold ? Mathf.Clamp(c.Minutes * 24, 72, 720) : Mathf.Clamp(c.Minutes * 40, 120, 1200);
     }
 
     /// <summary>A zone of DOMINATION: whose it is, who is taking it and how far they are.</summary>
@@ -40,6 +45,8 @@ namespace UA
         public short Owner, Taker;    // sides (Session.SideOf), 0 nobody
         public float Progress;        // 0 .. 1 of the taking
         public bool Contested;        // two sides stand in it
+        public bool Held;             // host: its owner stands in it, alone
+        public float Until;           // STRONGHOLD: when it moves on, on this machine's clock (0: it stays)
     }
 
     /// <summary>The closing ring of LAST STAND; every machine works out where it is from the same few numbers.</summary>
@@ -157,19 +164,16 @@ namespace UA
             zoneTimer = zoneScoreTimer = ringTimer = 0f;
             if (World.I == null) return;
             if (Rule == Rules.Domination) PlaceZones();
+            if (Rule == Rules.Stronghold) PlaceStronghold();
             if (Rule == Rules.LastStand) { Round = 1; NewRing(3.5f); }
         }
 
-        /// <summary>
-        /// Three places in the open, on the ways of the map, far from each other and none of them beside a
-        /// start point: out of many triples the one furthest apart that still stays round the middle.
-        /// </summary>
-        private void PlaceZones()
+        /// <summary>Places in the open on the ways of the map, with room to stand in, at least 8 m apart (in no order).</summary>
+        private List<Vector3> OpenPlaces()
         {
             var w = World.I.Waypoints;
-            if (w.Length == 0) return;
-            var mid = World.I.Center;
             var good = new List<Vector3>();
+            if (w.Length == 0) return good;
             foreach (int i in Enumerable.Range(0, w.Length).OrderBy(_ => lootRng.Next()))
             {
                 if (good.Count >= 60) break;
@@ -191,6 +195,55 @@ namespace UA
             if (good.Count < 3)
                 foreach (int i in Enumerable.Range(0, w.Length).OrderBy(_ => lootRng.Next()).Take(80))
                     if (Ground(w[i]) is Vector3 g && good.All(o => (o - g).sqrMagnitude > 100f)) good.Add(g);
+            return good;
+        }
+
+        private readonly List<Vector3> strongholds = new List<Vector3>();
+        private int strongholdAt;
+
+        /// <summary>
+        /// The places the stronghold goes round: the first near the middle of the map, each further one as far as can be
+        /// from those chosen before; then in an order that always sends everybody across the map.
+        /// </summary>
+        private void PlaceStronghold()
+        {
+            strongholds.Clear();
+            strongholdAt = 0;
+            var mid = World.I.Center;
+            float reach = Mathf.Max(30f, World.I.Radius * 0.8f);
+            var good = OpenPlaces();
+            if (good.Any(p => Flat(p, mid) < reach)) good.RemoveAll(p => Flat(p, mid) >= reach);
+            if (good.Count == 0) return;
+            var from = good.OrderBy(p => Flat(p, mid)).First();
+            strongholds.Add(from);
+            while (strongholds.Count < Rules.StrongholdPlaces)
+            {
+                var next = good.OrderByDescending(p => strongholds.Min(o => Flat(o, p)) + 0.25f * Flat(strongholds[strongholds.Count - 1], p)).First();
+                if (strongholds.Min(o => Flat(o, next)) < 14f) break;
+                strongholds.Add(next);
+            }
+            Zones.Add(new ZoneState { Pos = from, Until = Time.unscaledTime + 3.5f + Rules.StrongholdStay });
+            App.Log("strongholds: " + string.Join(" ", strongholds.Select(z => $"({z.x:0},{z.y:0},{z.z:0})")));
+        }
+
+        /// <summary>The minute is over: nobody's again, somewhere else.</summary>
+        private void MoveStronghold(float now)
+        {
+            if (Zones.Count == 0 || strongholds.Count == 0) return;
+            strongholdAt = (strongholdAt + 1) % strongholds.Count;
+            Zones[0] = new ZoneState { Pos = strongholds[strongholdAt], Until = now + Rules.StrongholdStay };
+            rulesDirty = true;
+            App.Log($"the stronghold moves to ({Zones[0].Pos.x:0},{Zones[0].Pos.z:0})");
+        }
+
+        /// <summary>
+        /// Three places in the open, on the ways of the map, far from each other and none of them beside a
+        /// start point: out of many triples the one furthest apart that still stays round the middle.
+        /// </summary>
+        private void PlaceZones()
+        {
+            var mid = World.I.Center;
+            var good = OpenPlaces();
             if (good.Count < 3) return;
             float best = float.MinValue;
             int[] pick = { 0, 1, 2 };
@@ -265,6 +318,10 @@ namespace UA
             switch (Rule)
             {
                 case Rules.Domination: TickZones(dt); break;
+                case Rules.Stronghold:
+                    if (Zones.Count > 0 && now >= Zones[0].Until && !Overtime) MoveStronghold(now);
+                    TickZones(dt);
+                    break;
                 case Rules.LastStand: TickRounds(now, dt); break;
             }
             TickStrikes(now);
@@ -289,6 +346,7 @@ namespace UA
                     inside[side] = n + 1;
                 }
                 z.Contested = inside.Count > 1;
+                z.Held = z.Owner != 0 && inside.Count == 1 && inside.ContainsKey(z.Owner);
                 if (inside.Count == 0 || z.Contested && (z.Owner == 0 || inside.ContainsKey(z.Owner)))
                 {
                     // nobody there: what was begun is lost again; both there: it stands still
@@ -297,7 +355,7 @@ namespace UA
                 else
                 {
                     var most = inside.OrderByDescending(x => x.Value).First();
-                    float rate = (1f + 0.5f * Mathf.Min(2, most.Value - 1)) / Rules.ZoneTime * step;
+                    float rate = (1f + 0.5f * Mathf.Min(2, most.Value - 1)) / (Rule == Rules.Stronghold ? Rules.StrongholdTime : Rules.ZoneTime) * step;
                     if (most.Key == z.Owner) z.Progress = Mathf.Max(0f, z.Progress - 2f * rate);
                     else if (z.Taker != most.Key && z.Progress > 0f) z.Progress = Mathf.Max(0f, z.Progress - 2f * rate);
                     else
@@ -316,12 +374,15 @@ namespace UA
                 if (z.Progress <= 0f) z.Taker = 0;
             }
             rulesDirty = true;
-            // every zone held brings a point every second and a half
-            if ((zoneScoreTimer += step) < 1.5f) return;
-            zoneScoreTimer -= 1.5f;
+            // every zone held brings a point every second and a half; the stronghold one a second, only to who stands in it alone
+            bool strong = Rule == Rules.Stronghold;
+            float every = strong ? 1f : 1.5f;
+            if ((zoneScoreTimer += step) < every) return;
+            zoneScoreTimer -= every;
             foreach (var z in Zones)
             {
                 if (z.Owner == 0 || !Players.Values.Any(p => SideOf(p) == z.Owner)) { z.Owner = 0; continue; }
+                if (strong && !z.Held) continue;
                 AddPoint(z.Owner);
             }
             var top = Standings();
@@ -477,6 +538,9 @@ namespace UA
         /// <summary>Host, auto test: the ring closes this much sooner.</summary>
         public void TestRing(float sooner) { if (!IsHost) return; Ring.ShrinkAt -= sooner; Ring.ShrinkEnd -= sooner; rulesDirty = true; }
 
+        /// <summary>Host, auto test: the stronghold moves on this much sooner.</summary>
+        public void TestStronghold(float sooner) { if (IsHost && Zones.Count > 0 && Zones[0].Until > 0f) { Zones[0].Until -= sooner; rulesDirty = true; } }
+
         public static Vector3 BombAt(StrikeState s, int i)
         {
             var dir = Quaternion.Euler(0f, s.Heading, 0f) * Vector3.forward;
@@ -508,6 +572,7 @@ namespace UA
         {
             Ring.ShrinkAt += seconds;
             Ring.ShrinkEnd += seconds;
+            foreach (var z in Zones) if (z.Until > 0f) z.Until += seconds;
             nextRoundAt += seconds;
             foreach (var s in Strikes) s.At += seconds;
             foreach (var side in Scans.Keys.ToList()) Scans[side] += seconds;
@@ -534,7 +599,7 @@ namespace UA
             foreach (var z in Zones)
             {
                 w.Write(z.Pos); w.Write(z.Owner); w.Write(z.Taker);
-                w.Write((byte)Mathf.RoundToInt(Mathf.Clamp01(z.Progress) * 255f)); w.Write(z.Contested);
+                w.Write((byte)Mathf.RoundToInt(Mathf.Clamp01(z.Progress) * 255f)); w.Write(z.Contested); w.Write(z.Until > 0f ? Mathf.Max(0.01f, z.Until - now) : 0f);
             }
             if (Ring.On)
             {
@@ -568,6 +633,8 @@ namespace UA
                 var z = Zones[i];
                 z.Pos = r.ReadVector3(); z.Owner = r.ReadInt16(); z.Taker = r.ReadInt16();
                 z.Progress = r.ReadByte() / 255f; z.Contested = r.ReadBoolean();
+                float stays = r.ReadSingle();
+                z.Until = stays > 0f ? now + stays : 0f;
             }
             if (ring)
             {

@@ -174,7 +174,7 @@ namespace UA
                 var at = Vector2.ClampMagnitude(At(z.Pos), Size * 0.5f - 4f);
                 back.rectTransform.At(0.5f, 0.5f, at.x, at.y, 30, 30);
                 back.color = s.SideColor(z.Owner);
-                letter.text = Rules.ZoneNames[i];
+                letter.text = Rules.ZoneLetter(s.Rule, i);
             }
         }
 

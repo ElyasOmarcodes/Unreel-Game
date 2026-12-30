@@ -23,7 +23,7 @@ namespace UA
         /// <summary>0 SIMPLE (each with the weapons they chose), 1 ADVANCED (two pistols, the rest found on the map).</summary>
         public byte Kind;
         public static readonly string[] KindNames = { "SIMPLE", "ADVANCED" };
-        /// <summary>What decides the match (Rules): 0 BATTLE, 1 DOMINATION, 2 GUN GAME, 3 LAST STAND.</summary>
+        /// <summary>What decides the match (Rules): 0 BATTLE, 1 DOMINATION, 2 GUN GAME, 3 LAST STAND, 4 STRONGHOLD.</summary>
         public byte Rule;
         public string Password = "";   // host only, never sent: joiners must type it (empty = open group)
 
@@ -135,7 +135,7 @@ namespace UA
         public static Session I;
         public const int GamePort = 7777;
         public const int DiscoveryPort = 47777;
-        public const byte Version = 16;
+        public const byte Version = 17;
         public const byte NoPlayer = 255;
         public const string PasswordNeeded = "This group is locked: type its password";
         public const string WrongPassword = "Wrong password for this group";

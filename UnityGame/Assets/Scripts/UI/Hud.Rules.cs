@@ -50,6 +50,7 @@ namespace UA
 
         // what was so a moment ago (a change is news)
         private readonly short[] zoneOwner = new short[3];
+        private Vector3? strongAt;
         private int ringStage = -1, shownRound;
         private bool wasBetween, wasOvertime, wasScanned, toldMinute, toldLast, wasPlaying;
         private byte hadRewards;
@@ -214,6 +215,7 @@ namespace UA
                 wasBetween = wasOvertime = wasScanned = toldMinute = toldLast = false;
                 hadRewards = 0;
                 System.Array.Clear(zoneOwner, 0, zoneOwner.Length);
+                strongAt = null;
                 if (phase != Phase.Lobby) Career.MatchStart();
             }
             if (phase == Phase.Playing && s != null)
@@ -288,13 +290,26 @@ namespace UA
             if (!playing || me == null) { wasPlaying = playing; return; }
             if (!wasPlaying) { wasPlaying = true; hadRewards = me.Rewards; }
 
+            // the stronghold goes somewhere else: whose it was does not count any more
+            bool strong = s.Rule == Rules.Stronghold && s.Zones.Count > 0;
+            if (strong)
+            {
+                var z = s.Zones[0];
+                if (strongAt == null || (strongAt.Value - z.Pos).sqrMagnitude > 1f)
+                {
+                    if (strongAt != null) Announce("my_location", "THE STRONGHOLD HAS MOVED", "GO TO THE NEW PLACE", Gold, 2.8f, "drop_alarm");
+                    strongAt = z.Pos;
+                    zoneOwner[0] = 0;
+                }
+            }
+
             for (int i = 0; i < Mathf.Min(3, s.Zones.Count); i++)
             {
                 short owner = s.Zones[i].Owner;
                 if (owner == zoneOwner[i]) continue;
                 short was = zoneOwner[i];
                 zoneOwner[i] = owner;
-                string name = Loc.F("ZONE {0}", Rules.ZoneNames[i]);
+                string name = strong ? Loc.T("THE STRONGHOLD") : Loc.F("ZONE {0}", Rules.ZoneNames[i]);
                 if (owner == mine)
                 {
                     Voice.Say("zone_won");
@@ -423,7 +438,7 @@ namespace UA
 
         private void Zones(Session s, float now, bool playing)
         {
-            bool on = playing && s.Rule == Rules.Domination;
+            bool on = playing && s.Zones.Count > 0;
             var cam = CameraRig.I != null ? CameraRig.I.Cam : null;
             float scale = 1080f / Mathf.Max(1, Screen.height), wide = Screen.width * scale;
             for (int i = 0; i < 3; i++)
@@ -453,9 +468,9 @@ namespace UA
                     m.Fill.fillAmount = z.Progress;
                     var taker = s.SideColor(z.Taker);
                     m.Fill.color = new Color(taker.r, taker.g, taker.b, 0.95f);
-                    m.Letter.text = Rules.ZoneNames[i];
+                    m.Letter.text = Rules.ZoneLetter(s.Rule, i);
                 }
-                zoneTop[i].Root.At(0.5f, 1f, (i - 1) * 104f, -44f, 62, 62);
+                zoneTop[i].Root.At(0.5f, 1f, (i - (Mathf.Min(3, s.Zones.Count) - 1) * 0.5f) * 104f, -44f, 62, 62);
                 if (!world) continue;
                 zoneWorld[i].Root.anchorMin = zoneWorld[i].Root.anchorMax = Vector2.zero;
                 zoneWorld[i].Root.anchoredPosition = at;
@@ -477,6 +492,15 @@ namespace UA
                     int step = Mathf.Min(me.Points, Rules.Ladder.Length - 1);
                     line = Loc.Pair("LEVEL", $"<b>{step + 1}</b> / {Rules.Ladder.Length}")
                         + (step + 1 < Rules.Ladder.Length ? "\n<size=20><color=#b8c0c8>" + Loc.Pair("NEXT", Weapons.Get(Rules.Ladder[step + 1]).Name) + "</color></size>" : "\n<size=20><color=#ffb040>" + Loc.T("THE LAST WEAPON") + "</color></size>");
+                }
+                else if (s.Rule == Rules.Stronghold && s.Zones.Count > 0)
+                {
+                    var z = s.Zones[0];
+                    float left = Mathf.Max(0f, z.Until - now);
+                    short mine = Session.SideOf(me);
+                    string state = z.Contested ? "<color=#ffb040>" + Loc.T("CONTESTED") + "</color>" : z.Owner == 0 ? "<color=#b8c0c8>" + Loc.T("NOBODY HOLDS IT") + "</color>"
+                        : "<color=#" + ColorUtility.ToHtmlStringRGB(s.SideColor(z.Owner)) + ">" + (z.Owner == mine ? Loc.T("YOU HOLD IT") : s.SideName(z.Owner)) + "</color>";
+                    line = state + "\n<size=21>" + (s.Overtime ? "" : (left < 10f ? "<color=#ff8040>" : "") + Loc.Pair("IT MOVES IN", Clock(left)) + (left < 10f ? "</color>" : "")) + "</size>";
                 }
                 else if (s.Rule == Rules.LastStand)
                 {

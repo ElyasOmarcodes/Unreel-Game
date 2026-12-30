@@ -37,6 +37,7 @@ namespace UA
                     case Rules.Battle: yield return SeeBattle(); break;
                     case Rules.Domination: yield return SeeZones(); break;
                     case Rules.GunGame: yield return SeeLadder(); break;
+                    case Rules.Stronghold: yield return SeeStronghold(); break;
                     default: yield return SeeRing(); break;
                 }
                 App.Log($"rules: {Rules.Names[rule]} played, {s.Standings().Count} sides, best {(s.Standings().Count > 0 ? s.Standings()[0].score : 0)}");
@@ -199,6 +200,30 @@ namespace UA
             yield return Wait(22f);
             yield return Rule("domination-later");
             App.Log($"rules: domination after a while: {string.Join(", ", s.Standings().Select(x => s.SideName(x.side) + " " + x.score))}; zones {string.Join(",", s.Zones.Select(z => s.SideName(z.Owner)))}");
+        }
+
+        /// <summary>STRONGHOLD: taken, held for points, and gone to its next place.</summary>
+        private IEnumerator SeeStronghold()
+        {
+            var s = Session.I;
+            if (s.Zones.Count == 0 || Mine == null) { App.Log("rules: no stronghold (Error)"); yield break; }
+            var first = s.Zones[0].Pos;
+            Stand(Mine, first + new Vector3(2.2f, 0.05f, 0f), first);
+            yield return Until(() => s.Zones[0].Owner == Session.SideOf(s.Local), 14);
+            int before = s.ScoreOf(s.Local);
+            yield return Wait(4f);
+            yield return Rule("stronghold-held");
+            App.Log($"rules: stronghold held by {s.SideName(s.Zones[0].Owner)}, {s.ScoreOf(s.Local) - before} points in 4 s");
+            s.TestStronghold(58f);
+            yield return Until(() => (s.Zones[0].Pos - first).sqrMagnitude > 1f, 70);
+            yield return Wait(1f);
+            yield return Rule("stronghold-moved");
+            App.Log($"rules: the stronghold is at {s.Zones[0].Pos}, {(s.Zones[0].Pos - first).magnitude:0} m from the first place, held by '{s.SideName(s.Zones[0].Owner)}'");
+            // the bots play it by themselves for a while
+            Bot.HoldFire = false;
+            yield return Wait(24f);
+            yield return Rule("stronghold-later");
+            App.Log($"rules: stronghold after a while: {string.Join(", ", s.Standings().Select(x => s.SideName(x.side) + " " + x.score))}; {s.Players.Values.Count(p => p.Alive && (p.Pos - s.Zones[0].Pos).magnitude < 15f)} players near it");
         }
 
         private IEnumerator SeeLadder()

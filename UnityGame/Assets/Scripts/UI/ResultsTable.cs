@@ -72,7 +72,7 @@ namespace UA
             // what the rule asks for counts: the steps climbed, the rounds and zone points of one's own
             if (s.Rule == Rules.GunGame) score += p.Points * 30f;
             else if (s.Rule == Rules.LastStand) score += p.Points * 150f;
-            else if (s.Rule == Rules.Domination) score += p.Points * 3f;
+            else if (s.Rule == Rules.Domination || s.Rule == Rules.Stronghold) score += p.Points * 3f;
             return Mathf.Max(0f, score);
         }
 

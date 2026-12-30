@@ -226,7 +226,7 @@ namespace UA
                     int from = Nearest(world, transform.position);
                     int lootGoal = mode == Mode.Hunt ? -1 : LootGoal(s, world);
                     goal = mode == Mode.Hunt ? Nearest(world, lastKnown) : lootGoal >= 0 ? lootGoal : PatrolGoal(s, world, from);
-                    run = lootGoal >= 0 || mode == Mode.Hunt || Random.value < 0.45f;
+                    run = lootGoal >= 0 || mode == Mode.Hunt || Random.value < (s.Rule == Rules.Stronghold ? 0.8f : 0.45f);
                     if (from >= 0 && goal >= 0) FindPath(world, from, goal);
                 }
                 if (Time.time < pauseUntil)
@@ -371,7 +371,8 @@ namespace UA
             return clear >= 0 ? clear : nearest;
         }
 
-        private float nextReward, nextDuty;
+        private float nextReward, nextDuty, strongGo;
+        private Vector3 strongSeen;
         private float nextLoot, openingUntil;
         private ushort openingId;
 
@@ -475,7 +476,7 @@ namespace UA
         }
 
         /// <summary>
-        /// What the rules ask for: DOMINATION, most of the time a zone that is not theirs (the nearer ones rather, each
+        /// What the rules ask for: DOMINATION and STRONGHOLD, most of the time a zone that is not theirs (the nearer ones rather, each
         /// bot its own liking so they do not all run to one) or a held one to guard; LAST STAND, inside the next ring.
         /// </summary>
         private int RuleGoal(Session s, World world)
@@ -527,6 +528,21 @@ namespace UA
                     pauseUntil = 0f;
                 }
                 return late;
+            }
+            // the stronghold has moved on: after a moment of its own each lets go of the old way and runs for the new place
+            if (s.Rule == Rules.Stronghold && s.Zones.Count > 0)
+            {
+                var at = s.Zones[0].Pos;
+                if ((at - strongSeen).sqrMagnitude > 1f)
+                {
+                    strongSeen = at;
+                    strongGo = Time.time + Random.Range(0.6f, 3.5f);
+                }
+                if (strongGo > 0f && Time.time >= strongGo)
+                {
+                    strongGo = 0f;
+                    if (mode == Mode.Patrol) { path.Clear(); goal = -1; pauseUntil = 0f; }
+                }
             }
             foreach (var z in s.Zones)
             {
